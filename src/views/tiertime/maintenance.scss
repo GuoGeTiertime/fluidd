@@ -1,0 +1,609 @@
+// Classic colors and touch targets from ScreenQML's ColorSchemes.js / StyleDef.qml.
+.tt-maint,
+.tt-pad {
+  --bg: #101923;
+  --panel: #172635;
+  --surface: #1a2734;
+  --raised: #263b4e;
+  --selected: #203b52;
+  --border: #405d73;
+  --line: #2a3a49;
+  --text: #edf4fa;
+  --muted: #9fb1c3;
+  --blue: #67b5ff;
+  --green: #7de2b5;
+  --amber: #ffd083;
+  --red: #ffadb6;
+  --gap: clamp(12px, 1.25vw, 18px);
+  --touch: clamp(52px, 7.8dvh, 70px);
+  color: var(--text);
+  background: var(--bg);
+  font-size: clamp(16px, 1.35vw, 20px);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+
+  h1,
+  h2,
+  h3,
+  strong {
+    color: var(--text);
+    line-height: 1.3;
+    font-weight: 600;
+  }
+  h1 {
+    font-size: clamp(24px, 2.25vw, 32px);
+  }
+  h2 {
+    font-size: clamp(20px, 1.85vw, 27px);
+  }
+  h3 {
+    font-size: clamp(17px, 1.48vw, 22px);
+  }
+  small,
+  .muted,
+  .notice {
+    color: var(--muted);
+    font-size: clamp(14px, 1.15vw, 17px);
+    font-weight: 400;
+  }
+  .warn {
+    color: var(--amber);
+  }
+  .good {
+    color: var(--green);
+  }
+  .accent-text {
+    color: var(--blue);
+  }
+  button,
+  .key {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 14px;
+    min-height: var(--touch);
+    min-width: 0;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    line-height: 1.25;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+    touch-action: manipulation;
+    transition:
+      background-color 0.13s,
+      border-color 0.13s;
+
+    &:disabled {
+      opacity: 0.48;
+      cursor: default;
+    }
+    &.chosen,
+    &[aria-pressed='true'] {
+      background: var(--selected);
+      border-color: var(--blue);
+      box-shadow: inset 0 0 0 1px var(--blue);
+    }
+    &.main-key {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: var(--on-blue, #071e33);
+    }
+    &.danger-key {
+      background: var(--danger-bg, #35242c);
+      color: var(--red);
+      border-color: var(--danger-border, #965968);
+    }
+    &:focus-visible {
+      outline: 3px solid var(--blue);
+      outline-offset: 3px;
+    }
+    &:enabled:active {
+      background: var(--raised);
+    }
+    @media (hover: hover) {
+      &:enabled:hover {
+        border-color: var(--blue);
+        filter: brightness(1.14);
+      }
+    }
+  }
+  .v-icon {
+    color: inherit;
+  }
+  .work-icon {
+    display: inline-block;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    background: currentColor;
+    mask: center / contain no-repeat;
+  }
+  .panel-box {
+    background: var(--panel);
+    padding: clamp(14px, 1.7vw, 24px);
+    border-radius: 15px;
+    min-width: 0;
+  }
+  .grid-pair,
+  .stack,
+  .key-grid {
+    display: grid;
+    gap: var(--gap);
+    align-content: start;
+    min-width: 0;
+  }
+  .grid-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .key-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  }
+  .row-line,
+  .data-line,
+  .sub-header,
+  .split-tabs,
+  .material-tabs,
+  .inline-tools {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .row-line,
+  .data-line,
+  .sub-header {
+    justify-content: space-between;
+  }
+  .row-line,
+  .inline-tools {
+    flex-wrap: wrap;
+  }
+  .inline-tools > button {
+    flex: 1;
+  }
+  .data-line {
+    overflow-wrap: anywhere;
+    min-height: 45px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-size: clamp(14px, 1.2vw, 18px);
+    &:last-child {
+      border-bottom: 0;
+    }
+    > :last-child {
+      text-align: right;
+    }
+  }
+  .notice {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    overflow-wrap: anywhere;
+  }
+  .work-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    text-align: left;
+    padding: clamp(16px, 1.6vw, 24px);
+    gap: 10px;
+    min-height: clamp(134px, 19dvh, 180px);
+    min-width: 0;
+    overflow-wrap: anywhere;
+    &.readout {
+      opacity: 1;
+      border-color: var(--line);
+      background: var(--panel);
+    }
+    .row-line {
+      width: 100%;
+    }
+    .value {
+      font-size: clamp(27px, 2.5vw, 38px);
+      line-height: 1.1;
+    }
+    .work-icon,
+    .v-icon {
+      color: var(--blue);
+    }
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+    gap: 6px;
+    padding: 14px 16px;
+    min-height: 92px;
+    strong {
+      font-size: clamp(18px, 1.6vw, 24px);
+      color: var(--blue);
+    }
+  }
+  input:not([type='color']) {
+    display: block;
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    border-radius: 10px;
+    min-height: 52px;
+    &:focus {
+      outline: 2px solid var(--blue);
+    }
+  }
+}
+
+.tt-maint {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  flex: 1;
+  margin: 0 calc(-1 * var(--pad));
+  border-radius: 16px;
+  padding: var(--pad);
+  .work-header {
+    display: grid;
+    grid-template-columns: minmax(200px, 1fr) minmax(440px, 2fr) auto;
+    align-items: center;
+    gap: var(--gap);
+    margin-bottom: 4px;
+    .ttl {
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+    }
+    .back-key {
+      min-width: 108px;
+    }
+  }
+  .main-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    button {
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px 4px;
+      font-size: clamp(14px, 1.24vw, 18px);
+      min-height: 80px;
+    }
+    .work-icon {
+      color: var(--muted);
+    }
+    .chosen .work-icon {
+      color: var(--blue);
+    }
+  }
+  .material-tabs {
+    justify-content: flex-end;
+  }
+  .split-tabs button,
+  .material-tabs button {
+    min-width: clamp(100px, 9.8vw, 148px);
+    min-height: calc(var(--touch) - 4px);
+  }
+  .sub-header {
+    padding-bottom: 4px;
+  }
+  .wide-keys {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--gap);
+  }
+  .tools-bottom {
+    margin-top: auto;
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--gap);
+    padding-top: 6px;
+  }
+  .tools-bottom button {
+    min-width: min(190px, 43%);
+  }
+}
+
+@container (max-width: 890px) {
+  .tt-maint {
+    --gap: 12px;
+    --touch: 54px;
+    .work-header {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .main-tabs,
+    .material-tabs {
+      grid-row: 2;
+      grid-column: 1 / -1;
+    }
+    .material-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.45fr;
+    }
+    .material-tabs button {
+      min-width: 0;
+    }
+    .wide-keys {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+}
+@container (max-width: 600px) {
+  .tt-maint {
+    --gap: 10px;
+    --touch: 48px;
+    padding: 14px 12px 22px;
+    font-size: 16px;
+    .main-tabs {
+      gap: 6px;
+    }
+    .main-tabs button {
+      min-height: 66px;
+      padding: 6px 1px;
+      font-size: 13px;
+    }
+    .main-tabs .work-icon {
+      width: 25px;
+      height: 25px;
+    }
+    .work-header .back-key {
+      min-width: 86px;
+    }
+    .ttl small {
+      font-size: 13px;
+    }
+    .row-line,
+    .inline-tools,
+    .sub-header,
+    .split-tabs,
+    .material-tabs {
+      gap: 8px;
+    }
+    .sub-header {
+      flex-wrap: wrap;
+    }
+    .split-tabs {
+      flex: auto;
+      justify-content: flex-end;
+    }
+    .split-tabs button {
+      min-width: 78px;
+    }
+    button {
+      padding: 8px;
+      font-size: 15px;
+    }
+    .work-tile {
+      gap: 8px;
+      min-height: 122px;
+      padding: 13px;
+    }
+    .work-tile .value {
+      font-size: 25px;
+    }
+    .work-tile .v-icon,
+    .work-tile .work-icon {
+      width: 22px;
+      height: 22px;
+    }
+    .field {
+      padding: 10px;
+      min-height: 78px;
+    }
+    .tools-bottom button {
+      min-width: 0;
+      flex: 1;
+    }
+    .wide-keys {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .stack-mobile {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .tt-mobile .tt-maint {
+    padding-bottom: 16px;
+  }
+}
+@container (max-width: 355px) {
+  .tt-maint {
+    .work-header .back-key {
+      min-width: 72px;
+    }
+    .work-header .back-key .v-icon {
+      display: none;
+    }
+    .work-tile .row-line > .v-icon {
+      display: none;
+    }
+    .split-tabs {
+      justify-content: stretch;
+    }
+    .split-tabs button {
+      flex: 1;
+    }
+    .sub-header {
+      display: grid;
+    }
+  }
+}
+
+.tt-mobile .tt-maint {
+  max-height: calc(100dvh - 130px);
+  overflow-y: auto;
+  scroll-padding-block: 16px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  > * {
+    flex-shrink: 0;
+  }
+}
+
+// Portrait screens keep the lowest touch row above Fluidd's emergency stop.
+@container (max-width:600px) {
+  .tt-maint {
+    --gap: 8px;
+    --touch: 46px;
+    padding: 10px;
+    .work-header {
+      margin: 0;
+      gap: 8px;
+    }
+    .work-header .ttl small {
+      display: none;
+    }
+    .work-header.materials-header .ttl small {
+      display: block;
+    }
+    .main-tabs button {
+      min-height: 58px;
+      gap: 2px;
+    }
+    .sub-header {
+      padding: 0;
+    }
+    .sub-header h2 {
+      font-size: 18px;
+    }
+    .split-tabs button,
+    .material-tabs button {
+      min-height: 44px;
+    }
+    .work-tile {
+      padding: 10px 12px;
+      min-height: 100px;
+      gap: 5px;
+    }
+    .work-tile .value {
+      font-size: 24px;
+    }
+    .tools-bottom {
+      padding-top: 0;
+    }
+  }
+}
+
+// Shared by the heating, fan and nozzle views.
+.tt-maint.tt-classic {
+  --inset: 16px;
+  --tile-gap: 12px;
+  --pager-size: 64px;
+  --action-size: 80px;
+  .heat-wrap {
+    min-width: 0;
+    min-height: 0;
+  }
+  button.temperature-key {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: space-between;
+    text-align: left;
+    border-radius: 12px;
+    background: var(--panel);
+    padding: 12px;
+    gap: 3px;
+    font-weight: 400;
+    line-height: 1.2;
+    &.readout:disabled {
+      opacity: 1;
+    }
+    .reading-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      font-size: 21px;
+    }
+    .reading-head > span,
+    .reading-value,
+    .reading-note {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .reading-head small {
+      margin-left: auto;
+      flex: none;
+      color: var(--blue);
+      font-size: 14px;
+    }
+    .reading-value {
+      font-size: 32px;
+    }
+    .reading-note {
+      color: var(--muted);
+      font-size: 16px;
+    }
+  }
+  .dense .temperature-key {
+    padding: 8px;
+    gap: 2px;
+    .reading-head {
+      font-size: 18px;
+    }
+    .reading-value {
+      font-size: 24px;
+    }
+    .reading-note {
+      font-size: 15px;
+    }
+  }
+}
+.tt-portrait .tt-maint.tt-classic {
+  --inset: 24px;
+  button.temperature-key {
+    padding: 12px 16px;
+    background: var(--surface);
+    .reading-head {
+      color: var(--muted);
+      font-size: 18px;
+      font-weight: 400;
+    }
+    .reading-value {
+      font-size: 30px;
+    }
+    .work-icon {
+      width: 24px;
+      height: 24px;
+      margin-right: 8px;
+    }
+  }
+}
+@container (max-width:519px) or (max-height:540px) {
+  .tt-device .tt-maint.tt-classic {
+    --inset: 12px;
+    --tile-gap: 8px;
+    --pager-size: 46px;
+    --action-size: 54px;
+    button.temperature-key {
+      padding: 9px 10px;
+      .reading-head {
+        font-size: 16px;
+        gap: 4px;
+      }
+      .reading-head small {
+        font-size: 12px;
+      }
+      .reading-value {
+        font-size: clamp(21px, 5.7cqw, 26px);
+      }
+      .reading-note {
+        font-size: 14px;
+      }
+      .work-icon {
+        width: 20px;
+        height: 20px;
+        margin-right: 2px;
+      }
+    }
+  }
+}
