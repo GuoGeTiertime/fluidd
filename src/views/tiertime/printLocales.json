@@ -29,6 +29,10 @@
     "paused": "Pausiert",
     "printing": "Druckt",
     "printerOnline": "● Online",
+    "stopTitle": "Druck stoppen?",
+    "stopHint": "Die aktuelle Aufgabe wird beendet und kann nicht direkt wiederholt werden. bestätigen Sie, dass Sie diesen Druck stoppen möchten.",
+    "keep": "Zurück, Auftrag behalten",
+    "confirmStop": "Stopp bestätigen",
     "calculating": "Berechnung"
   },
   "en": {
@@ -61,6 +65,10 @@
     "paused": "Print paused",
     "printing": "Printing",
     "printerOnline": "● Printer online",
+    "stopTitle": "Stop the current print?",
+    "stopHint": "The current task will end and cannot be resumed directly. Confirm that you want to stop this print.",
+    "keep": "Keep task and return",
+    "confirmStop": "Confirm stop",
     "calculating": "Calculating"
   },
   "es": {
@@ -93,6 +101,10 @@
     "paused": "En pausa",
     "printing": "Imprimiendo",
     "printerOnline": "● En línea",
+    "stopTitle": "¿Detener la impresión?",
+    "stopHint": "La tarea actual terminará y no puede ser reanuda directamente. confirmar que desea detener esta impresión.",
+    "keep": "Volver sin detener",
+    "confirmStop": "Confirmar parada",
     "calculating": "Calculando"
   },
   "fr": {
@@ -125,6 +137,10 @@
     "paused": "En pause",
     "printing": "Impression",
     "printerOnline": "● En ligne",
+    "stopTitle": "Arrêter l’impression ?",
+    "stopHint": "La tâche actuelle se terminera et ne peut pas être réinitialisée directement.Confirmer que vous voulez arrêter cette imprimante.",
+    "keep": "Retour sans arrêter",
+    "confirmStop": "Confirmer l’arrêt",
     "calculating": "Calculer"
   },
   "it": {
@@ -157,6 +173,10 @@
     "paused": "In pausa",
     "printing": "Stampa",
     "printerOnline": "● Online",
+    "stopTitle": "Fermare la stampa?",
+    "stopHint": "La funzione corrente finirà e non può essere ripristinata direttamente. conferma che si desidera smettere di stampare questa stampa.",
+    "keep": "Torna senza fermare",
+    "confirmStop": "Conferma arresto",
     "calculating": "Calcolazione"
   },
   "ja": {
@@ -189,6 +209,10 @@
     "paused": "一時停止中",
     "printing": "印刷中",
     "printerOnline": "● オンライン",
+    "stopTitle": "印刷を停止しますか？",
+    "stopHint": "現在のタスクは終了し、直ちに再開することはできません。この印刷を停止したいことを確認します。",
+    "keep": "停止せずに戻る",
+    "confirmStop": "停止を確定",
     "calculating": "計算"
   },
   "ko": {
@@ -221,6 +245,10 @@
     "paused": "일시 정지됨",
     "printing": "인쇄 중",
     "printerOnline": "● 온라인",
+    "stopTitle": "출력을 중지할까요?",
+    "stopHint": "현재 작업이 끝나고 직접 재개될 수 없습니다.이 인쇄를 중단하고자 하는지 확인합니다.",
+    "keep": "중지하지 않고 돌아가기",
+    "confirmStop": "중지 확인",
     "calculating": "계산하기"
   },
   "nl": {
@@ -253,6 +281,10 @@
     "paused": "Gepauzeerd",
     "printing": "Printen",
     "printerOnline": "● Online",
+    "stopTitle": "Print stoppen?",
+    "stopHint": "De huidige taak zal eindigen en kan niet direct worden herhaald. bevestigen dat u deze afdruk wilt stoppen.",
+    "keep": "Terug zonder stoppen",
+    "confirmStop": "Stop bevestigen",
     "calculating": "berekening"
   },
   "pl": {
@@ -285,6 +317,10 @@
     "paused": "Wstrzymano",
     "printing": "Druk",
     "printerOnline": "● Online",
+    "stopTitle": "Zatrzymać druk?",
+    "stopHint": "Obecna praca się skończy i nie może być ponownie odtworzona bezpośrednio. potwierdź, że chcesz zatrzymać tę druk.",
+    "keep": "Wróć bez zatrzymania",
+    "confirmStop": "Potwierdź zatrzymanie",
     "calculating": "obliczanie"
   },
   "pt": {
@@ -317,6 +353,10 @@
     "paused": "Em pausa",
     "printing": "A imprimir",
     "printerOnline": "● Online",
+    "stopTitle": "Parar impressão?",
+    "stopHint": "A tarefa atual terminará e não pode ser repetida diretamente. confirme que você quer parar esta impressão.",
+    "keep": "Voltar sem parar",
+    "confirmStop": "Confirmar paragem",
     "calculating": "Calcular"
   },
   "ru": {
@@ -349,6 +389,10 @@
     "paused": "Приостановлено",
     "printing": "Печать",
     "printerOnline": "● В сети",
+    "stopTitle": "Остановить печать?",
+    "stopHint": "Текущая задача закончится и не может быть восстановлена непосредственно. подтвердите, что вы хотите остановить эту печать.",
+    "keep": "Назад без остановки",
+    "confirmStop": "Подтвердить остановку",
     "calculating": "Расчет"
   },
   "tr": {
@@ -381,6 +425,10 @@
     "paused": "Duraklatıldı",
     "printing": "Yazdırılıyor",
     "printerOnline": "● Çevrimiçi",
+    "stopTitle": "Baskı durdurulsun mu?",
+    "stopHint": "Mevcut görev sona erecek ve doğrudan yeniden başlatılamaz. bu yazdırmayı durdurmak istediğinizi doğrulayın.",
+    "keep": "Durdurmadan geri dön",
+    "confirmStop": "Durdurmayı onayla",
     "calculating": "Hesaplama"
   },
   "zh-CN": {
@@ -413,6 +461,10 @@
     "paused": "打印已暂停",
     "printing": "正在打印",
     "printerOnline": "● 设备在线",
+    "stopTitle": "终止当前打印任务？",
+    "stopHint": "当前任务将结束，无法直接继续打印。请确认是否要终止本次任务。",
+    "keep": "保留任务，返回",
+    "confirmStop": "确认终止",
     "calculating": "计算中"
   },
   "zh-HK": {
@@ -445,6 +497,10 @@
     "paused": "打印已暫停",
     "printing": "正在打印",
     "printerOnline": "● 設備在線",
+    "stopTitle": "終止當前打印任務？",
+    "stopHint": "當前任務將結束，無法直接繼續打印。請確認是否要終止本次任務。",
+    "keep": "保留任務，返回",
+    "confirmStop": "確認終止",
     "calculating": "計算中"
   }
 }

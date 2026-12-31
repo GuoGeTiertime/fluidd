@@ -12,7 +12,17 @@
     }"
   >
     <dashboard-dialog
-      v-if="homeDetail && !away"
+      v-if="homeDetail === 'stop' && !away"
+      :title="jobWords.stopTitle"
+      :back="jobWords.keep"
+      :danger="jobWords.confirmStop"
+      :disabled="!canStop || stopJob !== currentJob"
+      @close="homeDetail = null"
+      @danger="confirmStop"
+      >{{ jobWords.stopHint }}</dashboard-dialog
+    >
+    <dashboard-dialog
+      v-else-if="homeDetail && !away"
       :title="homeDetail === 'log' ? jobWords.log : jobWords.fullName"
       :back="jobWords.returnToPage"
       :messages="
@@ -174,8 +184,8 @@
           <button
             type="button"
             class="tt-key tt-cancel"
-            :disabled="!available || printPending"
-            @click="cancelPrint"
+            :disabled="!canStop"
+            @click="askStop"
           >
             <screen-icon :src="icons.stop" />{{ landscape ? labels.stopped : labels.stopJob }}
           </button>
@@ -305,6 +315,7 @@
 
 <script lang="ts">
 import { Component, Mixins, Provide, Watch } from 'vue-property-decorator'
+import { SocketActions } from '@/api/socketActions'
 import BrowserMixin from '@/mixins/browser'
 import StateMixin from '@/mixins/state'
 import ToolheadMixin from '@/mixins/toolhead'
@@ -369,7 +380,42 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
   navigationBlocked = false
   scheme: Scheme = 'classic'
 
-  homeDetail: 'log' | 'filename' | null = null
+  homeDetail: 'log' | 'filename' | 'stop' | null = null
+  stopJob = ''
+  get currentJob() {
+    if (!this.printActive || !this.available) return ''
+    return JSON.stringify([
+      this.$typedGetters['config/getTokenKeys'].userToken,
+      this.$typedState.socket.connectionId,
+      this.$typedState.printer.printer.print_stats?.filename
+    ])
+  }
+  get canStop() {
+    return !!this.currentJob && !this.printPending
+  }
+  @Watch('currentJob')
+  discardStop() {
+    if (this.homeDetail === 'stop') this.homeDetail = null
+    this.stopJob = ''
+  }
+  askStop() {
+    if (!this.canStop) return
+    this.stopJob = this.currentJob
+    this.homeDetail = 'stop'
+  }
+  confirmStop() {
+    if (
+      this.homeDetail !== 'stop' ||
+      !this.canStop ||
+      this.currentJob !== this.stopJob ||
+      document.hidden
+    ) {
+      return
+    }
+    this.discardStop()
+    SocketActions.printerPrintCancel()
+    this.addConsoleEntry('CANCEL_PRINT')
+  }
   messages: string[] = []
   get taskMessage() {
     return this.temperatureAlert || this.messages[this.messages.length - 1] || ''

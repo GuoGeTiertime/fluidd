@@ -29,6 +29,14 @@
         @click="$emit('close')"
         >{{ back }}</button
       >
+      <button
+        v-if="danger"
+        type="button"
+        class="dashboard-danger"
+        :disabled="disabled"
+        @click="$emit('danger')"
+        >{{ danger }}</button
+      >
     </section>
   </div>
 </template>
@@ -39,6 +47,8 @@ import { Component, Prop, Vue } from 'vue-property-decorator'
 export default class DashboardDialog extends Vue {
   @Prop({ type: String, required: true }) readonly title!: string
   @Prop({ type: String, required: true }) readonly back!: string
+  @Prop({ type: String, default: '' }) readonly danger!: string
+  @Prop(Boolean) readonly disabled!: boolean
   @Prop(Array) readonly messages?: string[]
   mounted() {
     ;(this.$refs.panel as HTMLElement).focus({ preventScroll: true })
@@ -96,6 +106,18 @@ export default class DashboardDialog extends Vue {
     font-weight: 700;
     min-height: clamp(52px, 13.34cqh, 80px);
     flex-shrink: 0;
+    &.dashboard-danger {
+      color: var(--red);
+      border: 1px solid var(--red);
+      background: var(--danger-bg, #35242c);
+      font-weight: 400;
+      &:disabled {
+        opacity: 0.42;
+      }
+      &:active {
+        background: var(--danger-down, #55313c);
+      }
+    }
     &:active {
       background: var(--blue-down, #4298e9);
     }
