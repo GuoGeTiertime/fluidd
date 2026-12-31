@@ -101,6 +101,27 @@ export function patchProfile(text: string, prior: ScreenProfile, change: Prefere
   return JSON.stringify(data, null, 4) + '\n'
 }
 
+// Advance only the step shown to this user, retaining unrelated native options.
+export function patchSetup(text: string, prior: ScreenProfile, next: number) {
+  const current = readProfile(text)
+  const step = current.setupStep
+  if (
+    current.sn !== prior.sn ||
+    current.language !== prior.language ||
+    step !== prior.setupStep ||
+    step == null ||
+    !Number.isInteger(step) ||
+    step < 0 ||
+    step > 4 ||
+    !(step === 4 ? next === 10000 : next === step + 1 || (step > 0 && next === step - 1))
+  ) {
+    return
+  }
+  const data = parseConfig(text)
+  data.wizard = { ...record(data.wizard), setupStep: next }
+  return JSON.stringify(data, null, 4) + '\n'
+}
+
 export function matchesChange(next: ScreenProfile, prior: ScreenProfile, change: Preference) {
   if (next.sn !== prior.sn) return false
   if (change === 'wizard') return next.setupStep === 0 && next.language === 'en_US'

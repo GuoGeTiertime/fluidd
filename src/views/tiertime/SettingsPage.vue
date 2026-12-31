@@ -245,7 +245,6 @@ import {
   namePattern,
   patchProfile,
   readProfile,
-  screenFile,
   settingInt,
   type Preference,
   type ScreenProfile
@@ -419,14 +418,6 @@ export default class SettingsPage extends SettingsAccess {
     this.delay = setTimeout(() => this.loadProfile(), this.profile ? 800 : 350)
   }
 
-  private async configText(signal: AbortSignal) {
-    const { data } = await this.serverFilesGet<string>(screenFile, {
-      signal,
-      responseType: 'text',
-      timeout: 7000
-    })
-    return data
-  }
   async loadProfile() {
     if (!this.needsProfile || this.saving) return
     this.cancelRead()
@@ -477,11 +468,11 @@ export default class SettingsPage extends SettingsAccess {
       this.notice = this.connection ? this.words.busy : this.words.notReady
       return
     }
+    if ((key === 'wizard' || key === 'camera') && this.capture.state.active) {
+      this.notice = this.words.captureBusy
+      return
+    }
     if (key === 'camera') {
-      if (this.capture.state.active) {
-        this.notice = this.words.captureBusy
-        return
-      }
       if (!this.cameraService) {
         this.notice = this.words.noCam
         return
@@ -570,19 +561,15 @@ export default class SettingsPage extends SettingsAccess {
         this.notice = this.words.changed
         return
       }
-      const file = new File([next], 'screen.conf', { type: 'application/json' })
-      await this.serverFilesUploadPost(file, '', 'config', false, {
-        signal: edit.signal,
-        timeout: 10000
-      })
+      await this.writeConfig(next, edit.signal)
       if (rev !== this.revision || edit.signal.aborted) return
       const saved = readProfile(await this.configText(edit.signal))
       if (rev !== this.revision || edit.signal.aborted) return
       this.profile = saved
       if (current()) {
-        this.notice = matchesChange(saved, q.profile, q.key)
-          ? this.words.savedHint
-          : this.words.saveError
+        const verified = matchesChange(saved, q.profile, q.key)
+        this.notice = verified ? this.words.savedHint : this.words.saveError
+        if (verified && q.key === 'wizard') this.$emit('setup')
       }
     } catch {
       if (current()) {

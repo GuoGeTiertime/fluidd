@@ -3,7 +3,7 @@ import { SocketActions } from '@/api/socketActions'
 import FilesMixin from '@/mixins/files'
 import ControlMixin from './ControlMixin'
 import { settingsLabels } from './settingsLabels'
-import { logTail, usbName, type LogName } from './settingsProfile'
+import { logTail, screenFile, usbName, type LogName } from './settingsProfile'
 
 export const readOnly = { dispatch: undefined, wait: undefined, suppressError: true } as const
 
@@ -24,6 +24,20 @@ export default class SettingsAccess extends Mixins(ControlMixin, FilesMixin) {
 
   get canChange() {
     return !!this.connection && this.idle && !this.hasWaits
+  }
+
+  protected async configText(signal: AbortSignal) {
+    const { data } = await this.serverFilesGet<string>(screenFile, {
+      signal,
+      responseType: 'text',
+      timeout: 7000
+    })
+    return data
+  }
+
+  protected async writeConfig(text: string, signal: AbortSignal) {
+    const file = new File([text], 'screen.conf', { type: 'application/json' })
+    await this.serverFilesUploadPost(file, '', 'config', false, { signal, timeout: 10000 })
   }
 
   directory(path: string) {

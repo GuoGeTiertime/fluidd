@@ -1,0 +1,33 @@
+<svg width="200" height="200" version="1.1" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+    <!-- 打印机外壳 -->
+    <rect x="30" y="50" width="140" height="120" fill="none" stroke="#333333" stroke-width="4" rx="10"/>
+
+    <!-- 顶部框架 -->
+    <path d="M30,50 L10,30 L190,30 L170,50" fill="none" stroke="#333333" stroke-width="4"/>
+
+    <!-- Z轴导轨 -->
+    <line x1="45" y1="60" x2="45" y2="150" stroke="#666666" stroke-width="4"/>
+    <line x1="155" y1="60" x2="155" y2="150" stroke="#666666" stroke-width="4"/>
+
+    <!-- 打印头 -->
+    <g id="printhead">
+        <!-- 横梁 -->
+        <rect x="40" y="70" width="120" height="10" fill="#444444"/>
+        <!-- 喷嘴组件 -->
+        <rect x="90" y="80" width="20" height="30" fill="#666666"/>
+        <path d="M95,110 L105,110 L100,115 Z" fill="#666666"/>
+    </g>
+
+    <!-- 热床平台 -->
+    <rect x="45" y="140" width="110" height="5" fill="#444444"/>
+
+    <!-- 控制面板 -->
+    <rect x="40" y="60" width="30" height="20" fill="#666666" rx="2"/>
+
+    <!-- 装饰线条 -->
+    <line x1="30" y1="100" x2="170" y2="100" stroke="#444444" stroke-width="2" stroke-dasharray="5,5"/>
+
+    <!-- 标志性圆角 -->
+    <circle cx="45" cy="65" r="3" fill="#666666"/>
+    <circle cx="155" cy="65" r="3" fill="#666666"/>
+</svg>

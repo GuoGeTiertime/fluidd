@@ -103,7 +103,15 @@
       :wide="landscape"
       @close="dialog = null"
     />
+    <setup-wizard
+      v-if="canSetup"
+      :key="setupSession"
+      :wide="landscape"
+      @open="settingUp = true"
+      @close="finishSetup"
+    />
     <screen-navigation
+      v-if="!settingUp"
       v-show="dialog !== 'adjust' && (fixedNavigation || !panel || !deep)"
       :class="{ 'tt-nav-parked': fixedNavigation && !!panel && deep }"
       :inert="panel && deep ? '' : null"
@@ -136,7 +144,7 @@
       @submit-print="launchPrint"
     />
     <maintenance
-      v-if="panel || retainMenu"
+      v-if="!settingUp && (panel || retainMenu)"
       v-show="!!panel || !sleepMenu"
       :key="panel || 'motion'"
       :start="panel || 'motion'"
@@ -153,7 +161,7 @@
       @exit="dialog = null"
     />
     <settings-page
-      v-if="settingsVisited"
+      v-if="!settingUp && settingsVisited"
       v-show="inSettings || (localPanel && !sleepSettings)"
       :class="{ 'tt-stowed': !inSettings }"
       :active="inSettings"
@@ -163,9 +171,10 @@
       :inert="inSettings ? null : ''"
       :aria-hidden="!inSettings"
       @scheme="selectScheme"
+      @setup="resetSetup"
     />
     <network-page
-      v-if="networkVisited"
+      v-if="!settingUp && networkVisited"
       v-show="inNetwork || (localPanel && !sleepNetwork)"
       :class="{ 'tt-stowed': !inNetwork }"
       :active="inNetwork"
@@ -190,7 +199,7 @@
       @restart="askRestart"
     />
     <div
-      v-else-if="available && (!away || (localPanel && !printActive))"
+      v-else-if="!settingUp && available && (!away || (localPanel && !printActive))"
       v-show="!away || !sleepHome"
       class="tt-home"
       :class="{
@@ -465,6 +474,7 @@ type Dialog =
     FilesPage: () => import('./FilesPage.vue'),
     NetworkPage: () => import('./NetworkPage.vue'),
     SettingsPage: () => import('./SettingsPage.vue'),
+    SetupWizard: () => import('./SetupWizard.vue'),
     TemperaturePanel,
     PrintSettings: () => import('./PrintSettings.vue')
   }
@@ -676,6 +686,50 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
     if (!next || next.file !== previous?.file) this.homeDetail = null
     const updated = appendMessages(this.messages, next, previous)
     if (updated !== this.messages) this.messages = updated
+  }
+
+  // Only the on-printer loopback panel resumes an unfinished setup. The same
+  // route opened on a phone or PC should never claim the printer's first run.
+  settingUp = false
+  setupChecked = false
+  get setupSession() {
+    return this.localPanel && window.location.hostname === '127.0.0.1' && this.startSession
+      ? this.startSession + ':' + this.$typedState.socket.connectionId
+      : ''
+  }
+  get canSetup() {
+    if (
+      !this.setupSession ||
+      this.setupChecked ||
+      this.temperatureFault ||
+      this.printActive ||
+      this.startPending ||
+      this.$typedState.printer.printer.virtual_sdcard?.is_active
+    ) {
+      return false
+    }
+    return (
+      this.settingUp ||
+      (this.idle && !this.dialog && !this.homeDetail && !this.result && !this.prompt)
+    )
+  }
+  @Watch('setupSession')
+  resetSetupSession() {
+    this.settingUp = false
+    this.setupChecked = false
+  }
+  @Watch('canSetup')
+  closeSetupWhenUnavailable() {
+    if (!this.canSetup) this.settingUp = false
+  }
+  resetSetup() {
+    if (!this.inSettings || !this.setupSession || !this.idle || this.temperatureFault) return
+    this.dialog = null
+    this.setupChecked = false
+  }
+  finishSetup() {
+    this.settingUp = false
+    this.setupChecked = true
   }
 
   get inSettings() {

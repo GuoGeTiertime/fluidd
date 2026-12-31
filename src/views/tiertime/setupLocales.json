@@ -1,0 +1,86 @@
+{
+  "de": {
+    "welcome": "Willkommen",
+    "start": "Start",
+    "title": "Willkommen beim Einrichtungsassistenten",
+    "hint": "Dieser Assistent hilft Ihnen bei der Ersteinrichtung."
+  },
+  "en": {
+    "welcome": "Welcome",
+    "start": "Start",
+    "title": "Welcome to the Setup Wizard",
+    "hint": "This wizard will help you complete the initial setup."
+  },
+  "es": {
+    "welcome": "Bienvenido",
+    "start": "Iniciar",
+    "title": "Bienvenido al Asistente de Configuración",
+    "hint": "Este asistente lo ayudará a completar la configuración inicial."
+  },
+  "fr": {
+    "welcome": "Bienvenue",
+    "start": "Démarrer",
+    "title": "Bienvenue dans l'assistant de configuration",
+    "hint": "Cet assistant vous aidera à finaliser la configuration initiale."
+  },
+  "it": {
+    "welcome": "Benvenuti",
+    "start": "Avvia",
+    "title": "Benvenuto nella Configurazione Guidata",
+    "hint": "Questa procedura guidata ti aiuterà a completare la configurazione iniziale."
+  },
+  "ja": {
+    "welcome": "ようこそ",
+    "start": "開始",
+    "title": "セットアップウィザードへようこそ",
+    "hint": "このウィザードは初期設定を完了するのに役立ちます。"
+  },
+  "ko": {
+    "welcome": "환영",
+    "start": "시작",
+    "title": "설정 마법사에 오신 것을 환영합니다",
+    "hint": "이 마법사는 초기 설정을 완료하는 데 도움을 줄 것입니다."
+  },
+  "nl": {
+    "welcome": "Welkom",
+    "start": "Start",
+    "title": "Welkom bij de installatiewizard",
+    "hint": "Deze wizard helpt u bij het voltooien van de initiële installatie."
+  },
+  "pl": {
+    "welcome": "Witamy",
+    "start": "Start",
+    "title": "Witamy w kreatorze konfiguracji",
+    "hint": "Ten kreator pomoże Ci ukończyć początkową konfigurację."
+  },
+  "pt": {
+    "welcome": "Bem-vindo",
+    "start": "Iniciar",
+    "title": "Bem-vindo ao Assistente de Configuração",
+    "hint": "Este assistente o ajudará a concluir a configuração inicial."
+  },
+  "ru": {
+    "welcome": "Добро пожаловать",
+    "start": "Начать",
+    "title": "Добро пожаловать в мастер настройки",
+    "hint": "Этот мастер поможет вам выполнить первоначальную настройку."
+  },
+  "tr": {
+    "welcome": "hoşgeldin",
+    "start": "Başlat",
+    "title": "Kurulum Sihirbazına Hoş Geldiniz",
+    "hint": "Bu sihirbaz ilk kurulumu tamamlamanıza yardımcı olacaktır."
+  },
+  "zh-CN": {
+    "welcome": "欢迎",
+    "start": "开始",
+    "title": "欢迎使用设置向导",
+    "hint": "本向导将帮助您完成初始设置。"
+  },
+  "zh-HK": {
+    "welcome": "歡迎",
+    "start": "開始",
+    "title": "歡迎使用設定精靈",
+    "hint": "此精靈將協助您完成初始設定。"
+  }
+}
