@@ -1,0 +1,108 @@
+// ScreenQML ColorSchemes.js. Vuetify moves dialogs out of the screen component.
+// Restrict the overrides to panel controls and the four colour samples.
+.tt-settings .scheme-choice[data-scheme='classic'] {
+  --bg: #101923;
+  --panel: #172635;
+  --surface: #1a2734;
+  --bar: #14212e;
+  --raised: #263b4e;
+  --selected: #203b52;
+  --border: #405d73;
+  --line: #2a3a49;
+  --text: #edf4fa;
+  --muted: #9fb1c3;
+  --blue: #67b5ff;
+  --blue-down: #4298e9;
+  --on-blue: #071e33;
+  --red: #ffadb6;
+  --danger-bg: #35242c;
+  --danger-down: #55313c;
+  --amber: #ffd083;
+  --warn-bg: #463821;
+  --green: #7de2b5;
+  --ok-bg: #163e32;
+  --disabled: #8a94a1;
+  --overlay: #101923e6;
+  --danger-border: var(--red);
+}
+
+:root[data-tt-scheme='darkContrast'] :is(.tt-screen, .tt-maint, .tt-pad),
+.tt-settings .scheme-choice[data-scheme='darkContrast'] {
+  --bg: #000000;
+  --panel: #141414;
+  --surface: #202020;
+  --bar: #080808;
+  --raised: #353535;
+  --selected: #352d0d;
+  --border: #d1d1d1;
+  --line: #9c9c9c;
+  --text: #ffffff;
+  --muted: #e8e8e8;
+  --blue: #ffe044;
+  --blue-down: #ffc400;
+  --on-blue: #100d00;
+  --red: #ffacaf;
+  --danger-bg: #33191b;
+  --danger-down: #472226;
+  --amber: #ffc66a;
+  --warn-bg: #312513;
+  --green: #82ffc1;
+  --ok-bg: #092e20;
+  --disabled: #b8b8b8;
+  --overlay: #000000fa;
+  --danger-border: var(--red);
+}
+
+:root[data-tt-scheme='light'] :is(.tt-screen, .tt-maint, .tt-pad),
+.tt-settings .scheme-choice[data-scheme='light'] {
+  --bg: #eaf2f0;
+  --panel: #ffffff;
+  --surface: #f7faf9;
+  --bar: #e0ebe8;
+  --raised: #d0e2de;
+  --selected: #d4ebe6;
+  --border: #71857f;
+  --line: #8a9e98;
+  --text: #182d29;
+  --muted: #405953;
+  --blue: #0a6357;
+  --blue-down: #064d44;
+  --on-blue: #ffffff;
+  --red: #922532;
+  --danger-bg: #fae5e7;
+  --danger-down: #f6d3d8;
+  --amber: #784305;
+  --warn-bg: #f9ecd5;
+  --green: #135d45;
+  --ok-bg: #ddf1e8;
+  --disabled: #52645f;
+  --overlay: #eaf2f0f5;
+  --danger-border: var(--red);
+}
+
+:root[data-tt-scheme='lightContrast'] :is(.tt-screen, .tt-maint, .tt-pad),
+.tt-settings .scheme-choice[data-scheme='lightContrast'] {
+  --bg: #ffffff;
+  --panel: #eff3f8;
+  --surface: #ffffff;
+  --bar: #f1f4f8;
+  --raised: #dce7f7;
+  --selected: #d5e5ff;
+  --border: #152438;
+  --line: #37465b;
+  --text: #090e17;
+  --muted: #223047;
+  --blue: #003379;
+  --blue-down: #001f51;
+  --on-blue: #ffffff;
+  --red: #82001c;
+  --danger-bg: #ffeaee;
+  --danger-down: #ffd3dd;
+  --amber: #643300;
+  --warn-bg: #fff1d6;
+  --green: #00472d;
+  --ok-bg: #e2f8eb;
+  --disabled: #495768;
+  --overlay: #fffffffa;
+  --danger-border: var(--red);
+}
