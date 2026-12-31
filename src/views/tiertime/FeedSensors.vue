@@ -40,6 +40,14 @@
         </div>
       </section>
     </section>
+    <optical-card
+      v-if="selection?.light"
+      :key="selection.id"
+      :point="selection"
+      :ready="!panelActive || stream.lightScope === inspection"
+      @keypad="pauseInspection"
+      @close="dismiss"
+    />
     <panel-dialog
       v-if="selection && !selection.light"
       variant="reading"
@@ -59,11 +67,12 @@ import locales from './feedLocales.json'
 import type { BufferRow } from './feeds'
 import { sensorGroups, type Lamp, type Signal } from './feedSensors'
 import FeedSignal from './FeedSignal.vue'
+import OpticalCard from './OpticalCard.vue'
 import PanelDialog from './PanelDialog.vue'
 import { panelSession } from './panelSession'
 import { languageId } from './settingsLabels'
 
-@Component({ components: { FeedSignal, PanelDialog } })
+@Component({ components: { FeedSignal, OpticalCard, PanelDialog } })
 export default class FeedSensors extends ControlMixin {
   @Prop({ type: Array, required: true }) readonly buffers!: BufferRow[]
   @Prop({ type: Array, required: true }) readonly lights!: Lamp[]
@@ -71,6 +80,11 @@ export default class FeedSensors extends ControlMixin {
   hidden = document.hidden
   private dormant: ReturnType<typeof sensorGroups> = []
   selected = ''
+  inspection: string[] = []
+  readonly stream = panelSession.status
+  get panelActive() {
+    return panelSession.active
+  }
   visible: string[] = []
   private observer?: IntersectionObserver
   private readonly shown = new Set<string>()
@@ -100,7 +114,7 @@ export default class FeedSensors extends ControlMixin {
       : ''
   }
   isVisible(point: Signal) {
-    if (!this.watching || !point.light) return false
+    if (!this.watching || this.selected || !point.light) return false
     return (
       !panelSession.active ||
       (this.visible.includes(point.id) &&
@@ -109,12 +123,17 @@ export default class FeedSensors extends ControlMixin {
   }
   inspect(point: Signal) {
     if (!this.watching) return
-    if (point.light) {
-      this.$emit('details')
-      return
-    }
     this.selected = point.id
-    this.scope([])
+    if (point.light && panelSession.active) {
+      // Use a new reference for every visit, including a reopen of the same light.
+      this.inspection = [point.light.name]
+      this.$emit('scope', { lights: this.inspection, inspect: true })
+    } else this.scope([])
+  }
+  pauseInspection(editing: boolean) {
+    if (!this.selection?.light || !this.watching || !panelSession.active) return
+    if (editing) this.scope([])
+    else this.inspect(this.selection)
   }
   dismiss() {
     this.selected = ''
@@ -125,6 +144,8 @@ export default class FeedSensors extends ControlMixin {
       this.$emit('scope', this.hidden ? 'main' : { lights: names, overview: true })
     }
   }
+  @Watch('printerKey')
+  @Watch('live')
   @Watch('topology')
   reset() {
     this.dispose()

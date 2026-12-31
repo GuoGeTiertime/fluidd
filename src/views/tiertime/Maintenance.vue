@@ -463,7 +463,12 @@ export default class Maintenance extends ControlMixin {
   operationFeed: PanelFeed | null = null
   get feed(): PanelFeed {
     if (!this.active) return 'main'
-    if (this.sensors) return this.buffered ? this.sensorFeed : 'filament'
+    if (this.sensors) {
+      if (this.buffered || panelSession.hasLights() || this.sensorFeed === 'main') {
+        return this.sensorFeed
+      }
+      return 'filament'
+    }
     if (this.isMaterials) return this.operationFeed ?? 'main'
     if (this.current === 'thermal') {
       if (this.sub === 'fans') return 'fans'

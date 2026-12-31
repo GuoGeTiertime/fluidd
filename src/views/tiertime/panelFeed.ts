@@ -21,7 +21,12 @@ type StreamStore = {
   typedGetters: { 'printer/getHeaters': Heater[] }
   typedDispatch: (name: 'socket/notifyStatusUpdate', status: Status) => unknown
 }
-type OpticalFeed = { lights: readonly string[]; readingsOnly?: boolean; overview?: boolean }
+type OpticalFeed = {
+  lights: readonly string[]
+  readingsOnly?: boolean
+  overview?: boolean
+  inspect?: boolean
+}
 const toolFeeds = [
   'panelDoors',
   'panelTemperatures',
@@ -147,8 +152,20 @@ export function panelObjects(
       if (!optics || feed.lights.includes(key.slice('filament_light_sensor '.length))) {
         selected[key].push('lux')
         if (!optics || !feed.overview) selected[key].push('lux_min', 'lux_max')
+        if (
+          optics &&
+          feed.inspect &&
+          !keys.includes('gcode_macro AUTO_SET_FILAMENT_LIGHT_THRESHOLD')
+        ) {
+          selected[key].push('cal_lux_min', 'cal_lux_max', 'calib_var_prefix')
+        }
       }
-    } else if (filament && !readings && !(optics && feed.overview) && key.startsWith('feeder ')) {
+    } else if (
+      filament &&
+      !readings &&
+      !(optics && (feed.overview || feed.inspect)) &&
+      key.startsWith('feeder ')
+    ) {
       selected[key] = null
     } else if ((feed === 'doors' || wants('panelDoors')) && key === 'query_endstops') {
       selected[key] = ['last_query']
@@ -358,6 +375,10 @@ export class PanelSession extends PanelReadings {
     this.connected = false
     this.status.ready = true
     this.status.failed = false
+  }
+
+  hasLights() {
+    return this.active && this.keys.some(key => key.startsWith('filament_light_sensor '))
   }
 
   knows(key: string) {

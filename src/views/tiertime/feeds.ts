@@ -71,6 +71,11 @@ export function bufferRows(printer: Record<string, unknown>) {
           active: channel === active,
           inlet: source.inlet,
           buffer: source.buffer,
+          stopped:
+            source.is_feeding === false &&
+            source.cur_feed_len === 0 &&
+            !!state &&
+            !['init', 'retract'].includes(state),
           moving: state === 'init' || state === 'retract' || !!source.is_feeding,
           error: state === 'error' || !!source.errmsg || !!source.error,
           errorText: String(source.errmsg || source.error || ''),
