@@ -77,6 +77,21 @@
                 <span v-else>{{ field.value }}</span>
               </button>
             </template>
+            <template v-else-if="tab === 'temperature'">
+              <button
+                v-for="input in inputs"
+                :key="input.key"
+                type="button"
+                class="spool-field"
+                :data-spool-field="input.key"
+                :aria-label="w[input.key] + ' ' + input.text"
+                :disabled="!canEnter(input)"
+                @click="editNumber(input.key)"
+              >
+                <small>{{ w[input.key] }}</small>
+                <span>{{ input.text }}</span>
+              </button>
+            </template>
             <slot v-else />
           </div>
           <small v-if="notice">{{ notice }}</small>
@@ -119,6 +134,20 @@
       @close="edit = null"
       @apply="saveField"
     />
+    <panel-number
+      v-if="numeric"
+      :title="w[numeric.key]"
+      :message="numberHint"
+      :context="context"
+      :min="numeric.min"
+      :max="numeric.max"
+      :decimals="numeric.decimals"
+      :initial="numeric.initial"
+      :accept="numeric.key === 'chamber' ? w.apply : w.field"
+      :wide="wide"
+      @close="numeric = null"
+      @apply="saveNumber"
+    />
     <panel-dialog
       v-if="status"
       variant="reading"
@@ -136,9 +165,19 @@ import { Component, Prop, Watch } from 'vue-property-decorator'
 import { SocketActions } from '@/api/socketActions'
 import { feedIdle, targetRow, type FeedTarget } from './bufferActions'
 import ControlMixin from './ControlMixin'
-import { integer, materialState, profileState, record } from './controls'
+import {
+  boundSlot,
+  heatCommand,
+  integer,
+  materialState,
+  numberValue,
+  profileCommand,
+  profileState,
+  record,
+  roomKey
+} from './controls'
 import feedLocales from './feedLocales.json'
-import { bufferRows, channelLabel, readNote, type SpoolNote } from './feeds'
+import { bufferRows, channelLabel, readNote, routeReady, type SpoolNote } from './feeds'
 import icon from './icons/feed_spool.svg'
 import MaterialChoice from './MaterialChoice.vue'
 import MaterialColors from './MaterialColors.vue'
@@ -151,6 +190,7 @@ import {
   spoolDraft
 } from './materialProfiles'
 import PanelDialog from './PanelDialog.vue'
+import PanelNumber from './PanelNumber.vue'
 import { panelSession } from './panelSession'
 import ScreenIcon from './ScreenIcon.vue'
 import { languageId } from './settingsLabels'
@@ -163,17 +203,37 @@ import {
   spoolName,
   spoolTarget
 } from './spoolEditor'
+import { temperatureInputs, validInput, type NumericKey, type SpoolInput } from './spoolFields'
 import locales from './spoolLocales.json'
 const quiet = { suppressError: true }
 type Field = 'name' | 'color' | 'preset'
 
+// Macro dictionaries may arrive with a different key order on a query and a notification.
+function profileVersion(state: ReturnType<typeof profileState>, slot: number) {
+  const sorted = (value: unknown) => {
+    const map = record(value)
+    return Object.keys(map)
+      .sort()
+      .map(k => [k, map[k]])
+  }
+  return JSON.stringify([sorted(state.bindings), sorted(state.profiles[slot])])
+}
+
 @Component({
-  components: { MaterialChoice, MaterialColors, MaterialKeyboard, PanelDialog, ScreenIcon }
+  components: {
+    MaterialChoice,
+    MaterialColors,
+    MaterialKeyboard,
+    PanelDialog,
+    PanelNumber,
+    ScreenIcon
+  }
 })
 export default class SpoolEditor extends ControlMixin {
   @Prop(Number) readonly tool!: number
   @Prop(Number) readonly slotId!: number
   @Prop(String) readonly tab!: string
+  @Prop(Boolean) readonly setupExtrusion!: boolean
   @Prop(Boolean) readonly wide!: boolean
   @Prop(Object) readonly target?: FeedTarget
   @Prop(Object) readonly note!: SpoolNote
@@ -183,6 +243,7 @@ export default class SpoolEditor extends ControlMixin {
   readonly tabs = ['edit', 'temperature', 'parameters'] as const
   readonly icon = icon
   readonly presets = presetOptions
+  numeric: SpoolInput | null = null
   edit: Field | null = null
   status: { title: string; message: string } | null = null
   working = false
@@ -214,6 +275,7 @@ export default class SpoolEditor extends ControlMixin {
     return [...labels, this.recordLabel].join(' · ')
   }
   get notice() {
+    if (this.tab === 'temperature' && this.buffered) return this.w.temperatureNote
     if (!this.target || this.tab !== 'edit') return ''
     if (!this.live || !this.channel) return this.w.waiting
     const n = this.activeSlot(this.tool)
@@ -236,7 +298,8 @@ export default class SpoolEditor extends ControlMixin {
       this.slotId,
       this.tool,
       this.target,
-      spoolTarget(this.machine, this.target)
+      spoolTarget(this.machine, this.target),
+      this.setupExtrusion ? this.setupPath(this.machine) : null
     ])
   }
   get busy() {
@@ -263,20 +326,28 @@ export default class SpoolEditor extends ControlMixin {
     )
   }
   get canReset() {
-    return this.configured && this.presetEnabled
+    return !this.setupExtrusion && this.configured && this.presetEnabled
   }
   get canRemove() {
-    return this.editable && this.allowRemove
+    return !this.setupExtrusion && this.editable && this.allowRemove
   }
   get fields() {
     return [
       {
         key: 'preset' as const,
         value: this.note.kind || this.w.choose,
-        enabled: this.presetEnabled
+        enabled: !this.setupExtrusion && this.presetEnabled
       },
-      { key: 'name' as const, value: this.name, enabled: this.editable && this.configured },
-      { key: 'color' as const, value: '—', enabled: this.editable && this.configured }
+      {
+        key: 'name' as const,
+        value: this.name,
+        enabled: !this.setupExtrusion && this.editable && this.configured
+      },
+      {
+        key: 'color' as const,
+        value: '—',
+        enabled: !this.setupExtrusion && this.editable && this.configured
+      }
     ]
   }
   get bindScript() {
@@ -309,7 +380,17 @@ export default class SpoolEditor extends ControlMixin {
         )
       : undefined
   }
+  setupPath(data: Record<string, unknown>) {
+    const groups = bufferRows(data)
+    const slot = boundSlot(profileState(data[materialState]).bindings, this.tool, this.buffered)
+    if (slot !== this.slotId || (this.buffered && !routeReady(groups, this.tool))) return ''
+    const row = groups.find(r => r.tool === this.tool)
+    return JSON.stringify([slot, row?.key, row?.name, row?.active])
+  }
   matches(data: Record<string, unknown>) {
+    if (this.setupExtrusion) {
+      return !!this.setupPath(data) && this.setupPath(data) === this.setupPath(this.machine)
+    }
     if (!this.target) return true
     const row = targetRow(data, this.target)
     return (
@@ -350,8 +431,7 @@ export default class SpoolEditor extends ControlMixin {
     return JSON.stringify([
       this.source,
       readNote(JSON.stringify(this.note)),
-      this.materials.bindings,
-      this.materials.profiles[this.slotId]
+      profileVersion(this.materials, this.slotId)
     ])
   }
   current(ticket: string) {
@@ -408,18 +488,19 @@ export default class SpoolEditor extends ControlMixin {
     if (this.store(note)) this.show(this.w.saved, this.w.ok)
     else this.fail(this.ui.localError)
   }
-  async sample(source: string) {
+  async sample(source: string, chamber = false) {
     const power = 'output_pin POWER_AFS'
     const objects: Record<string, string[] | null> = {
       print_stats: ['state'],
       idle_timeout: ['state'],
       virtual_sdcard: ['is_active']
     }
+    if (chamber) objects[roomKey] = ['target']
     if (this.materials.supported) objects[materialState] = null
     if (this.machine.filabuffer) objects.filabuffer = null
     else for (const row of bufferRows(this.machine)) objects[row.key] = null
     if (this.machine[power]) objects[power] = ['value']
-    if (this.machine.save_variables) objects.save_variables = ['variables']
+    if (this.tool !== 0 && this.machine.save_variables) objects.save_variables = ['variables']
     const data = record((await SocketActions.printerObjectsQuery(objects, quiet)).status)
     if (
       this.disposed ||
@@ -437,14 +518,134 @@ export default class SpoolEditor extends ControlMixin {
     }
     return data
   }
-  async write(command: string, source: string) {
+  async write(command: string, source: string, chamber = false) {
     if (!this.idle || this.disposed || document.hidden || source !== this.source) throw Error()
     const result = await SocketActions.printerGcodeScript(command, {
       ...quiet,
       wait: 'tiertimeControl'
     })
     if (result !== 'ok' || this.disposed || document.hidden || source !== this.source) throw Error()
-    return this.sample(source)
+    return this.sample(source, chamber)
+  }
+  mounted() {
+    if (this.setupExtrusion) this.$nextTick(() => this.editNumber('extrude'))
+  }
+  get room() {
+    return this.machine.heaters?.available_heaters?.includes(roomKey)
+      ? this.heatOptions.find(row => row.key === roomKey)
+      : undefined
+  }
+  get inputs() {
+    const room = this.room
+    const bed = this.heatOptions.find(row => row.key === 'heater_bed')
+    return temperatureInputs(
+      this.note,
+      this.materials.profiles[this.slotId],
+      this.materials.supported,
+      this.limits,
+      bed?.max ?? 0,
+      room && room.editable && this.supports('SET_HEATER_TEMPERATURE')
+        ? room.max
+        : room
+          ? 0
+          : undefined
+    )
+  }
+  get numberHint() {
+    const key = this.numeric?.key
+    if (key === 'chamber') return this.w.applyHint
+    if (key === 'bed' || !this.materials.supported) return ''
+    return this.w.tempHelp
+  }
+  canEnter(input: SpoolInput) {
+    if (!this.editable || input.max <= 0 || input.max < input.min) return false
+    if (this.setupExtrusion ? input.key !== 'extrude' : !this.configured) return false
+    return input.key === 'chamber' || input.key === 'bed' || this.presetEnabled
+  }
+  editNumber(key: NumericKey) {
+    const input = this.inputs.find(row => row.key === key)
+    if (!input || !this.canEnter(input)) return
+    this.snapshot = this.ticket()
+    this.numeric = { ...input }
+  }
+  async saveNumber(value: number) {
+    const input = this.numeric
+    this.numeric = null
+    if (!input || !this.current(this.snapshot)) return this.fail()
+    const now = this.inputs.find(row => row.key === input.key)
+    if (!now || !this.canEnter(now) || !validInput(input, value) || !validInput(now, value)) {
+      return this.fail(this.w.limitChanged)
+    }
+    const key = input.key
+    if (key === 'chamber') return this.applyChamber(value)
+    if (key === 'bed' || !this.materials.supported) {
+      if (this.store({ ...this.note, [key]: value })) this.show(this.w.saved, this.w.ok)
+      else this.fail(this.ui.localError)
+      return
+    }
+    const script = profileCommand(this.slotId, key, value, now.min, now.max)
+    if (!script) return this.fail()
+    const ticket = this.snapshot
+    const source = this.source
+    this.working = true
+    this.show(this.w.saving, this.w.savingHint)
+    try {
+      const before = await this.sample(source)
+      const field = this.inputs.find(row => row.key === key)
+      if (
+        !this.current(ticket) ||
+        !this.unchanged(before) ||
+        !field ||
+        !validInput(field, value) ||
+        !this.supports('SET_MATERIAL_TEMPERATURE')
+      ) {
+        throw Error()
+      }
+      const data = await this.write(script, source)
+      const saved = record(profileState(data[materialState]).profiles[this.slotId])
+      if (numberValue(saved[key]) !== value) return this.fail(this.w.mismatch)
+      this.show(this.w.dataSaved, this.w.verified)
+    } catch {
+      this.fail()
+    } finally {
+      this.working = false
+    }
+  }
+  roomCommand(value: number) {
+    const item = this.heatRows.find(row => row.key === roomKey)
+    return item && this.supports('SET_HEATER_TEMPERATURE') ? heatCommand(item, value) : undefined
+  }
+  async applyChamber(value: number) {
+    const w = this.w
+    const script = this.roomCommand(value)
+    if (!script) return this.fail(w.limitChanged)
+    const ticket = await this.ask(w.chamber, w.applyHint + '\n' + value + ' °C', w.apply)
+    if (!ticket) return
+    const expected = this.noteVersion()
+    const source = this.source
+    this.working = true
+    this.show(w.applying, w.waitingForTarget)
+    try {
+      const before = await this.sample(source, true)
+      if (
+        !this.current(ticket) ||
+        !this.unchanged(before) ||
+        this.roomCommand(value) !== script ||
+        numberValue(record(before[roomKey]).target) == null
+      ) {
+        throw Error()
+      }
+      const after = await this.write(script, source, true)
+      if (numberValue(record(after[roomKey]).target) !== value || !this.currentNote(expected)) {
+        throw Error()
+      }
+      if (!this.store({ ...this.note, chamber: value })) return this.fail(this.ui.localError)
+      this.show(w.roomSaved, w.roomOK)
+    } catch {
+      this.fail(w.roomFailure)
+    } finally {
+      this.working = false
+    }
   }
   async choosePreset(value: string) {
     this.edit = null
@@ -501,11 +702,7 @@ export default class SpoolEditor extends ControlMixin {
   }
   unchanged(data: Record<string, unknown>) {
     const before = profileState(data[materialState])
-    return (
-      JSON.stringify(before.bindings) === JSON.stringify(this.materials.bindings) &&
-      JSON.stringify(before.profiles[this.slotId]) ===
-        JSON.stringify(this.materials.profiles[this.slotId])
-    )
+    return profileVersion(before, this.slotId) === profileVersion(this.materials, this.slotId)
   }
   async remove() {
     if (!this.canRemove) return

@@ -205,6 +205,7 @@
         :tool="tool"
         :slot-id="slot"
         :tab="detail"
+        :setup-extrusion="setupExtrusion"
         :wide="landscape"
         :target="editorChannel"
         :note="note"
@@ -214,19 +215,7 @@
         @tab="detail = $event"
         @close="closeDetail"
       >
-        <template v-if="detail === 'temperature'">
-          <button
-            v-for="field in fields"
-            :key="field"
-            type="button"
-            class="field"
-            :disabled="!canEdit || !limits(field).max"
-            @click="editing = field"
-          >
-            <small>{{ ui[field] }}</small><strong>{{ temperatureText(field) }}</strong>
-          </button>
-        </template>
-        <template v-else-if="detail === 'parameters'">
+        <template v-if="detail === 'parameters'">
           <button
             type="button"
             class="field"
@@ -241,15 +230,6 @@
             <strong>{{ note.capacity ? note.capacity + ' g' : '—' }}</strong></button
           >
         </template>
-        <number-pad
-          v-if="editing && canEdit"
-          :title="ui[editing]"
-          :min="limits(editing).min"
-          :max="limits(editing).max"
-          :initial="temperatureValue(editing) ?? 0"
-          @apply="saveTemperature"
-          @close="editing = null"
-        />
         <number-pad
           v-if="amount"
           :title="amount === 'capacity' ? ui.capacityWeight : ui.correctWeight"
@@ -422,15 +402,7 @@
 import { Component, Prop, Watch } from 'vue-property-decorator'
 import type { FeedTarget } from './bufferActions'
 import ControlMixin from './ControlMixin'
-import {
-  hardwareLimit,
-  integer,
-  numberValue,
-  profileCommand,
-  record,
-  temperatureFields,
-  toolKey
-} from './controls'
+import { hardwareLimit, integer, numberValue, record, toolKey } from './controls'
 import type { MaterialField } from './controls'
 import DiagnosticsPage from './DiagnosticsPage.vue'
 import feedLocales from './feedLocales.json'
@@ -438,7 +410,7 @@ import FeedModeGuide from './FeedModeGuide.vue'
 import type { ModeProgress } from './feedModes'
 import FeedOperation from './FeedOperation.vue'
 import FeedOverview from './FeedOverview.vue'
-import { bufferRows, channelLabel, cutContext, storedSlots, viewedSlot } from './feeds'
+import { bufferRows, channelLabel, cutContext, routeReady, storedSlots, viewedSlot } from './feeds'
 import type { SpoolNote } from './feeds'
 import ManualLoading from './ManualLoading.vue'
 import NozzleControls from './NozzleControls.vue'
@@ -555,6 +527,7 @@ export default class MaterialsPage extends ControlMixin {
   }
   visibility() {
     if (document.hidden) {
+      if (this.isEditor) this.closeDetail()
       this.rememberCut('')
       this.guide = null
     }
@@ -631,7 +604,7 @@ export default class MaterialsPage extends ControlMixin {
   bufferKey = ''
   channel = ''
   detail: Detail | null = null
-  editing: MaterialField | null = null
+  setupExtrusion = false
   newSlot = false
   notes: Record<number, SpoolNote> = {}
   storageError = false
@@ -785,17 +758,6 @@ export default class MaterialsPage extends ControlMixin {
   get maximum() {
     return hardwareLimit(toolKey(this.tool), this.toolConfig(this.tool))
   }
-  get fields(): MaterialField[] {
-    return this.materials.supported ? temperatureFields : ['extrude']
-  }
-  get canEdit() {
-    return (
-      this.feedAllowed &&
-      this.slot != null &&
-      (!this.materials.supported ||
-        (this.materials.ready && this.supports('SET_MATERIAL_TEMPERATURE')))
-    )
-  }
   get bindCommand() {
     const value = this.temperatureValue('extrude')
     if (
@@ -824,20 +786,6 @@ export default class MaterialsPage extends ControlMixin {
         this.ui.bindConfirm
     )
   }
-  limits(field: MaterialField) {
-    if (field === 'drying_temperature') return { min: 1, max: 500 }
-    const tools = this.tools.filter(
-      tool => this.activeSlot(tool) === this.slot || tool === this.tool
-    )
-    const max = Math.min(...tools.map(tool => hardwareLimit(toolKey(tool), this.toolConfig(tool))))
-    const min =
-      field === 'standby'
-        ? 0
-        : field === 'extrude'
-          ? Math.max(...tools.map(tool => this.minExtrusion(tool)))
-          : 1
-    return { min, max }
-  }
   slotValue(n: number) {
     const value =
       numberValue(record(this.materials.profiles[n]).extrude) ??
@@ -852,27 +800,6 @@ export default class MaterialsPage extends ControlMixin {
   temperatureText(field: MaterialField) {
     const value = this.temperatureValue(field)
     return value != null ? value + ' °C' : this.ui.unset
-  }
-  saveTemperature(value: number) {
-    const field = this.editing
-    this.editing = null
-    if (!field || !this.canEdit || this.slot == null) return
-    const { min, max } = this.limits(field)
-    if (!integer(value, min, max)) return
-    if (!this.materials.supported) {
-      if (field === 'extrude') this.storeNote({ ...this.note, extrude: value })
-      return
-    }
-    const slot = this.slot
-    this.runChecked(
-      () => {
-        const current = this.limits(field)
-        if (this.canEdit && this.materials.ready && slot === this.slot) {
-          return profileCommand(slot, field, value, current.min, current.max)
-        }
-      },
-      this.recordLabel + ' · ' + this.ui[field] + ' ' + value + ' °C\n' + this.ui.confirmSave
-    )
   }
   openNode(key: string, name: string, detail: 'route' | 'config' | 'edit') {
     const row = this.allBuffers.find(item => item.key === key)
@@ -911,7 +838,6 @@ export default class MaterialsPage extends ControlMixin {
     this.$emit('guide', !!this.guide || this.isEditor)
     this.$emit('nested', !!this.detail || !!this.guide)
     this.amount = null
-    this.editing = null
     this.newSlot = false
     this.$el.scrollTop = 0
   }
@@ -936,8 +862,21 @@ export default class MaterialsPage extends ControlMixin {
   openTemperature() {
     this.selectBuffer('')
     this.$emit('view', 'materials')
+    const tool = this.tool
     this.$nextTick(() => {
-      this.detail = this.slot == null ? 'slots' : 'temperature'
+      if (this.mode !== 'materials' || this.tool !== tool || !this.idle) return
+      if (this.buffer && (!routeReady(this.allBuffers, tool) || this.activeSlot(tool) == null)) {
+        this.openNode(this.buffer.key, '', 'config')
+        return
+      }
+      const slot = this.activeSlot(tool)
+      if (slot === undefined || !this.materials.ready) {
+        this.detail = this.slot == null ? 'slots' : 'temperature'
+        return
+      }
+      this.selectedSlot = slot
+      this.setupExtrusion = true
+      this.detail = 'temperature'
     })
   }
   @Watch('noteNamespace')
@@ -950,7 +889,6 @@ export default class MaterialsPage extends ControlMixin {
   }
   @Watch('slot')
   clearEditor() {
-    this.editing = null
     if (this.isEditor) this.closeDetail()
   }
   @Watch('mode')
@@ -959,8 +897,8 @@ export default class MaterialsPage extends ControlMixin {
   closeDetail() {
     this.guide = null
     this.operation = null
-    this.editing = null
     this.newSlot = false
+    this.setupExtrusion = false
     this.editorChannel = null
     this.amount = null
     this.detail = null
