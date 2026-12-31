@@ -1,0 +1,590 @@
+<template>
+  <div
+    v-if="!page"
+    class="cal-hub"
+  >
+    <button
+      v-for="item in options"
+      :key="item.key"
+      type="button"
+      :disabled="!enabled(item.key)"
+      :data-calibration="item.key"
+      :aria-label="item.key === 'resonance' ? ui.resonanceTile : ui[item.key]"
+      :title="enabled(item.key) ? undefined : ui.unavailable"
+      @click="open(item.key)"
+    >
+      <small>{{ ui[item.category] }}</small>
+      <span>{{ item.key === 'resonance' ? ui.resonanceTile : ui[item.key] }}</span>
+    </button>
+  </div>
+  <bed-mesh-page
+    v-else-if="page === 'mesh'"
+    @back="close"
+  />
+  <calibration-frame
+    v-else
+    :key="page"
+    :title="title"
+    :subtitle="subtitle"
+    @back="close"
+  >
+    <div
+      v-if="page === 'pid'"
+      class="cal-pid"
+    >
+      <button
+        v-for="item in pidHeaters"
+        :key="item.key"
+        type="button"
+        class="cal-field"
+        :disabled="!idle || !validHeater(item)"
+        :aria-label="heaterName(item)"
+        @click="selectHeater(item)"
+      >
+        <small>{{ heaterName(item) }}</small>
+        <span>{{ ui.pidSet }}</span>
+      </button>
+      <div class="warn">{{ ui.pidReport }}</div>
+    </div>
+    <div
+      v-else-if="page === 'height'"
+      class="cal-height"
+    >
+      <h2>{{ ui.offset }}　{{ offset == null ? '—' : offset.toFixed(3) + ' mm' }}</h2>
+      <div class="cal-description">{{ ui.block }}</div>
+      <div class="cal-blocks">
+        <button
+          v-for="block in blocks"
+          :key="block"
+          type="button"
+          :disabled="!idle || !enabled('height')"
+          @click="adjustHeight(block)"
+        >
+          N{{ block }}: {{ block === 5 ? '0.0' : ((block - 5) / 100).toFixed(2) }}
+        </button>
+      </div>
+      <small>{{ ui.heightTip }}</small>
+    </div>
+    <div
+      v-else-if="page === 'dimensions'"
+      class="cal-skew"
+    >
+      <div class="cal-tabs">
+        <button
+          v-for="(tab, i) in measureTabs"
+          :key="tab"
+          type="button"
+          :aria-pressed="measurementTab === i"
+          @click="measurementTab = i"
+          >{{ ui[tab] }}</button
+        >
+      </div>
+      <small>{{ measurementTab ? ui.diagonalsSub : ui.edgesSub }}</small>
+      <div class="cal-measures">
+        <button
+          v-for="item in measurementFields"
+          :key="item.label"
+          class="cal-field"
+          type="button"
+          :aria-label="item.label"
+          @click="measurement = item"
+        >
+          <small>{{ item.label }}</small>
+          <span>{{ measures[item.row][item.side] || '—' }}</span>
+        </button>
+      </div>
+      <div class="cal-mini-actions">
+        <button
+          type="button"
+          :disabled="!idle"
+          @click="modelDialog = true"
+          >{{ ui.printModel }}</button
+        >
+        <button
+          type="button"
+          @click="clearMeasurements"
+          >{{ ui.clearInput }}</button
+        >
+        <button
+          type="button"
+          :disabled="!resetCommand"
+          @click="resetSkew"
+          >{{ ui.resetSkew }}</button
+        >
+      </div>
+      <small :class="{ warn: invalidInput }">{{ ui.tolerance }}</small>
+    </div>
+    <div
+      v-else-if="page === 'capacity'"
+      class="cal-capacity"
+    >
+      <button
+        v-for="item in capacityFields"
+        :key="item.key"
+        type="button"
+        class="cal-field"
+        :class="'test-' + item.key"
+        :aria-label="item.label"
+        @click="editing = item.key"
+      >
+        <small>{{ item.label }}</small><span>{{ capacity[item.key] }} {{ item.unit }}</span>
+      </button>
+      <small
+        >{{ ui.volumeFlow }}: {{ volume.toFixed(1) }} mm³/s · {{ ui.scanSpeed }}:
+        {{ (volume / 0.2 / 0.45).toFixed(0) }} mm/s</small
+      >
+      <small
+        v-if="activeTool !== 0"
+        class="warn"
+        >{{ ui.useActive }} · T0</small
+      >
+    </div>
+    <div
+      v-else-if="page === 'dual'"
+      class="cal-dual"
+    >
+      <div
+        v-for="axis in axes"
+        :key="axis"
+        class="cal-field"
+      >
+        <small>{{ axis.toUpperCase() }}</small><span>{{ offsets[axis] }} mm</span>
+      </div>
+      <small>{{ ui.onPanel }}</small>
+    </div>
+    <template
+      v-if="page === 'height' || page === 'capacity' || page === 'dimensions'"
+      #actions
+    >
+      <button
+        v-if="page === 'height'"
+        type="button"
+        class="main-key"
+        :disabled="!idle"
+        @click="modelDialog = true"
+        >{{ ui.printCalibration }}</button
+      >
+      <button
+        v-else
+        type="button"
+        class="main-key"
+        :disabled="!script"
+        @click="start"
+      >
+        {{ page === 'capacity' ? ui.capacityGo : ui.applyCalibration }}
+      </button>
+    </template>
+    <template
+      v-if="measurement || field"
+      #keypad
+      ><calibration-pad
+        v-if="measurement"
+        :title="measurement.label"
+        :initial="Number(measures[measurement.row][measurement.side])"
+        :min="0.001"
+        :max="2000"
+        unit="mm"
+        decimal
+        @apply="saveMeasurement"
+        @close="measurement = null" />
+      <calibration-pad
+        v-else-if="field"
+        :context="editing === 'pid' ? 'T' + activeTool : ''"
+        :title="field.label"
+        :initial="field.initial"
+        :min="field.min"
+        :max="field.max"
+        :unit="field.unit"
+        :action="editing === 'pid' ? ui.start : ''"
+        @apply="update"
+        @close="editing = null"
+    /></template>
+    <panel-dialog
+      v-if="unchanged"
+      :title="ui.height"
+      :message="ui.noAdjust"
+      :accept="ui.confirm"
+      @accept="unchanged = false"
+      @close="unchanged = false"
+    />
+    <panel-dialog
+      v-if="modelDialog"
+      :title="ui.printCalibration"
+      :message="modelFile ? modelFile + '\n' + ui.modelSelect : ui.checkModel"
+      :cancel="ui.cancel"
+      :accept="ui.modelList"
+      @close="modelDialog = false"
+      @accept="$router.push({ name: 'jobs' })"
+    />
+  </calibration-frame>
+</template>
+<script lang="ts">
+import { Component, Watch } from 'vue-property-decorator'
+import BedMeshPage from './BedMeshPage.vue'
+import {
+  calibrationModel,
+  capacityScript,
+  dimensions,
+  emptyMeasures,
+  pidMacro,
+  pidRange,
+  pidScript,
+  skewCommand
+} from './calibration'
+import CalibrationFrame from './CalibrationFrame.vue'
+import CalibrationPad from './CalibrationPad.vue'
+import ControlMixin from './ControlMixin'
+import { integer, numberValue, record } from './controls'
+import type { HeatItem } from './controls'
+import PanelDialog from './PanelDialog.vue'
+import { panelSession } from './panelSession'
+import { nozzleNumber } from './printer'
+
+const options = [
+  { key: 'dimensions', category: 'geometry' },
+  { key: 'height', category: 'geometry' },
+  { key: 'dual', category: 'geometry' },
+  { key: 'pid', category: 'editorTemperature' },
+  { key: 'mesh', category: 'platform' },
+  { key: 'resonance', category: 'motion' },
+  { key: 'capacity', category: 'test' }
+] as const
+type Page = (typeof options)[number]['key']
+type Field = 'speed' | 'length' | 'count' | 'temperature'
+
+type Measurement = { row: number; side: number; label: string }
+
+@Component({ components: { CalibrationPad, CalibrationFrame, BedMeshPage, PanelDialog } })
+export default class CalibrationPage extends ControlMixin {
+  readonly axes = ['x', 'y', 'z']
+  readonly blocks = [7, 8, 9, 4, 5, 6, 1, 2, 3]
+  readonly measureTabs = ['edges', 'diagonals'] as const
+  measurementTab = 0
+  measurement: Measurement | null = null
+  measures = emptyMeasures()
+  page: Page | null = null
+  selected = ''
+  pidTemp = 0
+  capacity = { speed: 5, temperature: 0, length: 50, count: 3 }
+  editing: Field | 'pid' | null = null
+  unchanged = false
+  modelDialog = false
+
+  @Watch('page')
+  frameChanged() {
+    panelSession.show(this.page === 'mesh' ? 'mesh' : 'main')
+    this.$emit('deep', !!this.page)
+  }
+
+  @Watch('printerKey')
+  resetPrinter() {
+    this.close()
+    this.clearMeasurements()
+  }
+
+  get title() {
+    switch (this.page) {
+      case 'capacity':
+        return this.ui.capacityTitle
+      case 'dimensions':
+        return this.ui.skewTitle
+      case 'pid':
+        return this.ui.pidTitle
+      case 'dual':
+        return this.ui.dualTitle
+      default:
+        return this.page ? this.ui[this.page] : ''
+    }
+  }
+  get subtitle() {
+    switch (this.page) {
+      case 'capacity':
+        return this.ui.capacitySub
+      case 'dimensions':
+        return this.ui.skewSub
+      case 'pid':
+        return this.ui.pidSub
+      case 'height':
+        return this.ui.heightSub
+      default:
+        return ''
+    }
+  }
+  get options() {
+    return options.filter(item => item.key !== 'dual' || this.tools.length > 1)
+  }
+
+  get measurementFields() {
+    const first = this.measurementTab * 3
+    return dimensions.slice(first, first + 3).flatMap((entry, i) =>
+      [0, 1].map(side => ({
+        row: first + i,
+        side,
+        label:
+          !first && side
+            ? this.ui.nominal + ' ' + entry[2]
+            : (first ? entry[0] : entry[2]) + ' · ' + entry[1 + side]
+      }))
+    )
+  }
+  get invalidInput() {
+    return this.measures.some(([a, b], i) => a || (i >= 3 && b)) && !skewCommand(this.measures)
+  }
+  saveMeasurement(value: number) {
+    if (!this.measurement || !Number.isFinite(value) || value < 0.001 || value > 2000) return
+    const { row, side } = this.measurement
+    this.$set(this.measures[row], side, String(value))
+    this.measurement = null
+  }
+  clearMeasurements() {
+    this.measures = emptyMeasures()
+  }
+  get resetCommand() {
+    if (
+      this.idle &&
+      this.page === 'dimensions' &&
+      this.enabled('dimensions') &&
+      this.supports('RESET_SKEW')
+    ) {
+      return 'RESET_SKEW\nSKEW_PROFILE SAVE=skew_shrink\nSAVE_CONFIG'
+    }
+  }
+  resetSkew() {
+    this.runChecked(
+      () => this.resetCommand,
+      this.calibrationPrompt(
+        this.ui.resetSkew,
+        this.ui.resetSub + '\n' + this.ui.restart,
+        this.ui.resetSkew
+      )
+    )
+  }
+  get modelFile() {
+    return calibrationModel(this.machine['gcode_macro VAR_MODEL']?.name, this.page === 'height')
+  }
+  get pidHeaters() {
+    return this.heatOptions.filter(item => {
+      const n = nozzleNumber(item.key)
+      const name = pidMacro(item)
+      return (
+        (!n || n - 1 === this.activeTool) &&
+        name &&
+        item.editable &&
+        item.max > 0 &&
+        this.supports(name)
+      )
+    })
+  }
+  get pidContext() {
+    return JSON.stringify([
+      this.printerKey,
+      this.activeTool,
+      this.activeSlot(this.activeTool),
+      this.activeSlot(0)
+    ])
+  }
+  @Watch('pidContext')
+  cancelTarget() {
+    this.selected = ''
+    if (this.editing === 'pid') this.editing = null
+    this.cancelConfirmation()
+  }
+  heaterName(item: HeatItem) {
+    const n = nozzleNumber(item.key)
+    return n
+      ? this.ui.nozzle + ' T' + (n - 1)
+      : item.key === 'heater_bed'
+        ? this.ui.bed
+        : this.ui.chamber
+  }
+  get bedSetting() {
+    const slot = this.activeSlot(0)
+    const value =
+      slot === undefined
+        ? undefined
+        : numberValue(record(this.materials.profiles[slot]).bed_temperature)
+    return value && value > 0 ? Math.round(value) : 60
+  }
+  validHeater(item: HeatItem) {
+    const { min, max } = pidRange(item, this.bedSetting)
+    return min <= max
+  }
+  get pidTarget() {
+    return this.pidHeaters.find(item => item.key === this.selected)
+  }
+  get nozzle() {
+    return this.heatOptions.find(item => item.key === 'extruder')
+  }
+
+  get variables() {
+    return record(this.machine.save_variables?.variables)
+  }
+  get offset() {
+    return numberValue(this.variables.pb_bond)
+  }
+  get offsets() {
+    return Object.fromEntries(
+      this.axes.map(axis => [
+        axis,
+        numberValue(this.variables['t1_offset_' + axis])?.toFixed(3) ?? '—'
+      ])
+    )
+  }
+  get capacityFields() {
+    return [
+      { key: 'speed', label: this.ui.speed, min: 1, max: 20, unit: 'mm/s' },
+      {
+        key: 'temperature',
+        label: this.ui.editorTemperature,
+        min: this.minExtrusion(0),
+        max: this.nozzle?.max ?? 0,
+        unit: '°C'
+      },
+      {
+        key: 'length',
+        label: this.ui.extrudeLength,
+        min: 10,
+        max: Math.min(100, numberValue(this.toolConfig(0).max_extrude_only_distance) ?? 100),
+        unit: 'mm'
+      },
+      { key: 'count', label: this.ui.count, min: 1, max: 10, unit: '' }
+    ] as const
+  }
+
+  get volume() {
+    return (this.capacity.speed * 1.75 * 1.75 * 3.14) / 4
+  }
+  get field() {
+    if (this.editing === 'pid' && this.pidTarget) {
+      return { ...pidRange(this.pidTarget, this.bedSetting), label: this.ui.pidInput, unit: '°C' }
+    }
+    const field = this.capacityFields.find(entry => entry.key === this.editing)
+    if (field) return { ...field, initial: this.capacity[field.key] }
+  }
+  get script() {
+    if (!this.idle || !this.page || !this.enabled(this.page)) return
+    switch (this.page) {
+      case 'pid': {
+        if (!this.pidTarget) return
+        const { min, max } = pidRange(this.pidTarget, this.bedSetting)
+        if (integer(this.pidTemp, min, max)) return pidScript(this.pidTarget, this.pidTemp)
+        return
+      }
+      case 'capacity':
+        if (
+          this.activeTool !== 0 ||
+          !this.capacityFields.every(entry =>
+            integer(this.capacity[entry.key], entry.min, entry.max)
+          )
+        ) {
+          return
+        }
+        return capacityScript(this.capacity, this.minExtrusion(0), this.nozzle?.max ?? 0)
+      case 'dimensions':
+        return skewCommand(this.measures)
+    }
+  }
+  enabled(page: Page) {
+    switch (page) {
+      case 'pid':
+        return this.pidHeaters.length > 0
+      case 'mesh':
+        return (
+          panelSession.knows('bed_mesh') || !!this.machine.bed_mesh || this.supports('UI_BEDMESH')
+        )
+      case 'resonance':
+        return this.idle && this.supports('UI_SHAPER_CALIBRATE')
+      case 'capacity':
+        return !!this.nozzle && this.supports('UI_EXTRUDER_CAPACITY')
+      case 'height':
+        return this.offset != null && this.supports('SAVE_VARIABLE')
+      case 'dimensions':
+        return ['SET_SKEW', 'LOAD_SKEW', 'SKEW_PROFILE', 'SAVE_CONFIG'].every(key =>
+          this.supports(key)
+        )
+      case 'dual':
+        return this.tools.length > 1 && !this.singleTool
+    }
+  }
+
+  open(page: Page) {
+    if (!this.enabled(page)) return
+    if (page === 'resonance') {
+      this.runChecked(
+        () => (!this.page && this.enabled('resonance') ? 'UI_SHAPER_CALIBRATE' : undefined),
+        this.calibrationPrompt(
+          this.ui.resonance,
+          this.ui.resonancePrompt + '\n' + this.ui.calibrationWarning
+        )
+      )
+      return
+    }
+    this.page = page
+    if (page === 'capacity' && this.nozzle) {
+      this.capacity.temperature = Math.min(this.nozzle.max, this.nozzle.initial || 220)
+    }
+  }
+  close() {
+    this.editing = null
+    this.unchanged = false
+    this.modelDialog = false
+    this.measurement = null
+    this.page = null
+    this.cancelConfirmation()
+  }
+  selectHeater(item: HeatItem) {
+    if (!this.idle || !this.validHeater(item)) return
+    this.selected = item.key
+    this.editing = 'pid'
+  }
+  update(value: number) {
+    if (!this.field || !integer(value, this.field.min, this.field.max)) return
+    if (this.editing === 'pid') {
+      this.pidTemp = value
+      this.editing = null
+      this.start()
+    } else if (this.editing) {
+      this.capacity[this.editing] = value
+      this.editing = null
+    }
+  }
+  adjustHeight(block: number) {
+    if (block === 5) {
+      this.unchanged = true
+      return
+    }
+    const build = () => {
+      if (
+        !this.idle ||
+        this.page !== 'height' ||
+        this.offset == null ||
+        !this.blocks.includes(block) ||
+        !this.enabled('height')
+      ) {
+        return
+      }
+      return 'SAVE_VARIABLE VARIABLE=pb_bond VALUE=' + (this.offset + (block - 5) / 100).toFixed(4)
+    }
+    this.runChecked(
+      build,
+      this.calibrationPrompt(
+        this.ui.height,
+        'N' + block + ' · ' + ((block - 5) / 100).toFixed(2) + ' mm\n' + this.ui.safetyConfirm,
+        this.ui.apply
+      )
+    )
+  }
+  start() {
+    if (!this.page || !this.script) return
+    const prompt =
+      this.page === 'dimensions'
+        ? this.calibrationPrompt(
+            this.title,
+            this.ui.applyPrompt + '\n' + this.script + '\n' + this.ui.restart,
+            this.ui.apply
+          )
+        : this.calibrationPrompt(this.title, this.script + '\n' + this.ui.calibrationWarning)
+    this.runChecked(() => this.script, prompt)
+  }
+}
+</script>

@@ -1,0 +1,545 @@
+// Geometry from MaintCalibrate, MaintTools and MaintDeepFrame (600 × 1024 / 1024 × 600).
+.tt-maint.tt-calibration {
+  --cal-inset: 24px;
+  --cal-gap: 12px;
+  --cal-button: 22px;
+  --cal-label: 16px;
+  --cal-row: 80px;
+  --cal-head: 104px;
+  --cal-bottom: 24px;
+
+  .cal-hub {
+    flex: none;
+    display: grid;
+    padding: 0 var(--cal-inset) 16px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--cal-gap);
+    button {
+      align-items: flex-start;
+      justify-content: flex-start;
+      flex-direction: column;
+      gap: 9px;
+      text-align: left;
+      height: 112px;
+      min-height: 0;
+      padding: 19px;
+      background: var(--panel);
+      border-radius: 14px;
+      font-size: var(--cal-button);
+      font-weight: 400;
+      small {
+        font-size: var(--cal-label);
+        line-height: 21px;
+      }
+      &:active:not(:disabled) {
+        background: var(--raised);
+      }
+    }
+  }
+  .cal-frame {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 0 var(--cal-inset);
+    font-size: 18px;
+    small {
+      display: block;
+      font-size: var(--cal-label);
+      line-height: 1.35;
+    }
+    button {
+      min-height: 0;
+      font-weight: 400;
+      font-size: var(--cal-button);
+      padding: 4px 8px;
+      &.main-key {
+        font-weight: 600;
+      }
+    }
+  }
+  .cal-path {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex: none;
+    padding: 12px 0 8px;
+    min-height: var(--cal-head);
+    h1 {
+      font-size: 28px;
+      line-height: 1.3;
+      margin: 2px 0;
+      font-weight: 600;
+    }
+    small {
+      font-size: 14px;
+    }
+    button {
+      flex: none;
+      width: 112px;
+      height: 64px;
+    }
+  }
+  .cal-viewport {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    margin-bottom: 16px;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .cal-footer {
+    display: flex;
+    flex: none;
+    justify-content: flex-end;
+    margin-bottom: var(--cal-bottom);
+    > button {
+      width: min(360px, 100%);
+      height: var(--cal-row);
+    }
+  }
+  button.cal-field::after {
+    content: '›';
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 26px;
+    line-height: 1;
+    color: var(--blue);
+  }
+  .cal-frame .cal-field {
+    min-width: 0;
+    height: var(--cal-row);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    gap: 3px;
+    position: relative;
+    padding: 6px 36px 6px 15px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    text-align: left;
+    background: var(--panel);
+    font-size: var(--cal-button);
+    small,
+    span {
+      min-width: 0;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+    }
+    &:active:not(:disabled) {
+      background: var(--raised);
+    }
+  }
+  .cal-pid,
+  .cal-dual,
+  .cal-capacity,
+  .cal-measures,
+  .cal-mini-actions,
+  .cal-blocks,
+  .mesh-tabs {
+    display: grid;
+    gap: var(--cal-gap);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cal-pid {
+    gap: 16px;
+    grid-template-columns: repeat(2, minmax(0, 480px));
+    .cal-field {
+      height: calc(var(--cal-row) + 16px);
+    }
+    .warn {
+      grid-column: 1/-1;
+    }
+  }
+  .cal-capacity {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-areas: 'speed speed temp temp' 'flow flow flow flow' 'len len count count';
+    .test-speed {
+      grid-area: speed;
+    }
+    .test-temperature {
+      grid-area: temp;
+    }
+    .test-length {
+      grid-area: len;
+    }
+    .test-count {
+      grid-area: count;
+    }
+    small {
+      grid-column: 1/-1;
+    }
+    > small:first-of-type {
+      grid-area: flow;
+      min-height: 40px;
+    }
+  }
+  .cal-mini-actions,
+  .cal-blocks,
+  .mesh-tabs,
+  .cal-dual {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    button {
+      height: calc(var(--cal-row) - 16px);
+    }
+  }
+  .cal-dual > small {
+    grid-column: 1/-1;
+  }
+  .cal-height {
+    display: grid;
+    grid-template-columns: 38% 1fr;
+    grid-template-areas: 'offset blocks' 'info blocks' 'hint blocks';
+    column-gap: 4%;
+    row-gap: 16px;
+    grid-template-rows: auto auto 1fr;
+    h2 {
+      font-size: 24px;
+      font-weight: 400;
+      grid-area: offset;
+    }
+    .cal-description {
+      grid-area: info;
+      color: var(--muted);
+    }
+    > small {
+      grid-area: hint;
+    }
+    .cal-blocks {
+      grid-area: blocks;
+      button {
+        height: var(--cal-row);
+      }
+    }
+  }
+  .cal-skew {
+    display: grid;
+    grid-template-columns: 34% 1fr;
+    gap: var(--cal-gap) 24px;
+    align-items: start;
+    grid-template-areas: 'tabs values' 'help values' 'hint values' 'hint actions';
+    > small:first-of-type {
+      grid-area: help;
+    }
+    > small:last-child {
+      grid-area: hint;
+    }
+    .cal-mini-actions {
+      grid-area: actions;
+    }
+    .cal-measures {
+      grid-area: values;
+    }
+  }
+  .cal-tabs {
+    grid-area: tabs;
+    display: flex;
+    gap: var(--cal-gap);
+    button {
+      width: min(180px, 48%);
+      height: calc(var(--cal-row) - 16px);
+      background: transparent;
+      color: var(--muted);
+      border: 0;
+      border-bottom: 3px solid transparent;
+      border-radius: 0;
+      box-shadow: none;
+      &[aria-pressed='true'] {
+        color: var(--blue);
+        border-color: var(--blue);
+      }
+    }
+  }
+  .cal-mesh {
+    display: grid;
+    grid-template-columns: 32% 64%;
+    column-gap: 4%;
+    row-gap: 12px;
+    > small {
+      grid-column: 1/-1;
+    }
+  }
+  .mesh-controls .cal-field {
+    width: 100%;
+  }
+  .mesh-tabs {
+    grid-template-columns: 1fr;
+    margin-top: 16px;
+    button[aria-pressed='true'] {
+      background: var(--blue);
+      color: var(--on-blue);
+      font-weight: 600;
+    }
+  }
+  .mesh-panel {
+    background: var(--panel);
+    border-radius: 14px;
+    height: 340px;
+    padding: 16px;
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  .mesh-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    height: 100%;
+    button {
+      min-height: 50px;
+      padding: 8px 18px;
+    }
+  }
+  .mesh-grid {
+    min-height: 100%;
+    display: grid;
+    align-content: start;
+    grid-template-columns: repeat(var(--columns), minmax(45px, 1fr));
+    grid-auto-rows: clamp(28px, calc(311px / var(--rows) - 3px), 54px);
+    gap: 3px;
+    span {
+      display: grid;
+      place-items: center;
+      color: #152638;
+      font-size: 14px;
+      font-size: clamp(13px, calc(125cqw / var(--columns) / 6), 16px);
+      border-radius: 4px;
+      overflow-wrap: anywhere;
+    }
+  }
+}
+.tt-portrait .tt-maint.tt-calibration {
+  --cal-bottom: clamp(24px, calc(100cqh - 850px), 112px);
+  .cal-hub {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cal-pid,
+  .cal-mesh {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cal-footer > button {
+    width: 100%;
+  }
+  .cal-capacity {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: 'speed speed' 'flow flow' 'temp temp' 'len count';
+  }
+  .cal-height {
+    display: flex;
+    flex-direction: column;
+    .cal-description {
+      min-height: 76px;
+    }
+    .cal-blocks {
+      margin-bottom: 12px;
+    }
+  }
+  .cal-skew {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    > small:first-of-type {
+      min-height: 44px;
+    }
+  }
+  .cal-mesh {
+    row-gap: 16px;
+  }
+  .mesh-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container (max-width:519px) or (max-height:540px) {
+  .tt-device .tt-maint.tt-calibration {
+    --cal-button: clamp(15px, 4.3cqw, 18px);
+    --cal-label: 14px;
+    --cal-row: 62px;
+    --cal-gap: 8px;
+    --cal-inset: 16px;
+    --cal-head: 86px;
+    --cal-bottom: 12px;
+    .cal-hub button {
+      height: 86px;
+      padding: 12px;
+      gap: 5px;
+    }
+    .cal-path {
+      padding-top: 8px;
+      h1 {
+        font-size: 23px;
+      }
+      button {
+        width: 76px;
+        height: 48px;
+      }
+      small {
+        font-size: 12px;
+      }
+    }
+    .cal-frame {
+      font-size: 16px;
+    }
+    .cal-viewport {
+      margin-bottom: 10px;
+    }
+    .cal-frame .cal-field {
+      padding: 5px 24px 5px 10px;
+      gap: 1px;
+    }
+    .cal-field::after {
+      right: 9px;
+    }
+    .cal-skew {
+      gap: 10px;
+    }
+    .cal-skew > small:first-of-type {
+      min-height: 20px;
+    }
+    .cal-height .cal-description {
+      min-height: 0;
+    }
+    .cal-height h2 {
+      font-size: 21px;
+    }
+    .cal-blocks button {
+      padding: 2px;
+      font-size: clamp(14px, 3.6cqw, 18px);
+    }
+    .mesh-panel {
+      height: 260px;
+      padding: 10px;
+    }
+    .mesh-grid {
+      grid-auto-rows: clamp(26px, calc(243px / var(--rows) - 3px), 44px);
+    }
+  }
+}
+@container (max-height:700px) and (max-width:519px) {
+  .tt-device .tt-maint.tt-calibration {
+    --cal-row: 54px;
+    --cal-inset: 12px;
+    .cal-hub button {
+      height: 78px;
+      padding: 9px;
+    }
+    .cal-path {
+      gap: 8px;
+    }
+    .cal-path button {
+      width: 62px;
+    }
+    .cal-frame button {
+      padding-inline: 4px;
+    }
+  }
+}
+
+// Leave space for the independent stop key on the embedded panel.
+@media (min-width: 520px) and (min-height: 840px) {
+  .tt-local-panel.tt-portrait .tt-maint.tt-calibration {
+    --cal-bottom: clamp(24px, calc(100vh - var(--stop-space) - 850px), 112px);
+  }
+}
+// Keep the keypad inside the logical panel so the printer emergency control stays exposed.
+.tt-maint.tt-calibration .cal-frame {
+  position: relative;
+  .cal-pad {
+    position: absolute;
+    inset: 0;
+    overflow: auto;
+    background: rgba(16, 25, 35, 0.97);
+    padding: var(--cal-inset);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: 1fr var(--cal-row);
+    grid-template-areas: 'input digits' 'actions actions';
+    gap: 16px;
+    h2 {
+      font-weight: 400;
+      font-size: 28px;
+    }
+    .pad-readout {
+      grid-area: input;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .pad-entry {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--cal-row);
+      gap: var(--cal-gap);
+      height: var(--cal-row);
+      input {
+        min-height: 0;
+        height: 100%;
+        min-width: 0;
+        font-size: 32px;
+        padding: 8px 16px;
+        background: var(--bar);
+        border-radius: 12px;
+        &:focus {
+          outline: none;
+          border-color: var(--blue);
+        }
+      }
+    }
+    .pad-keys {
+      display: grid;
+      grid-area: digits;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--cal-gap);
+      align-self: center;
+      button {
+        height: clamp(44px, 7vh, 64px);
+        height: clamp(44px, 7.2cqh, 64px);
+        font-size: 22px;
+      }
+    }
+    .pad-actions {
+      grid-area: actions;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--cal-gap);
+      height: var(--cal-row);
+    }
+  }
+}
+.tt-portrait .tt-maint.tt-calibration .cal-frame .cal-pad {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'input' 'digits' 'actions';
+  grid-template-rows: auto 1fr var(--cal-row);
+  .pad-keys {
+    align-self: start;
+    margin-top: clamp(0px, calc(25vh - 164px), 100px);
+    margin-top: clamp(0px, calc(25cqh - 150px), 100px);
+  }
+}
+@container (max-height:675px) {
+  .tt-maint.tt-calibration .cal-frame .cal-pad {
+    gap: 8px;
+    h2 {
+      font-size: 22px;
+    }
+    .pad-readout {
+      gap: 4px;
+    }
+    .pad-keys {
+      gap: 8px;
+    }
+  }
+}
+.tt-pad.cal-popup {
+  display: grid;
+  padding: 22px;
+  gap: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
