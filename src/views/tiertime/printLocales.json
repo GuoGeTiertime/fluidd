@@ -20,7 +20,16 @@
     "log": "Druckprotokoll",
     "emptyLog": "Keine Log-Nachrichten",
     "returnToPage": "Zurück zur aktuellen Seite",
-    "info": "Druckinfo"
+    "info": "Druckinfo",
+    "fullName": "Vollständiger Dateiname",
+    "checkResume": "Vor Fortsetzen prüfen",
+    "remaining": "Rest",
+    "beforePause": "Restzeit vor Pause",
+    "elapsed": "Dauer %1",
+    "paused": "Pausiert",
+    "printing": "Druckt",
+    "printerOnline": "● Online",
+    "calculating": "Berechnung"
   },
   "en": {
     "settings": "Print Settings",
@@ -43,7 +52,16 @@
     "log": "Print log",
     "emptyLog": "No log messages",
     "returnToPage": "Back to current page",
-    "info": "Print information"
+    "info": "Print information",
+    "fullName": "Full filename",
+    "checkResume": "Check the printer before resuming",
+    "remaining": "Remaining",
+    "beforePause": "Est. left at pause",
+    "elapsed": "Elapsed %1",
+    "paused": "Print paused",
+    "printing": "Printing",
+    "printerOnline": "● Printer online",
+    "calculating": "Calculating"
   },
   "es": {
     "settings": "Ajustes",
@@ -66,7 +84,16 @@
     "log": "Registro",
     "emptyLog": "No hay mensajes de log",
     "returnToPage": "Volver a la página actual",
-    "info": "Info de impresión"
+    "info": "Info de impresión",
+    "fullName": "Nombre de archivo completo",
+    "checkResume": "Revise antes de seguir",
+    "remaining": "Restante",
+    "beforePause": "Restante al pausar",
+    "elapsed": "Tiempo %1",
+    "paused": "En pausa",
+    "printing": "Imprimiendo",
+    "printerOnline": "● En línea",
+    "calculating": "Calculando"
   },
   "fr": {
     "settings": "Réglages",
@@ -89,7 +116,16 @@
     "log": "Journal",
     "emptyLog": "Pas de messages log",
     "returnToPage": "Retour à la page actuelle",
-    "info": "Infos d’impression"
+    "info": "Infos d’impression",
+    "fullName": "Nom complet du fichier",
+    "checkResume": "Vérifier avant reprise",
+    "remaining": "Restant",
+    "beforePause": "Restant avant pause",
+    "elapsed": "Écoulé %1",
+    "paused": "En pause",
+    "printing": "Impression",
+    "printerOnline": "● En ligne",
+    "calculating": "Calculer"
   },
   "it": {
     "settings": "Opzioni",
@@ -112,7 +148,16 @@
     "log": "Registro",
     "emptyLog": "Nessun messaggio di log",
     "returnToPage": "Torna alla pagina attuale",
-    "info": "Info stampa"
+    "info": "Info stampa",
+    "fullName": "Nome file completo",
+    "checkResume": "Verifica prima di riprendere",
+    "remaining": "Residuo",
+    "beforePause": "Residuo alla pausa",
+    "elapsed": "Tempo %1",
+    "paused": "In pausa",
+    "printing": "Stampa",
+    "printerOnline": "● Online",
+    "calculating": "Calcolazione"
   },
   "ja": {
     "settings": "印刷設定",
@@ -135,7 +180,16 @@
     "log": "印刷ログ",
     "emptyLog": "メッセージ 無 ログ",
     "returnToPage": "現行ページへ戻る",
-    "info": "印刷情報"
+    "info": "印刷情報",
+    "fullName": "ファイル名全体",
+    "checkResume": "再開前に要確認",
+    "remaining": "残り",
+    "beforePause": "一時停止前の残り時間",
+    "elapsed": "経過 %1",
+    "paused": "一時停止中",
+    "printing": "印刷中",
+    "printerOnline": "● オンライン",
+    "calculating": "計算"
   },
   "ko": {
     "settings": "출력 설정",
@@ -158,7 +212,16 @@
     "log": "출력 로그",
     "emptyLog": "로그가 없습니다",
     "returnToPage": "현재 페이지로 돌아가기",
-    "info": "출력 정보"
+    "info": "출력 정보",
+    "fullName": "전체 파일명",
+    "checkResume": "재개 전 확인",
+    "remaining": "남음",
+    "beforePause": "일시 정지 전 남은 시간",
+    "elapsed": "경과 %1",
+    "paused": "일시 정지됨",
+    "printing": "인쇄 중",
+    "printerOnline": "● 온라인",
+    "calculating": "계산하기"
   },
   "nl": {
     "settings": "Printopties",
@@ -181,7 +244,16 @@
     "log": "Printlog",
     "emptyLog": "Geen logberichten",
     "returnToPage": "Terug naar de huidige pagina",
-    "info": "Printinfo"
+    "info": "Printinfo",
+    "fullName": "Volledige bestandsnaam",
+    "checkResume": "Controleer vóór hervatten",
+    "remaining": "Resterend",
+    "beforePause": "Resterend bij pauze",
+    "elapsed": "Verstreken %1",
+    "paused": "Gepauzeerd",
+    "printing": "Printen",
+    "printerOnline": "● Online",
+    "calculating": "berekening"
   },
   "pl": {
     "settings": "Ustawienia",
@@ -204,7 +276,16 @@
     "log": "Dziennik",
     "emptyLog": "Nie ma log wiadomości",
     "returnToPage": "Powrót do aktualnej strony",
-    "info": "Info o druku"
+    "info": "Info o druku",
+    "fullName": "Pełna nazwa pliku",
+    "checkResume": "Sprawdź przed wznowieniem",
+    "remaining": "Pozostało",
+    "beforePause": "Pozostało przy pauzie",
+    "elapsed": "Czas %1",
+    "paused": "Wstrzymano",
+    "printing": "Druk",
+    "printerOnline": "● Online",
+    "calculating": "obliczanie"
   },
   "pt": {
     "settings": "Definições",
@@ -227,7 +308,16 @@
     "log": "Registo",
     "emptyLog": "Não registar mensagens",
     "returnToPage": "Voltar para a página atual",
-    "info": "Info de impressão"
+    "info": "Info de impressão",
+    "fullName": "Nome completo do ficheiro",
+    "checkResume": "Verifique antes de retomar",
+    "remaining": "Restante",
+    "beforePause": "Restante na pausa",
+    "elapsed": "Decorrido %1",
+    "paused": "Em pausa",
+    "printing": "A imprimir",
+    "printerOnline": "● Online",
+    "calculating": "Calcular"
   },
   "ru": {
     "settings": "Параметры",
@@ -250,7 +340,16 @@
     "log": "Журнал",
     "emptyLog": "Нет сообщений в лог",
     "returnToPage": "Вернуться на текущую страницу",
-    "info": "О печати"
+    "info": "О печати",
+    "fullName": "Полное имя файла",
+    "checkResume": "Проверьте перед пуском",
+    "remaining": "Осталось",
+    "beforePause": "Остаток до паузы",
+    "elapsed": "Прошло %1",
+    "paused": "Приостановлено",
+    "printing": "Печать",
+    "printerOnline": "● В сети",
+    "calculating": "Расчет"
   },
   "tr": {
     "settings": "Baskı ayarı",
@@ -273,7 +372,16 @@
     "log": "Baskı günlüğü",
     "emptyLog": "Hiçbir mesaj kaydı",
     "returnToPage": "Mevcut sayfaya geri dön",
-    "info": "Baskı bilgisi"
+    "info": "Baskı bilgisi",
+    "fullName": "Tam dosya adı",
+    "checkResume": "Devam etmeden kontrol edin",
+    "remaining": "Kalan",
+    "beforePause": "Duraklatmada kalan",
+    "elapsed": "Geçen %1",
+    "paused": "Duraklatıldı",
+    "printing": "Yazdırılıyor",
+    "printerOnline": "● Çevrimiçi",
+    "calculating": "Hesaplama"
   },
   "zh-CN": {
     "settings": "打印参数",
@@ -296,7 +404,16 @@
     "log": "打印日志",
     "emptyLog": "暂无日志",
     "returnToPage": "返回当前页面",
-    "info": "打印信息"
+    "info": "打印信息",
+    "fullName": "完整文件名",
+    "checkResume": "确认设备状态正常后继续",
+    "remaining": "预计剩余",
+    "beforePause": "预计剩余 · 暂停前估算",
+    "elapsed": "已用 %1",
+    "paused": "打印已暂停",
+    "printing": "正在打印",
+    "printerOnline": "● 设备在线",
+    "calculating": "计算中"
   },
   "zh-HK": {
     "settings": "列印參數",
@@ -319,6 +436,15 @@
     "log": "打印日誌",
     "emptyLog": "暫無日誌",
     "returnToPage": "返回當前頁面",
-    "info": "打印信息"
+    "info": "打印信息",
+    "fullName": "完整文件名",
+    "checkResume": "確認設備狀態正常後繼續",
+    "remaining": "預計剩餘",
+    "beforePause": "預計剩餘 · 暫停前估算",
+    "elapsed": "已用 %1",
+    "paused": "打印已暫停",
+    "printing": "正在打印",
+    "printerOnline": "● 設備在線",
+    "calculating": "計算中"
   }
 }

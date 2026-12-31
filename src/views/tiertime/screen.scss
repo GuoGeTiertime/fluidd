@@ -378,3 +378,96 @@
     --gap: 8px;
   }
 }
+
+.tt-device.tt-portrait .tt-home.tt-printing {
+  padding-top: 0;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  .tt-header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--bg);
+    height: 88px;
+    padding: 12px 0;
+    margin-bottom: 12px;
+    row-gap: 2px;
+  }
+  .tt-connection.connected::before {
+    display: none;
+  }
+  .tt-actions {
+    row-gap: 12px;
+    column-gap: 16px;
+    grid-template-rows: 80px 64px;
+    flex: none;
+    margin-top: 12px;
+  }
+  .tt-actions .tt-key {
+    flex-direction: row;
+    gap: 8px;
+    font-size: clamp(14px, 3.67cqw, 22px);
+  }
+  .tt-actions .tt-key .tt-symbol {
+    width: 24px;
+    height: 24px;
+  }
+  .tt-task-notice {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 0 14px;
+    min-width: 0;
+    height: 64px;
+    border-radius: 12px;
+    background: var(--selected);
+    font-size: clamp(15px, 3.67cqw, 22px);
+    color: var(--text);
+    &.task-fault {
+      background: var(--warn-bg, #463821);
+      color: var(--amber);
+    }
+    span:last-child {
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+    }
+  }
+}
+.tt-landscape .tt-printing .tt-content {
+  grid-template-columns: min(40.34%, 430px) minmax(0, 1fr);
+}
+
+.tt-portrait .tt-printing ::v-deep .home-temperatures {
+  padding: 9px;
+  .measurement strong {
+    font-size: 18px;
+  }
+}
+.tt-portrait .tt-printing ::v-deep .portrait-material {
+  gap: 12px;
+  .reels {
+    padding: 9px;
+  }
+  .feed-state {
+    min-height: 72px;
+  }
+}
+.tt-landscape .tt-printing {
+  .tt-connection::before {
+    display: none;
+  }
+  .tt-actions .tt-key {
+    font-weight: 400;
+  }
+  ::v-deep .print-grid header {
+    margin-bottom: 11px;
+  }
+  ::v-deep .print-grid .temperature-grid {
+    row-gap: 8px;
+  }
+}

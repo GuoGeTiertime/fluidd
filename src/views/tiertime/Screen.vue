@@ -12,12 +12,17 @@
     }"
   >
     <dashboard-dialog
-      v-if="showLog && !away"
-      :title="jobWords.log"
+      v-if="homeDetail && !away"
+      :title="homeDetail === 'log' ? jobWords.log : jobWords.fullName"
       :back="jobWords.returnToPage"
-      :messages="messages.length ? messages : [jobWords.emptyLog]"
-      @close="showLog = false"
-    />
+      :messages="
+        homeDetail === 'log' ? (messages.length ? messages : [jobWords.emptyLog]) : undefined
+      "
+      @close="homeDetail = null"
+      ><template v-if="homeDetail === 'filename'">{{
+        $typedState.printer.printer.print_stats?.filename || '—'
+      }}</template></dashboard-dialog
+    >
     <print-settings
       v-if="dialog === 'adjust'"
       :wide="landscape"
@@ -32,7 +37,7 @@
       :settings="inSettings"
       :network="inNetwork"
       :files="inFiles"
-      :blocked="showLog || (inNetwork && navigationBlocked)"
+      :blocked="!!homeDetail || (inNetwork && navigationBlocked)"
       :can-maintain="canOpen('maintenance')"
       @home="dialog = null"
       @manage="!panel && openDialog('maintenance')"
@@ -90,8 +95,8 @@
       v-show="!away || !sleepHome"
       class="tt-home"
       :class="{ 'tt-printing': printActive, 'tt-stowed': away }"
-      :inert="away || showLog ? '' : null"
-      :aria-hidden="away || showLog"
+      :inert="away || !!homeDetail ? '' : null"
+      :aria-hidden="away || !!homeDetail"
     >
       <header class="tt-header">
         <h1 :title="deviceName">{{ deviceName }}</h1>
@@ -100,7 +105,15 @@
           :class="{ connected: available }"
           role="status"
         >
-          {{ stalled ? labels.stale : available ? labels.online : labels.offline }}
+          {{
+            stalled
+              ? labels.stale
+              : available
+                ? printActive && !landscape
+                  ? jobWords.printerOnline
+                  : labels.online
+                : labels.offline
+          }}
         </span>
         <button
           type="button"
@@ -122,8 +135,9 @@
           :landscape="landscape"
           :temperature-alert="temperatureAlert"
           :model="model"
-          :latest="messages[messages.length - 1] || ''"
-          @log="showLog = true"
+          :latest="taskMessage"
+          @log="homeDetail = 'log'"
+          @filename="homeDetail = 'filename'"
           @details="openDialog('temperature')"
         />
         <temperature-panel
@@ -136,6 +150,15 @@
           @open="openDialog('temperature', $event)"
           @material="selectMaterial"
         />
+        <button
+          v-if="printActive && !landscape && taskMessage"
+          type="button"
+          class="tt-task-notice"
+          :class="{ 'task-fault': temperatureFault }"
+          @click="temperatureFault ? openDialog('temperature') : (homeDetail = 'log')"
+          ><span aria-hidden="true">ⓘ</span
+          ><span>{{ jobWords.info }} · {{ taskMessage }}</span></button
+        >
       </div>
 
       <div class="tt-actions">
@@ -167,7 +190,7 @@
           <button
             type="button"
             class="tt-key"
-            @click="showLog = true"
+            @click="homeDetail = 'log'"
           >
             <screen-icon :src="icons.log" />{{ labels.log }}
           </button>
@@ -346,8 +369,11 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
   navigationBlocked = false
   scheme: Scheme = 'classic'
 
-  showLog = false
+  homeDetail: 'log' | 'filename' | null = null
   messages: string[] = []
+  get taskMessage() {
+    return this.temperatureAlert || this.messages[this.messages.length - 1] || ''
+  }
   get jobWords() {
     return printLabels(this.$i18n.locale)
   }
@@ -361,7 +387,7 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
     next: ReturnType<typeof jobSample> | null,
     previous?: ReturnType<typeof jobSample> | null
   ) {
-    if (!next || next.file !== previous?.file) this.showLog = false
+    if (!next || next.file !== previous?.file) this.homeDetail = null
     const updated = appendMessages(this.messages, next, previous)
     if (updated !== this.messages) this.messages = updated
   }

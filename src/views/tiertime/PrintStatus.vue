@@ -3,36 +3,56 @@
     class="tt-status"
     :class="{ warningState: warning, task: printActive }"
   >
-    <template v-if="printActive">
-      <div class="task-title">
+    <button
+      v-if="printActive"
+      type="button"
+      class="task-body"
+      :aria-label="words.fullName"
+      @click="$emit('filename')"
+    >
+      <span class="task-title">
         <screen-icon :src="jobIcon" />
-        <h2 role="status">{{ title }}</h2>
+        <span class="job-heading"
+          ><strong role="status">{{ printerPaused ? words.paused : words.printing }}</strong>
+          <small v-if="printerPaused && !landscape">{{ words.checkResume }}</small></span
+        >
         <img
           class="thumbnail"
           :src="thumbnail || illustration"
           alt=""
         />
-      </div>
-      <div
+      </span>
+      <span
         class="filename"
         :title="filename"
-        >{{ filename || '—' }}</div
+        >{{ filename || '—' }}</span
       >
-      <strong class="percent">{{ Math.round(progress) }}%</strong>
+      <span class="task-progress">
+        <strong class="percent">{{ Math.round(progress) }}%</strong>
+        <span
+          v-if="!landscape"
+          class="time-left"
+          ><small>{{ printerPaused ? words.beforePause : words.remaining }}</small
+          >{{ remaining }}</span
+        >
+      </span>
       <progress
         :value="progress"
         max="100"
         :class="{ paused: printerPaused }"
       />
-      <div class="metrics">
-        <span>{{ labels.remaining }} {{ remaining }}</span>
-        <span v-if="layers > 0">{{ labels.layers }} {{ layer }} / {{ layers }}</span>
-        <span
-          >{{ labels.elapsed }} {{ $filters.formatCounterSeconds(estimates.printDuration) }}</span
-        >
-        <span>{{ used }}</span>
-      </div>
-    </template>
+      <span
+        v-if="landscape"
+        class="metrics"
+        ><span>{{ words.remaining }} {{ remaining }} · {{ layerText }}</span
+        ><span>{{ elapsed }} · {{ used }}</span></span
+      >
+      <span
+        v-else
+        class="metrics"
+        ><span>{{ elapsed }}</span><span>{{ layerText }} · {{ used }}</span></span
+      >
+    </button>
     <div
       v-else
       class="idle-summary"
@@ -73,13 +93,13 @@
       />
     </div>
     <button
-      v-if="printActive && message"
+      v-if="printActive && landscape && message"
       type="button"
       class="tt-job-notice"
       :title="message"
       @click="temperatureAlert ? $emit('details') : $emit('log')"
     >
-      {{ message }}
+      <span>ⓘ {{ words.info }} · {{ message }}</span>
     </button>
   </section>
 </template>
@@ -91,7 +111,9 @@ import StateMixin from '@/mixins/state'
 import job from './icons/home-print.svg'
 import { screenLabels } from './labels'
 import printer from './printer.svg'
+import { printLabels } from './printParameters'
 import ScreenIcon from './ScreenIcon.vue'
+import { taskClock, remainingClock } from './taskClock'
 import upht300 from './UPHT-300.svg'
 import upht1000 from './UPHT-1000.svg'
 
@@ -169,25 +191,31 @@ export default class PrintStatus extends Mixins(StateMixin, FilesMixin) {
     }
   }
 
-  get estimates() {
-    return this.$typedGetters['printer/getTimeEstimates']
+  get words() {
+    return printLabels(this.$i18n.locale)
   }
-  get layers() {
-    return this.$typedGetters['printer/getPrintLayers']
+  get layerText() {
+    const info = this.stats?.info
+    if (info && (info.total_layer ?? 0) > 0 && info.current_layer != null) {
+      return info.current_layer + ' / ' + info.total_layer
+    }
+    const count = this.$typedGetters['printer/getPrintLayers']
+    const layer = this.$typedGetters['printer/getPrintLayer']
+    return (layer ?? '—') + ' / ' + (count || '—')
   }
-  get layer() {
-    return this.$typedGetters['printer/getPrintLayer']
+  get elapsed() {
+    return this.words.elapsed.replace('%1', taskClock(this.stats?.total_duration))
   }
   get progress() {
-    if (this.stats?.state === 'complete') return 100
-    return Math.min(100, Math.max(0, this.estimates.progress || 0))
+    const amount = this.$typedState.printer.printer.virtual_sdcard?.progress
+    return typeof amount === 'number' && Number.isFinite(amount)
+      ? Math.min(100, Math.max(0, amount * 100))
+      : 0
   }
-
   get remaining() {
-    const seconds = Math.round((this.estimates.eta - Date.now()) / 1000)
-    return seconds > 0 ? this.$filters.formatCounterSeconds(seconds) : '—'
+    const file = this.$typedGetters['printer/getPrinterFile']
+    return remainingClock(file?.estimated_time, this.progress) ?? this.words.calculating
   }
-
   get used() {
     const mm = this.stats?.filament_used
     return mm != null && Number.isFinite(mm) ? (mm / 1000).toFixed(1) + ' m' : '—'
@@ -269,23 +297,42 @@ export default class PrintStatus extends Mixins(StateMixin, FilesMixin) {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-height: 0;
+  padding: 13px;
+  .task-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    text-align: left;
+    min-height: fit-content;
+  }
   .task-title {
     display: flex;
     align-items: center;
     gap: 8px;
-    min-width: 0;
+    width: 100%;
+    height: 80px;
+    flex: none;
   }
-  h2 {
-    flex: 1;
+  .job-heading {
     min-width: 0;
+    flex: 1;
+    font-size: 23px;
+  }
+  .job-heading small {
+    display: block;
+    color: var(--amber);
+    font-size: 14px;
   }
   .tt-symbol {
     height: 28px;
     width: 28px;
   }
   .thumbnail {
-    width: 84px;
-    height: 84px;
+    width: 80px;
+    height: 80px;
     object-fit: contain;
   }
   .filename {
@@ -293,18 +340,39 @@ export default class PrintStatus extends Mixins(StateMixin, FilesMixin) {
     white-space: nowrap;
     text-overflow: ellipsis;
     overflow: hidden;
-    flex-shrink: 0;
+    flex: none;
+    width: 100%;
+    line-height: 28px;
+  }
+  .task-progress {
+    height: 38px;
+    flex: none;
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .time-left {
+    font-size: 20px;
+    text-align: right;
+    line-height: 1.35;
+    max-width: 62%;
+  }
+  .time-left small {
+    display: block;
+    color: var(--muted);
+    font-size: 14px;
   }
   .percent {
-    font-size: 40px;
-    font-weight: 500;
+    line-height: 1;
+    font-size: 32px;
+    font-weight: 400;
   }
   progress {
     width: 100%;
-    height: 8px;
-    min-height: 8px;
-    border: none;
-    border-radius: 8px;
+    height: 6px;
+    flex: none;
+    border: 0;
     overflow: hidden;
     appearance: none;
     background: var(--raised);
@@ -323,18 +391,62 @@ export default class PrintStatus extends Mixins(StateMixin, FilesMixin) {
     }
   }
   .metrics {
-    display: grid;
-    grid-template-columns: auto auto;
-    gap: 6px 10px;
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    gap: 6px;
     color: var(--muted);
     font-size: 15px;
   }
   .tt-job-notice {
     margin-top: auto;
-    min-height: 48px;
-    text-align: left;
+    min-height: 64px;
+    text-align: center;
     padding: 10px;
-    border-radius: 10px;
+    border-radius: 12px;
+    font-size: clamp(14px, 1.96cqw, 20px);
+    span {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+}
+.tt-portrait .task {
+  height: 254px;
+  flex: none;
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 13px;
+  .task-title {
+    height: 92px;
+  }
+  .thumbnail {
+    height: 92px;
+    width: min(33%, 92px);
+  }
+  .job-heading {
+    font-size: clamp(20px, 4.67cqw, 28px);
+  }
+  .filename {
+    font-weight: 700;
+    font-size: clamp(16px, 3.34cqw, 20px);
+  }
+  .task-progress {
+    height: 48px;
+  }
+  .percent {
+    font-size: clamp(32px, 8cqw, 48px);
+  }
+  progress {
+    height: 8px;
+    border-radius: 4px;
+  }
+  .metrics {
+    flex-direction: row;
+    justify-content: space-between;
+    font-size: clamp(12px, 2.34cqw, 14px);
   }
 }
 .tt-portrait {
