@@ -24,6 +24,7 @@ import uuid
 
 AGENT = "tiertime-network"
 PORT = 17821
+LOOPBACK = "127.0.0.1"
 ROOT = Path.home() / "printer_data"
 IPC = ROOT / "comms/moonraker.sock"
 PANEL = Path("/sys/fs/cgroup/system.slice/fluidd-panel-cog.service/cgroup.procs")
@@ -116,7 +117,7 @@ def panel_access(peer, origin):
     match = re.fullmatch(r"http://([0-9.]+)", origin)
     require(match)
     bound = match.group(1)
-    require(bound in local_addresses().values())
+    require((bound == LOOPBACK or bound in local_addresses().values()))
     sockets = set(established(panel_sockets()))
     require((f"0100007F:{peer[1]:04X}", f"0100007F:{PORT:04X}") in sockets)
     # The active Fluidd websocket must also belong to this panel on the same IP.
@@ -547,7 +548,7 @@ def prepare_change(command, state, ids, bound):
         return
     other = state["wifi" if kind == "lan" else "lan"]
     require(not link["protected"] and bound != link["ip"] and
-            bound == other.get("ip") and other.get("protected"), "protected")
+            (bound == LOOPBACK or (bound == other.get("ip") and other.get("protected"))), "protected")
     if action == "mode":
         require(command.get("mode") in (("dhcp", "off") if kind == "wifi" else ("dhcp",)))
         if kind == "wifi" and command["mode"] == "dhcp":
@@ -558,8 +559,9 @@ def prepare_change(command, state, ids, bound):
         require(kind == "lan" or (ids[kind] and link["mode"] not in ("off", "hotspot")), "unsupported")
         ip, _, _ = parse_address(command["address"])
         target = ipaddress.IPv4Interface(ip).network
-        current = ipaddress.IPv4Network((bound, other["mask"]), strict=False)
-        require(not target.overlaps(current), "protected")
+        if other.get("ip"):
+            current = ipaddress.IPv4Network((other["ip"], other["mask"]), strict=False)
+            require(not target.overlaps(current), "protected")
     elif action in ("connect", "hotspot"):
         require(kind == "wifi")
         ssid, secret = command.get("ssid"), command.get("password")
@@ -584,9 +586,11 @@ def check_routes(kind, adapter, bound):
     state, _ = read_network()
     other = state["lan" if kind == "wifi" else "wifi"]
     link = state[kind]
-    require(other.get("ip") == bound and other.get("protected") and
+    require((bound == LOOPBACK or (other.get("ip") == bound and other.get("protected"))) and
             link.get("adapter") == adapter and link.get("ip") and not link["protected"], "protected")
-    primary = ipaddress.IPv4Network((bound, other["mask"]), strict=False)
+    if bound == LOOPBACK and not other.get("ip"):
+        return
+    primary = ipaddress.IPv4Network((other["ip"], other["mask"]), strict=False)
     secondary = ipaddress.IPv4Network((link["ip"], link["mask"]), strict=False)
     require(not primary.overlaps(secondary), "protected")
 
@@ -601,13 +605,13 @@ def configure(bus, command, link, active, bound):
         require(ID.fullmatch(active), "unsupported")
         nm("connection", "down", "uuid", active)
         nm("device", "set", adapter, "autoconnect", "yes")
-        require(bound in local_addresses().values() and bound in panel_ips(), "protected")
+        require((bound == LOOPBACK or bound in local_addresses().values()) and bound in panel_ips(), "protected")
         return
     if wifi and action == "mode" and (command["mode"] == "off" or link["mode"] == "off"):
         desired = "off" if command["mode"] == "off" else "on"
         nm("radio", "wifi", desired)
         require(nm("radio", "wifi") == ("disabled" if desired == "off" else "enabled"))
-        require(bound in local_addresses().values() and bound in panel_ips(), "protected")
+        require((bound == LOOPBACK or bound in local_addresses().values()) and bound in panel_ips(), "protected")
         return
 
     # Keep the original system connection intact, including its secrets and routes.
@@ -650,7 +654,7 @@ def configure(bus, command, link, active, bound):
             expected = command.get("address", {}).get("ip")
             require(addresses.get(adapter) and (not expected or addresses[adapter] == expected))
             check_routes(command["kind"], adapter, bound)
-        require(bound in local_addresses().values() and bound in panel_ips(), "protected")
+        require((bound == LOOPBACK or bound in local_addresses().values()) and bound in panel_ips(), "protected")
         nm("connection", "modify", "--temporary", "uuid", identifier,
            "connection.autoconnect", "no" if action == "hotspot" else "yes",
            "connection.autoconnect-priority", "80")
@@ -667,7 +671,7 @@ def configure(bus, command, link, active, bound):
 
 def moon(bound, method, path, payload=None):
     # Target only this printer's own numeric address, never a caller-supplied URI.
-    require(bound in local_addresses().values(), "protected")
+    require((bound == LOOPBACK or bound in local_addresses().values()), "protected")
     with contextlib.closing(http.client.HTTPConnection(bound, 80, timeout=4)) as httpd:
         body = json.dumps(payload).encode() if payload else None
         httpd.request(method, path, body, {"Content-Type": "application/json"})

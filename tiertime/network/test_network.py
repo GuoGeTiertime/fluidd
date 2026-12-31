@@ -117,6 +117,31 @@ class NetworkTest(unittest.TestCase):
                 with self.assertRaises(n.Rejected):
                     n.panel_access(peer, "http://"+BOUND)
 
+    def test_offline_cog_must_own_both_loopback_connections(self):
+        peer = (n.LOOPBACK, 32020)
+        panel = ("0100007F:7D14", f"0100007F:{n.PORT:04X}")
+        web = ("0100007F:A032", "0100007F:0050")
+        with patch.object(n, "panel_sockets", return_value={"12344"}), \
+                patch.object(n, "established", return_value=[panel, web]) as pairs:
+            self.assertEqual(n.panel_access(peer, "http://127.0.0.1"), n.LOOPBACK)
+            for sockets in ([web], [panel], []):
+                pairs.return_value = sockets
+                with self.assertRaises(n.Rejected):
+                    n.panel_access(peer, "http://127.0.0.1")
+
+    def test_loopback_needs_no_second_adapter_but_keeps_subnet_checks(self):
+        state = example()
+        state["wifi"]["protected"] = False
+        n.prepare_change({"kind": "wifi", "action": "mode", "mode": "off"}, state, IDS, n.LOOPBACK)
+        with patch.object(n, "read_network", return_value=(state, IDS)):
+            n.check_routes("wifi", "wlp0", n.LOOPBACK)
+            state["lan"].update(ip="192.0.2.6", mask="255.255.255.0")
+            with self.assertRaises(n.Rejected):
+                n.check_routes("wifi", "wlp0", n.LOOPBACK)
+            with self.assertRaises(n.Rejected):
+                n.prepare_change({"kind":"wifi", "action":"address", "mode":"static",
+                                  "address":dict(STATIC, ip="192.0.2.5", gateway="")}, state, IDS, n.LOOPBACK)
+
     def test_unavailable_printer_and_heaters(self):
         for state, temp, ready in (("standby",0,True),("paused",0,False),("printing",0,False),
                                    ("complete",120,False),("standby",None,False)):
