@@ -1,9 +1,20 @@
 // Leave incomplete decimal text editable, but never submit it as zero.
-export function parseEntry(raw: string, min: number, max: number, decimals: number) {
+export function parseEntry(
+  raw: string,
+  min: number,
+  max: number,
+  decimals: number,
+  allowOff = false
+) {
   if (!/^-?(?:\d+|\d*\.\d+)$/.test(raw) || raw.length > 10) return
   if ((raw.split('.')[1]?.length ?? 0) > decimals || (min >= 0 && raw.startsWith('-'))) return
   const value = Number(raw)
-  if (Number.isFinite(value) && value >= min && value <= max) return value
+  if (
+    Number.isFinite(value) &&
+    ((allowOff && value === 0 && max >= 0) || (value >= min && value <= max))
+  ) {
+    return value
+  }
 }
 
 export function editEntry(

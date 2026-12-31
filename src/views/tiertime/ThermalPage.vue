@@ -50,11 +50,13 @@
             :key="item.key"
             :tile="item"
             :caption="heatCaption(item, landscape)"
-            :enabled="safe && !pending"
+            :wide="landscape"
+            :enabled="active && safe && !pending"
             :live="live"
             :readings="readings"
             :printer-key="printerKey"
             :auto-open="initialKey === item.key"
+            @editing="keypad = $event"
             @apply="applyHeat"
             @edited="$emit('edited')"
           />
@@ -168,7 +170,8 @@
           :max="field.max"
           :initial="targets[field.key]"
           :off="field.key !== 'duration'"
-          :unit="field.key === 'duration' ? ui.minutes : '°C'"
+          :wide="landscape"
+          :timer="field.key"
           @apply="setField"
           @close="edit = null"
         />
@@ -206,9 +209,10 @@ export default class ThermalPage extends ControlMixin {
   @Prop({ type: Boolean, required: true }) readonly landscape!: boolean
   @Prop(Boolean) readonly preheat!: boolean
   @Prop({ type: Boolean, default: true }) readonly active!: boolean
+  keypad = false
   readonly readings: Record<string, number> = {}
   get visibleValues() {
-    if (!this.active || this.fans) return
+    if (!this.active || this.fans || this.keypad || this.edit) return
     return this.visibleHeaters.map(item => [item.key, this.displayTemperature(item)] as const)
   }
   @Watch('visibleValues', { immediate: true })

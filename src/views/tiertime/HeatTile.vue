@@ -24,6 +24,8 @@
     <number-pad
       v-if="editing && canEdit"
       :title="caption"
+      :wide="wide"
+      :heater="tile.key"
       :min="tile.min"
       :max="tile.max"
       :initial="tile.initial"
@@ -47,6 +49,7 @@ export default class HeatTile extends Vue {
   @Prop({ type: Boolean, default: false }) readonly autoOpen!: boolean
   @Prop({ type: Object, default: null }) readonly readings!: Record<string, number> | null
   @Prop(Boolean) readonly live!: boolean
+  @Prop(Boolean) readonly wide!: boolean
   @Prop(Boolean) readonly enabled!: boolean
   get ui() {
     return panelLabels(this.$i18n.locale)
@@ -67,6 +70,14 @@ export default class HeatTile extends Vue {
       this.$emit('edited')
     }
   }
+  @Watch('editing')
+  report() {
+    this.$emit('editing', this.editing)
+  }
+  beforeDestroy() {
+    if (this.editing) this.$emit('editing', false)
+  }
+  @Watch('tile.target')
   @Watch('canEdit')
   @Watch('printerKey')
   reset() {

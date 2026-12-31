@@ -123,6 +123,7 @@
       <settings-camera
         v-if="active && tab === 'general' && mode === 'capture'"
         :status="capture.state"
+        :wide="landscape"
         :interval="interval"
         :duration="duration"
         :preferred="preferredCamera"

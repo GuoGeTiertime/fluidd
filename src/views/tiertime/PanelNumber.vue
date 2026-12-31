@@ -49,7 +49,10 @@
             ></button
           >
         </div>
-        <span>{{ words.range }}{{ min }} ~ {{ max }}</span>
+        <span
+          >{{ words.range }}{{ off ? (min > 1 && max >= min ? '0 / ' + min : 0) : min }} ~
+          {{ max }}</span
+        >
       </div>
       <div class="number-keys">
         <button
@@ -94,6 +97,7 @@ export default class PanelNumber extends Vue {
   @Prop({ type: Number, required: true }) readonly max!: number
   @Prop({ type: Number, required: true }) readonly initial!: number
   @Prop({ type: Number, default: 0 }) readonly decimals!: number
+  @Prop(Boolean) readonly off!: boolean
   @Prop(Boolean) readonly wide!: boolean
   @Prop(String) readonly context?: string
   readonly backspace = mdiBackspaceOutline
@@ -111,7 +115,8 @@ export default class PanelNumber extends Vue {
       this.edited ? this.raw : String(this.initial),
       this.min,
       this.max,
-      this.decimals
+      this.decimals,
+      this.off
     )
   }
   change(event: Event) {

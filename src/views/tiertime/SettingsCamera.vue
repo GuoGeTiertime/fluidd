@@ -62,7 +62,8 @@
       :title="words[edit]"
       :min="1"
       :max="edit === 'interval' ? 3600 : 10080"
-      :unit="fmt(edit === 'interval' ? words.seconds : words.minutes, '').trim()"
+      :wide="wide"
+      :capture="edit"
       :initial="edit === 'interval' ? interval : duration"
       @apply="time"
       @close="edit = null"
@@ -112,6 +113,7 @@ import SettingsRow from './SettingsRow.vue'
 
 @Component({ components: { PanelDialog, NumberPad, SettingsRow } })
 export default class SettingsCamera extends SettingsAccess {
+  @Prop(Boolean) readonly wide!: boolean
   @Prop({ type: Object, required: true }) readonly status!: Capture['state']
   @Prop({ type: Number, required: true }) readonly interval!: number
   @Prop({ type: Number, required: true }) readonly duration!: number
@@ -137,7 +139,7 @@ export default class SettingsCamera extends SettingsAccess {
     return this.choices.find(c => c.url === this.preferred) || this.choices[0]
   }
   get visibleSource() {
-    return this.pageVisible && !this.status.active && this.connection
+    return this.pageVisible && !this.edit && !this.picker && !this.status.active && this.connection
       ? this.selected?.url
       : undefined
   }

@@ -10,9 +10,11 @@
           :key="item.key"
           :tile="item"
           :caption="heatCaption(item, landscape)"
+          :wide="landscape"
           :enabled="safe && !pending"
           :live="live"
           :printer-key="printerKey"
+          @editing="keypad = $event"
           @apply="applyHeat"
         />
       </div>
@@ -136,10 +138,10 @@ export default class NozzleControls extends ControlMixin {
     const start = visiblePage(this.tools.length, this.size, this.page) * this.size
     return this.tools.slice(start, start + this.size)
   }
+  keypad = false
   get visibleRows() {
-    return this.visibleTools.flatMap(index =>
-      this.heatRows.filter(item => item.key === toolKey(index))
-    )
+    const rows = this.keypad ? this.heatOptions : this.heatRows
+    return this.visibleTools.flatMap(index => rows.filter(item => item.key === toolKey(index)))
   }
   mounted() {
     this.resize = new ResizeObserver(() => {

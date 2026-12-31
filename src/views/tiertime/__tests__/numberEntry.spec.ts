@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { editEntry, parseEntry } from '../numberEntry'
 describe('Panel numeric input', () => {
+  it('keeps zero separate from the valid heating range', () => {
+    expect(parseEntry('0', 40, 100, 0, true)).toBe(0)
+    expect(parseEntry('0', 1, 0, 0, true)).toBe(0)
+    expect(parseEntry('0', 1, 100, 0)).toBeUndefined()
+    expect(parseEntry('40', 40, 100, 0, true)).toBe(40)
+    for (const text of ['', '-0', '3', '39', '40.0', '101', '1e2']) {
+      expect(parseEntry(text, 40, 100, 0, true)).toBeUndefined()
+    }
+  })
   it('validates the entire value, bounds and the supported precision', () => {
     expect(parseEntry('0', 0, 0.2, 2)).toBe(0)
     expect(parseEntry('.12', 0, 0.2, 2)).toBe(0.12)

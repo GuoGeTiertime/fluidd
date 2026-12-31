@@ -334,7 +334,7 @@
           :min="1"
           :max="1000"
           :initial="(slot ?? 0) + 1"
-          unit=""
+          :wide="landscape"
           @apply="choose($event - 1)"
           @close="newSlot = false"
         />
