@@ -31,6 +31,7 @@
     <files-page
       v-if="inFiles"
       :wide="landscape"
+      @started="dialog = null"
     />
     <maintenance
       v-if="panel || retainMenu"

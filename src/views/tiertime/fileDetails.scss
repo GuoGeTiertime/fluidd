@@ -1,0 +1,220 @@
+.file-details {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  min-width: 0;
+  color: var(--text);
+  padding: 12px var(--outer);
+  overflow-wrap: anywhere;
+  font-size: clamp(16px, 3.34cqw, 20px);
+  header,
+  footer {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  header {
+    min-height: var(--key);
+    > div {
+      flex: 1;
+      align-self: flex-start;
+    }
+    span {
+      font-size: 13px;
+      color: var(--muted);
+      display: block;
+    }
+    h2 {
+      font-size: clamp(19px, 4cqw, 24px);
+      margin-top: 6px;
+    }
+  }
+  button {
+    font-size: var(--label);
+    height: var(--key);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+    &:disabled {
+      opacity: 0.42;
+    }
+    &:enabled:active {
+      background: var(--raised);
+    }
+  }
+  .file-back {
+    width: min(32%, 112px);
+  }
+  .detail-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    scrollbar-width: none;
+    padding: 12px 0 16px;
+    > * {
+      flex: none;
+    }
+  }
+  .detail-hero {
+    display: flex;
+    gap: 16px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 19px 15px;
+    height: 208px;
+  }
+  .detail-image {
+    flex: 0 0 min(25%, 128px);
+    height: 144px;
+    margin-top: 4px;
+    color: var(--muted);
+    display: grid;
+    place-items: center;
+    img {
+      width: 100%;
+      height: 144px;
+      object-fit: contain;
+    }
+    .tt-symbol {
+      width: min(96px, 100%);
+      height: 112px;
+    }
+  }
+  .detail-identity {
+    flex: 1;
+    min-width: 0;
+    overflow: auto;
+    color: var(--muted);
+    font-size: clamp(14px, 2.67cqw, 16px);
+    line-height: 1.4;
+    span {
+      color: var(--blue);
+    }
+    strong {
+      display: block;
+      margin: 12px 0;
+      color: var(--text);
+      font-size: clamp(18px, 4cqw, 24px);
+    }
+  }
+  .detail-grid {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    > div {
+      min-height: 88px;
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      span {
+        display: block;
+        color: var(--muted);
+        font-size: clamp(13px, 2.67cqw, 16px);
+        margin-bottom: 9px;
+      }
+    }
+  }
+  .detail-notice {
+    background: var(--ok-bg, #163e32);
+    color: var(--green);
+    line-height: 1.45;
+    display: flex;
+    align-items: center;
+    border-radius: 12px;
+    padding: 14px 16px;
+    min-height: 96px;
+    &.file-warning {
+      background: var(--warn-bg, #463821);
+    }
+  }
+  .file-warning {
+    color: var(--amber);
+  }
+  footer {
+    button {
+      min-height: clamp(56px, 13.34vw, 80px);
+      line-height: 1.15;
+    }
+    .file-remove {
+      background: var(--danger-bg, #35242c);
+      border-color: var(--red);
+      color: var(--red);
+      width: max(25%, 80px);
+      &:enabled:active {
+        background: var(--danger-down, #55313c);
+      }
+    }
+    .file-start {
+      flex: 1;
+      background: var(--blue);
+      border-color: var(--blue);
+      color: var(--on-blue);
+      font-weight: 700;
+      &:enabled:active {
+        background: var(--blue-down, #4298e9);
+      }
+    }
+  }
+}
+.file-details.detail-wide {
+  background: var(--panel);
+  border-radius: 12px;
+  padding: 14px;
+  overflow: auto;
+  gap: var(--pad-file);
+  header > div {
+    align-self: center;
+  }
+  header h2 {
+    font-size: 19px;
+  }
+  header span {
+    font-size: 13px;
+  }
+  .file-back {
+    width: min(42%, 112px);
+  }
+  .detail-scroll {
+    padding: 0;
+    min-height: 68px;
+  }
+  .detail-name {
+    font-size: clamp(16px, 1.96cqw, 20px);
+    line-height: 1.5;
+  }
+  .detail-grid {
+    gap: 16px 14px;
+    > div {
+      background: none;
+      border: 0;
+      min-height: 0;
+      padding: 0;
+      font-size: clamp(15px, 1.76cqw, 18px);
+      line-height: 1.45;
+      span {
+        font-size: 14px;
+        margin-bottom: 4px;
+      }
+    }
+  }
+  .file-warning {
+    font-size: 16px;
+  }
+  footer {
+    button {
+      min-height: clamp(48px, 13.34vh, 80px);
+    }
+    .file-remove {
+      width: max(28%, 70px);
+      font-size: clamp(14px, 1.57cqw, 16px);
+    }
+  }
+}

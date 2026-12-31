@@ -237,6 +237,11 @@
     --row: 94px;
   }
   .file-row {
+    &[aria-pressed='true'] {
+      background: var(--selected);
+      border-color: var(--blue);
+      font-weight: 400;
+    }
     background: var(--panel);
     border-color: var(--border);
     border-radius: 12px;
@@ -281,4 +286,9 @@
       font-size: clamp(13px, 1.57cqw, 16px);
     }
   }
+}
+
+.tt-files .only-detail,
+.tt-files .only-detail .file-columns {
+  display: contents;
 }

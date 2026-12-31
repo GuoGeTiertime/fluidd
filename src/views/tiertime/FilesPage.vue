@@ -4,7 +4,7 @@
     :class="{ 'files-wide': wide }"
     :aria-label="labels.title"
   >
-    <header>
+    <header v-show="wide || !detail">
       <div><h2>{{ labels.title }}</h2><span v-if="!wide">{{ labels.subtitle }}</span></div>
       <button
         v-if="wide"
@@ -22,8 +22,14 @@
         >{{ labels.refresh }}</button
       >
     </header>
-    <div class="file-body">
-      <div class="sources">
+    <div
+      class="file-body"
+      :class="{ 'only-detail': !wide && detail }"
+    >
+      <div
+        v-show="wide || !detail"
+        class="sources"
+      >
         <button
           v-for="(name, index) in [labels.local, labels.usb, labels.history]"
           :key="index"
@@ -35,7 +41,7 @@
         <span v-if="wide">{{ labels.wideCount.replace('%1', String(files.length)) }}</span>
       </div>
       <div
-        v-if="!wide"
+        v-if="!wide && !detail"
         class="file-tools"
       >
         <span
@@ -51,7 +57,10 @@
         >
       </div>
       <div class="file-columns">
-        <div class="file-left">
+        <div
+          v-show="wide || !detail"
+          class="file-left"
+        >
           <div
             ref="rows"
             class="file-rows"
@@ -131,22 +140,24 @@
             >
           </footer>
         </div>
+        <file-details
+          v-if="detail"
+          :key="detail.path"
+          :entry="detail"
+          :wide="wide"
+          :source="source"
+          :permitted="canChange"
+          :session="session"
+          @close="leaveDetails"
+          @started="$emit('started')"
+        />
         <aside
-          v-if="wide"
+          v-else-if="wide"
           class="file-preview"
-          ><h3>{{ labels.details }}</h3><div>{{ detail ? detail.path : labels.pick }}</div
-          ><div v-if="detail">{{ detail.summary }}</div></aside
+          ><h3>{{ labels.details }}</h3><div>{{ labels.pick }}</div></aside
         >
       </div>
     </div>
-    <panel-dialog
-      v-if="!wide && detail"
-      :title="detail.path"
-      :message="detail.summary"
-      :accept="labels.back"
-      @close="selected = ''"
-      @accept="selected = ''"
-    />
     <panel-dialog
       v-if="port"
       :title="labels.port"
@@ -170,12 +181,13 @@ import {
   type FileMeta,
   type PrintFile
 } from './fileBrowser'
+import FileDetails from './FileDetails.vue'
 import fileIcon from './icons/file_black.svg'
 import PanelDialog from './PanelDialog.vue'
 import ScreenIcon from './ScreenIcon.vue'
 import SettingsAccess, { readOnly } from './settingsAccess'
 
-@Component({ components: { PanelDialog, ScreenIcon } })
+@Component({ components: { FileDetails, PanelDialog, ScreenIcon } })
 export default class FilesPage extends SettingsAccess {
   @Prop(Boolean) readonly wide!: boolean
   readonly fileIcon = fileIcon
@@ -187,7 +199,7 @@ export default class FilesPage extends SettingsAccess {
   visible = !document.hidden
   selected = ''
   port = false
-  rows: (ReturnType<typeof describeFile> & { thumb: string })[] = []
+  rows: (ReturnType<typeof describeFile> & { thumb: string; file: PrintFile })[] = []
   private revision = 0
   private loadRevision = 0
   private metadataTimer = 0
@@ -206,6 +218,11 @@ export default class FilesPage extends SettingsAccess {
   get pages() {
     return Math.ceil(this.files.length / pageSize)
   }
+  leaveDetails(refresh: boolean) {
+    this.selected = ''
+    if (refresh || this.dirty) this.reload()
+  }
+  private dirty = false
   get detail() {
     return this.rows.find(row => row.path === this.selected)
   }
@@ -240,8 +257,15 @@ export default class FilesPage extends SettingsAccess {
     if (!this.session) return
     this.unsubscribe = this.$store.subscribeAction(({ type, payload }) => {
       if (type !== 'socket/notifyFilelistChanged' || payload?.item?.root !== 'gcodes') return
+      if (this.selected) {
+        this.dirty = true
+        return
+      }
       window.clearTimeout(this.refresh)
-      this.refresh = window.setTimeout(() => this.reload(), 220)
+      this.refresh = window.setTimeout(() => {
+        if (this.selected) this.dirty = true
+        else this.reload()
+      }, 220)
     })
     this.refresh = window.setTimeout(() => this.reload(), 90)
   }
@@ -253,6 +277,7 @@ export default class FilesPage extends SettingsAccess {
     const session = this.session
     this.revision++
     window.clearTimeout(this.metadataTimer)
+    this.dirty = false
     this.loading = true
     this.failed = false
     this.selected = ''
@@ -281,11 +306,15 @@ export default class FilesPage extends SettingsAccess {
     this.page = page
     this.selected = ''
     if (!this.session || this.loading || this.failed) return
+    if (this.dirty) {
+      this.reload()
+      return
+    }
     const revision = ++this.revision
     window.clearTimeout(this.metadataTimer)
     const offset = page * pageSize
     const files = this.files.slice(offset, offset + pageSize)
-    this.rows = files.map(file => ({ ...describeFile(file, {}, this.labels), thumb: '' }))
+    this.rows = files.map(file => ({ ...describeFile(file, {}, this.labels), file, thumb: '' }))
     const list = this.$refs.rows as HTMLElement | undefined
     if (list) list.scrollTop = 0
     // Coalesce fast page changes. Never ask Moonraker for the following pages.
