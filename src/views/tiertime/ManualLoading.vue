@@ -99,11 +99,12 @@
         >{{ labels.load }}</button
       ></footer
     >
-    <text-pad
+    <material-keyboard
       v-if="edit === 'name'"
       :title="labels.name"
       :initial="draft.name"
-      :limit="42"
+      :context="context"
+      :wide="wide"
       @close="edit = null"
       @apply="updateText"
     />
@@ -138,6 +139,7 @@ import { feedIdentity } from './feedModes'
 import { bufferRows } from './feeds'
 import MaterialChoice from './MaterialChoice.vue'
 import MaterialColors from './MaterialColors.vue'
+import MaterialKeyboard from './MaterialKeyboard.vue'
 import {
   manualPath,
   manualSlot,
@@ -152,11 +154,10 @@ import {
 } from './materialProfiles'
 import ModeControl from './ModeControl'
 import PanelNumber from './PanelNumber.vue'
-import TextPad from './TextPad.vue'
 
 const descriptors = ['type', 'name', 'color'] as const
 
-@Component({ components: { MaterialChoice, MaterialColors, PanelNumber, TextPad } })
+@Component({ components: { MaterialChoice, MaterialColors, PanelNumber, MaterialKeyboard } })
 export default class ManualLoading extends ModeControl {
   @Prop(Boolean) readonly wide!: boolean
   @Prop(Array) readonly reserved!: number[]

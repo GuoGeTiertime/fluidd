@@ -7,8 +7,12 @@
     @keydown.esc.stop="$emit('cancel')"
   >
     <div class="net-line">
-      <span>{{ input.title }}</span>
+      <span
+        >{{ input.title
+        }}<template v-if="rows && input.hint"><br />{{ input.hint }}</template></span
+      >
       <button
+        v-if="!rows"
         type="button"
         class="net-back"
         @click="$emit('cancel')"
@@ -16,7 +20,7 @@
       >
     </div>
     <div class="net-key-input">
-      <span v-if="input.hint">{{ input.hint }}</span>
+      <span v-if="input.hint && !rows">{{ input.hint }}</span>
       <div class="net-line">
         <input
           ref="field"
@@ -40,13 +44,40 @@
           >{{ revealed ? words.hide : words.show }}</button
         >
       </div>
-      <small>{{ words.enter }}</small>
+      <small v-if="!rows">{{ words.enter }}</small>
     </div>
     <div
       class="net-key-scroll"
       :class="{ 'net-numeric': numeric }"
     >
-      <div class="net-keys">
+      <template v-if="rows">
+        <div
+          v-for="(group, index) in layout"
+          :key="index"
+          class="keyboard-row"
+        >
+          <button
+            v-for="key in group"
+            :key="key"
+            type="button"
+            :aria-label="key === '⇧' ? words.shift : key === '⌫' ? words.backspace : undefined"
+            :aria-pressed="key === '⇧' ? shifted : undefined"
+            :class="{ 'net-primary': key === '⇧' && shifted }"
+            @mousedown.prevent
+            @click="press(key)"
+          >
+            <screen-icon
+              v-if="key === '⇧' || key === '⌫'"
+              :src="key === '⇧' ? shift : erase"
+            />
+            <template v-else>{{ shifted ? key.toUpperCase() : key }}</template>
+          </button>
+        </div>
+      </template>
+      <div
+        v-else
+        class="net-keys"
+      >
         <button
           v-for="key in keys"
           :key="key"
@@ -58,7 +89,7 @@
       </div>
       <div class="net-utility">
         <button
-          v-if="!numeric && !symbols"
+          v-if="!rows && !numeric && !symbols"
           type="button"
           :aria-label="words.shift"
           :aria-pressed="shifted"
@@ -90,6 +121,7 @@
           >{{ words.clear }}</button
         >
         <button
+          v-if="!rows"
           type="button"
           :aria-label="words.backspace"
           @mousedown.prevent
@@ -126,6 +158,7 @@ import ScreenIcon from './ScreenIcon.vue'
 export default class NetworkKeyboard extends Vue {
   @Prop({ required: true, type: Object }) readonly input!: Keyboard
   @Prop({ required: true, type: Object }) readonly words!: NetworkWords
+  @Prop(Boolean) readonly rows!: boolean
   readonly shift = shift
   readonly erase = erase
   text = ''
@@ -150,6 +183,19 @@ export default class NetworkKeyboard extends Vue {
     if (this.numeric) return [...'1234567890./,-']
     if (!this.symbols) return [..."qwertyuiopasdfghjkl'zxcvbnm"]
     return [...(this.second ? '[]{}<>\\|~\x60:;"\'!@#$%&*()-_=+.' : '1234567890!@#$%^&*()-_=+.,/?')]
+  }
+  get layout() {
+    const keys = this.keys
+    const count = this.numeric ? 5 : 10
+    return [
+      keys.slice(0, count),
+      keys.slice(count, count * 2),
+      [...(this.numeric || this.symbols ? [] : ['⇧']), ...keys.slice(count * 2), '⌫']
+    ]
+  }
+  press(key: string) {
+    if (key === '⇧') this.shifted = !this.shifted
+    else this.insert(key === '⌫' ? '' : key)
   }
   get field() {
     return this.$refs.field as HTMLInputElement
