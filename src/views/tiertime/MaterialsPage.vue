@@ -4,7 +4,7 @@
     :class="{ 'sensor-page': mode === 'sensors' }"
   >
     <div
-      v-if="mode === 'sensors' || (detail && !isEditor)"
+      v-if="mode === 'sensors' || (detail && !isEditor && !picking)"
       class="detail-header"
     >
       <div class="detail-heading">
@@ -57,6 +57,16 @@
         @select="selectTool"
         @setup="openTemperature"
       />
+      <material-choice
+        v-else-if="picking"
+        class="spool-picker"
+        :title="detail === 'pickTool' ? words.viewNozzle : words.chooseSlot"
+        :message="detail === 'pickTool' ? words.viewOnly : ''"
+        :options="viewOptions"
+        :paged="viewOptions.length > 24"
+        @select="viewSelection"
+        @close="closeDetail"
+      />
       <feed-overview
         v-else-if="!detail && allBuffers.length"
         :groups="allBuffers"
@@ -78,21 +88,31 @@
         <div class="tool-row">
           <span>{{ words.view }}</span>
           <button
-            v-for="index in tools"
+            v-for="index in tools.length <= 3 ? tools : []"
             :key="index"
             type="button"
-            :class="{ 'main-key': tool === index }"
+            :class="{ 'main-key': tool === index, 'third-tool': tools.length === 3 }"
             :aria-pressed="index === tool"
             :data-tool="index"
             :disabled="pending"
-            @click="selectTool(index)"
+            @click="viewTool(index)"
             >{{ toolText(index) }}</button
+          >
+          <button
+            v-if="tools.length >= 3"
+            type="button"
+            class="nozzle-picker"
+            :class="{ 'three-tools': tools.length === 3 }"
+            :disabled="pending"
+            @click="detail = 'pickTool'"
+            >{{ toolText(tool) }} ▾</button
           >
           <span class="source-type">{{ buffered ? words.pending : words.external }}</span>
           <button
             type="button"
             :disabled="pending || !slots.length"
-            @click="detail = 'slots'"
+            @click="detail = 'pickSlot'"
+            @contextmenu.prevent="detail = 'slots'"
             >{{ words.chooseRecord }}</button
           >
         </div>
@@ -102,7 +122,9 @@
             <button
               type="button"
               class="external-card"
-              @click="detail = 'slots'"
+              :disabled="pending || !slots.length"
+              @click="detail = 'pickSlot'"
+              @contextmenu.prevent="detail = 'slots'"
             >
               <strong>{{ toolText(tool) }}</strong>
               <span class="spool-name"
@@ -177,7 +199,8 @@
             v-else
             type="button"
             :disabled="pending"
-            @click="detail = 'slots'"
+            @click="detail = 'pickSlot'"
+            @contextmenu.prevent="detail = 'slots'"
             >{{ context }}</button
           >
         </div>
@@ -403,6 +426,7 @@ import FeedOverview from './FeedOverview.vue'
 import { bufferRows, channelLabel, cutContext, routeReady, storedSlots, viewedSlot } from './feeds'
 import type { SpoolNote } from './feeds'
 import ManualLoading from './ManualLoading.vue'
+import MaterialChoice from './MaterialChoice.vue'
 import NozzleControls from './NozzleControls.vue'
 import NumberPad from './NumberPad.vue'
 import { panelSession } from './panelSession'
@@ -411,7 +435,7 @@ import { routeSlot, slotBusy } from './spoolEditor'
 import SpoolEditor from './SpoolEditor.vue'
 import spoolLocales from './spoolLocales.json'
 
-type Detail = 'slots' | 'edit' | 'config' | 'temperature' | 'parameters'
+type Detail = 'pickTool' | 'pickSlot' | 'slots' | 'edit' | 'config' | 'temperature' | 'parameters'
 
 @Component({
   components: {
@@ -421,6 +445,7 @@ type Detail = 'slots' | 'edit' | 'config' | 'temperature' | 'parameters'
     FeedOverview,
     FeedModeGuide,
     ManualLoading,
+    MaterialChoice,
     FeedOperation,
     SpoolEditor
   }
@@ -498,6 +523,7 @@ export default class MaterialsPage extends ControlMixin {
   @Watch('printerKey')
   @Watch('live')
   resetPath() {
+    if (this.picking) this.closeDetail()
     this.guide = null
     this.progress = {}
     this.rememberCut('')
@@ -518,12 +544,37 @@ export default class MaterialsPage extends ControlMixin {
   }
   visibility() {
     if (document.hidden) {
-      if (this.isEditor) this.closeDetail()
+      if (this.isEditor || this.picking) this.closeDetail()
       this.rememberCut('')
       this.guide = null
     }
   }
   readonly channelLabel = channelLabel
+  get picking() {
+    return this.detail === 'pickSlot' || this.detail === 'pickTool'
+  }
+  get viewOptions() {
+    if (!this.picking) return []
+    const tools = this.detail === 'pickTool'
+    return (tools ? this.tools : this.slots).map(n => ({
+      value: String(n),
+      label: tools ? this.toolText(n) : this.slotText(n)
+    }))
+  }
+  viewSelection(value: string) {
+    const pickTool = this.detail === 'pickTool'
+    const valid = this.viewOptions.some(item => item.value === value)
+    this.closeDetail()
+    if (!valid || !this.active || document.hidden || this.pending || !this.live) return
+    if (pickTool) this.viewTool(Number(value))
+    else this.viewRecord(Number(value))
+  }
+  private viewedSlots: Record<number, number> = {}
+  viewTool(tool: number) {
+    if (!this.landscape || this.pending || this.buffered || !this.tools.includes(tool)) return
+    this.selectTool(tool)
+    this.selectedSlot = this.viewedSlots[tool] ?? null
+  }
   get isEditor() {
     return this.detail === 'edit' || this.detail === 'temperature' || this.detail === 'parameters'
   }
@@ -632,6 +683,7 @@ export default class MaterialsPage extends ControlMixin {
     if (this.pending || this.buffered || !this.slots.includes(n)) return
     if (!this.landscape && this.tools.includes(n)) this.selectedTool = n
     this.selectedSlot = n
+    if (this.landscape) this.viewedSlots[this.tool] = n
   }
   get percent() {
     if (!this.note.capacity || this.note.weight == null) return 0
@@ -866,7 +918,7 @@ export default class MaterialsPage extends ControlMixin {
   }
   @Watch('detail')
   reportDetail() {
-    this.$emit('guide', !!this.guide || this.isEditor)
+    this.$emit('guide', !!this.guide || this.isEditor || this.picking)
     this.$emit('nested', !!this.detail || !!this.guide)
     this.newSlot = false
     this.$el.scrollTop = 0
@@ -913,6 +965,7 @@ export default class MaterialsPage extends ControlMixin {
   resetNotes() {
     this.refreshLocalSlots()
     this.notes = {}
+    this.viewedSlots = {}
     this.selectedTool = null
     this.selectedSlot = null
     this.selectBuffer('')
@@ -965,6 +1018,10 @@ export default class MaterialsPage extends ControlMixin {
     vertical-align: middle;
   }
 }
+.materials-page .spool-picker {
+  flex: 1;
+  min-height: 0;
+}
 .external-wide {
   min-height: 0;
   flex: 1;
@@ -1003,6 +1060,12 @@ export default class MaterialsPage extends ControlMixin {
     button:last-child {
       width: 160px;
       font-size: 18px;
+    }
+    .nozzle-picker {
+      width: 144px;
+      &.three-tools {
+        display: none;
+      }
     }
     .source-type {
       margin-left: auto;
@@ -1336,6 +1399,16 @@ export default class MaterialsPage extends ControlMixin {
 .tt-portrait {
   .spool-detail {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (max-width:890px) {
+  .external-wide .tool-row {
+    button.third-tool {
+      display: none;
+    }
+    .nozzle-picker.three-tools {
+      display: block;
+    }
   }
 }
 @container (max-width:900px) or (max-height:545px) {
