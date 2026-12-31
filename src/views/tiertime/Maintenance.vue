@@ -207,6 +207,7 @@
         @guide="showDetail($event)"
         @scope="sensorFeed = $event"
         @optics="operationFeed = $event"
+        @overview="overviewFeed = $event"
         @view="sub = $event"
         @note="$emit('note')"
       />
@@ -462,6 +463,7 @@ export default class Maintenance extends ControlMixin {
     if (!this.sensors) this.sensorFeed = { lights: [], overview: true }
   }
   operationFeed: PanelFeed | null = null
+  overviewFeed: PanelFeed | null = null
   get feed(): PanelFeed {
     if (!this.active) return 'main'
     if (this.sensors) {
@@ -470,7 +472,9 @@ export default class Maintenance extends ControlMixin {
       }
       return 'filament'
     }
-    if (this.isMaterials) return this.operationFeed ?? 'main'
+    if (this.isMaterials) {
+      return this.operationFeed ?? (this.sub === 'materials' ? this.overviewFeed : null) ?? 'main'
+    }
     if (this.current === 'thermal') {
       if (this.sub === 'fans') return 'fans'
       if (Number(record(this.machine[timerState]).active) === 1) return 'clock'

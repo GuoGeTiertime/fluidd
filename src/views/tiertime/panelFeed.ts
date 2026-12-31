@@ -24,6 +24,7 @@ type StreamStore = {
 type OpticalFeed = {
   lights: readonly string[]
   readingsOnly?: boolean
+  presenceOnly?: boolean
   overview?: boolean
   inspect?: boolean
 }
@@ -85,7 +86,7 @@ export function panelObjects(
   const selected: Objects = {}
   const optics = typeof feed === 'object'
   const filament = optics || feed === 'filament'
-  const readings = optics && feed.readingsOnly
+  const readings = optics && (feed.readingsOnly || feed.presenceOnly)
   for (const key of keys) {
     if (key === 'configfile') {
       selected[key] = initial
@@ -134,7 +135,8 @@ export function panelObjects(
       if (readings) {
         const fields = ['filabuffer', 'filabuffer_role', 'filabuffer_feeder']
         if (feed.lights.includes(key.slice('filament_light_sensor '.length))) {
-          fields.push('lux', 'filament_detected')
+          if (feed.presenceOnly) fields.push('enabled', 'filament_detected')
+          else fields.push('lux', 'filament_detected')
         }
         selected[key] = fields
         continue
@@ -284,6 +286,7 @@ export class PanelSession extends PanelReadings {
   readonly status = Vue.observable({
     ready: true,
     failed: false,
+    presenceScope: undefined as readonly string[] | undefined,
     lightScope: undefined as readonly string[] | undefined,
     channels: {} as Record<string, Record<string, unknown>>,
     issue: undefined as ReturnType<typeof firstThermalIssue>,
@@ -368,7 +371,7 @@ export class PanelSession extends PanelReadings {
     this.tools = []
     this.status.issue = undefined
     this.status.options = []
-    this.status.lightScope = undefined
+    this.scope('main')
     this.status.channels = {}
     this.apply = undefined
     this.loading = false
@@ -396,8 +399,14 @@ export class PanelSession extends PanelReadings {
 
   attached() {
     this.connected = true
-    this.status.lightScope = typeof this.current === 'object' ? this.current.lights : undefined
+    this.scope(this.current)
     this.show(this.requested)
+  }
+
+  private scope(feed: PanelFeed) {
+    const optics = typeof feed === 'object' ? feed : undefined
+    this.status.presenceScope = optics?.presenceOnly ? optics.lights : undefined
+    this.status.lightScope = optics?.presenceOnly ? undefined : optics?.lights
   }
 
   show(feed: PanelFeed) {
@@ -451,7 +460,7 @@ export class PanelSession extends PanelReadings {
       this.current = feed
       this.tools = isTool(feed) ? [...extra, feed] : []
       if (this.requested === feed) this.trimTools()
-      this.status.lightScope = typeof feed === 'object' ? feed.lights : undefined
+      this.scope(feed)
     } catch {
       if (version !== this.version) return
       this.status.failed = !trimming && feed === this.requested && feed !== 'main'

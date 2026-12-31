@@ -78,10 +78,12 @@
       <feed-overview
         v-else-if="!detail && allBuffers.length"
         :groups="allBuffers"
+        :active="active && !operation"
         :landscape="landscape"
         :tool="tool"
         :notes="bufferNotes"
         :route-notes="routeNotes"
+        @overview="$emit('overview', $event)"
         @select="openNode"
         @sensors="$emit('view', 'sensors')"
       />
