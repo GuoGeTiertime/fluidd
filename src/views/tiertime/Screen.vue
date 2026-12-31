@@ -11,8 +11,16 @@
       'tt-landscape': landscape
     }"
   >
+    <panel-waiting
+      v-if="waitingForPrint"
+      :title="homeDetail === 'pause' ? jobWords.pause : jobWords.resume"
+      :message="transitionError || (homeDetail === 'pause' ? jobWords.pausing : jobWords.resuming)"
+      :error="!!transitionError"
+      :back="jobWords.ok"
+      @close="clearTransition"
+    />
     <dashboard-dialog
-      v-if="homeDetail === 'stop' && !away"
+      v-else-if="homeDetail === 'stop' && !away"
       :title="jobWords.stopTitle"
       :back="jobWords.keep"
       :danger="jobWords.confirmStop"
@@ -177,7 +185,7 @@
             type="button"
             class="tt-key tt-main"
             :disabled="!available || printPending || (printerPaused && temperatureFault)"
-            @click="printerPaused ? resumePrint() : pausePrint()"
+            @click="togglePrint"
           >
             <screen-icon :src="printerPaused ? icons.resume : icons.pause" />{{ pauseLabel }}
           </button>
@@ -361,6 +369,7 @@ type Dialog =
     PrintStatus,
     ScreenIcon,
     ScreenNavigation,
+    PanelWaiting: () => import('./PanelWaiting.vue'),
     DashboardDialog: () => import('./DashboardDialog.vue'),
     FilesPage: () => import('./FilesPage.vue'),
     NetworkPage: () => import('./NetworkPage.vue'),
@@ -380,7 +389,57 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
   navigationBlocked = false
   scheme: Scheme = 'classic'
 
-  homeDetail: 'log' | 'filename' | 'stop' | null = null
+  homeDetail: 'log' | 'filename' | 'stop' | 'pause' | 'resume' | null = null
+  transitionError = ''
+  private transitionTimer?: ReturnType<typeof setTimeout>
+  private transitionId = 0
+  get waitingForPrint() {
+    return this.homeDetail === 'pause' || this.homeDetail === 'resume'
+  }
+  clearTransition() {
+    this.transitionId++
+    clearTimeout(this.transitionTimer)
+    this.transitionError = ''
+    if (this.waitingForPrint) this.homeDetail = null
+  }
+
+  @Watch('printerPaused')
+  transitionFeedback() {
+    if (this.waitingForPrint && this.printerPaused === (this.homeDetail === 'pause')) {
+      this.clearTransition()
+    }
+  }
+
+  async togglePrint() {
+    const resume = this.printerPaused
+    const state = this.$typedState.printer.printer.print_stats?.state
+    if (
+      !this.currentJob ||
+      this.printPending ||
+      this.homeDetail ||
+      document.hidden ||
+      state !== (resume ? 'paused' : 'printing') ||
+      (resume && this.temperatureFault)
+    ) {
+      return
+    }
+    const request = ++this.transitionId
+    this.homeDetail = resume ? 'resume' : 'pause'
+    this.transitionError = ''
+    this.transitionTimer = setTimeout(() => this.clearTransition(), 120000)
+    try {
+      const sent = resume
+        ? SocketActions.printerPrintResume({ suppressError: true })
+        : SocketActions.printerPrintPause({ suppressError: true })
+      this.addConsoleEntry(resume ? 'RESUME' : 'PAUSE')
+      await sent
+    } catch {
+      if (request !== this.transitionId) return
+      clearTimeout(this.transitionTimer)
+      this.transitionError = resume ? this.jobWords.resumeFailure : this.jobWords.failed
+    }
+  }
+
   stopJob = ''
   get currentJob() {
     if (!this.printActive || !this.available) return ''
@@ -395,6 +454,7 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
   }
   @Watch('currentJob')
   discardStop() {
+    this.clearTransition()
     if (this.homeDetail === 'stop') this.homeDetail = null
     this.stopJob = ''
   }
@@ -552,6 +612,7 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
   }
 
   beforeDestroy() {
+    this.clearTransition()
     clearTimeout(this.prepareMenu)
     clearTimeout(this.homeTimer)
     delete document.documentElement.dataset.ttScheme
