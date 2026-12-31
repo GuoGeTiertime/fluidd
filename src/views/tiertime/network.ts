@@ -221,7 +221,7 @@ export function localPanel(panel: boolean, origin: string, api: string) {
       panel &&
       url.protocol === 'http:' &&
       !url.port &&
-      host(ipv4(url.hostname)) &&
+      (url.hostname === '127.0.0.1' || host(ipv4(url.hostname))) &&
       !backend.username &&
       !backend.password &&
       backend.protocol === url.protocol &&
