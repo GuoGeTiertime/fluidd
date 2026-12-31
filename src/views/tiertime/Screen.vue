@@ -18,13 +18,17 @@
       :aria-hidden="!!panel && deep"
       :motion="!!panel"
       :settings="inSettings"
+      :network="inNetwork"
+      :blocked="inNetwork && navigationBlocked"
       :can-maintain="canOpen('maintenance')"
       @home="dialog = null"
       @manage="!panel && openDialog('maintenance')"
       @settings="!inSettings && openDialog('settings')"
+      @network="!inNetwork && openDialog('network')"
     />
     <maintenance
       v-if="panel || retainMenu"
+      v-show="!!panel || !sleepMenu"
       :key="panel || 'motion'"
       :start="panel || 'motion'"
       :active="!!panel"
@@ -41,7 +45,7 @@
     />
     <settings-page
       v-if="settingsVisited"
-      v-show="inSettings || localPanel"
+      v-show="inSettings || (localPanel && !sleepSettings)"
       :class="{ 'tt-stowed': !inSettings }"
       :active="inSettings"
       :landscape="landscape"
@@ -50,6 +54,17 @@
       :inert="inSettings ? null : ''"
       :aria-hidden="!inSettings"
       @scheme="selectScheme"
+    />
+    <network-page
+      v-if="networkVisited"
+      v-show="inNetwork || (localPanel && !sleepNetwork)"
+      :class="{ 'tt-stowed': !inNetwork }"
+      :active="inNetwork"
+      :panel="localPanel"
+      :landscape="landscape"
+      :inert="inNetwork ? null : ''"
+      :aria-hidden="!inNetwork"
+      @blocked="navigationBlocked = $event"
     />
     <div
       v-if="!away || (localPanel && !printActive)"
@@ -284,7 +299,7 @@ import ScreenIcon from './ScreenIcon.vue'
 import ScreenNavigation from './ScreenNavigation.vue'
 import TemperaturePanel from './TemperaturePanel.vue'
 
-type Dialog = 'temperature' | 'feeding' | 'maintenance' | 'adjust' | 'settings'
+type Dialog = 'temperature' | 'feeding' | 'maintenance' | 'adjust' | 'settings' | 'network'
 
 @Component({
   components: {
@@ -293,6 +308,7 @@ type Dialog = 'temperature' | 'feeding' | 'maintenance' | 'adjust' | 'settings'
     PrintStatus,
     ScreenIcon,
     ScreenNavigation,
+    NetworkPage: () => import('./NetworkPage.vue'),
     SettingsPage: () => import('./SettingsPage.vue'),
     TemperaturePanel,
     SpeedAndFlowAdjust
@@ -305,14 +321,19 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
   selectedTool: number | null = null
   noteRevision = 0
   settingsVisited = false
+  networkVisited = false
+  navigationBlocked = false
   scheme: Scheme = 'classic'
 
   get inSettings() {
     return this.dialog === 'settings'
   }
 
+  get inNetwork() {
+    return this.dialog === 'network'
+  }
   get away() {
-    return !!this.panel || this.inSettings
+    return !!this.panel || this.inSettings || this.inNetwork
   }
 
   get themeKey() {
@@ -346,8 +367,10 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
   @Watch('temperatureFault')
   clearMenu() {
     if (!this.available || this.printActive || this.temperatureFault) this.menuVisited = false
-    // A newly started job or heater fault takes priority over an open settings form.
-    if (this.inSettings && (this.printActive || this.temperatureFault)) this.dialog = null
+    // A newly started job or heater fault takes priority over an open settings or network form.
+    if ((this.inSettings || this.inNetwork) && (this.printActive || this.temperatureFault)) {
+      this.dialog = null
+    }
   }
   // Mount the compact controls once after the first home paint. Cached panes
   // do not start their own subscriptions or timers for live readings.
@@ -423,18 +446,31 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
     return isPanel(this.$route.query.panel)
   }
 
-  // Keep the home layout for quick returns. Once maintenance is in use, drop
-  // its backing layers while retaining form and selection state.
+  // Reuse visited layouts through rapid switches. When the network view settles,
+  // unused WPE layers can be released without throwing away the cached pages.
   sleepHome = false
+  sleepSettings = false
+  sleepMenu = false
+  sleepNetwork = false
   private homeTimer?: ReturnType<typeof setTimeout>
   @Watch('dialog', { immediate: true })
   homeFeed() {
     clearTimeout(this.homeTimer)
-    if (this.localPanel && this.away) {
+    if (!this.away) this.sleepHome = false
+    if (this.panel) this.sleepMenu = false
+    if (this.inSettings) this.sleepSettings = false
+    if (this.inNetwork) this.sleepNetwork = false
+    if (this.localPanel && (this.away || this.networkVisited)) {
       this.homeTimer = setTimeout(() => {
         this.sleepHome = this.away
+        if (this.inNetwork) {
+          this.sleepMenu = true
+          this.sleepSettings = true
+        } else {
+          this.sleepNetwork = true
+        }
       }, 750)
-    } else this.sleepHome = false
+    }
     if (!this.panel && this.localPanel) {
       panelSession.show(this.dialog === 'adjust' ? 'adjust' : 'main')
     }
@@ -575,7 +611,7 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
   }
 
   canOpen(dialog: Dialog) {
-    if (dialog === 'settings') return this.socketReady
+    if (dialog === 'settings' || dialog === 'network') return this.socketReady
     if (!this.available) return false
     switch (dialog) {
       case 'temperature':
@@ -595,13 +631,14 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
     this.heaterKey = key
     this.openPreheat = preheat
     if (dialog === 'settings') this.settingsVisited = true
+    else if (dialog === 'network') this.networkVisited = true
     else this.menuVisited = dialog === 'maintenance'
     this.dialog = dialog
   }
 
   get dialogAllowed() {
     if (!this.dialog) return true
-    if (this.dialog === 'settings') return this.socketReady
+    if (this.dialog === 'settings' || this.dialog === 'network') return this.socketReady
     if (this.dialog === 'temperature' || this.dialog === 'adjust') return this.canOpen(this.dialog)
     // A jog or a feed macro makes idle_timeout busy. Keep the controls visible but locked.
     return this.available && !this.temperatureFault && (!this.printActive || this.printerPaused)

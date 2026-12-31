@@ -2,6 +2,8 @@
   <nav
     class="tt-nav"
     :aria-label="labels.navigation"
+    :inert="blocked ? '' : null"
+    :class="{ 'tt-nav-blocked': blocked }"
   >
     <router-link
       class="tt-logo"
@@ -17,7 +19,9 @@
         :key="item.name"
         type="button"
         :aria-current="
-          (settings ? 'settings' : motion ? 'manage' : 'home') === item.name ? 'page' : undefined
+          (network ? 'network' : settings ? 'settings' : motion ? 'manage' : 'home') === item.name
+            ? 'page'
+            : undefined
         "
         :disabled="item.name === 'manage' && !motion && !canMaintain"
         @click="item.route ? $router.push({ name: item.route }) : $emit(item.name)"
@@ -45,13 +49,15 @@ export default class ScreenNavigation extends Vue {
   @Prop({ required: true, type: Boolean }) readonly motion!: boolean
   @Prop({ required: true, type: Boolean }) readonly canMaintain!: boolean
   @Prop(Boolean) readonly settings!: boolean
+  @Prop(Boolean) readonly network!: boolean
+  @Prop(Boolean) readonly blocked!: boolean
   readonly logo = logo
   readonly links = [
     { name: 'home', icon: home, route: '' },
     { name: 'file', icon: file, route: 'jobs' },
     { name: 'manage', icon: maintenance, route: '' },
     { name: 'settings', icon: settings, route: '' },
-    { name: 'network', icon: network, route: 'system' }
+    { name: 'network', icon: network, route: '' }
   ] as const
   get labels() {
     return screenLabels(this.$i18n.locale)
@@ -60,6 +66,9 @@ export default class ScreenNavigation extends Vue {
 </script>
 
 <style scoped lang="scss">
+.tt-nav-blocked {
+  pointer-events: none;
+}
 .tt-nav {
   grid-area: nav;
   background: var(--bar);
