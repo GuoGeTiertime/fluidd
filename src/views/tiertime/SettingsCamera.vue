@@ -68,27 +68,17 @@
       @apply="time"
       @close="edit = null"
     />
-    <panel-dialog
+    <panel-choice
       v-if="picker"
       :title="words.cameraSelect"
-      :accept="words.cancel"
+      :cancel="words.cancel"
+      :wide="wide"
+      :options="names"
+      :selected="selected ? choices.indexOf(selected) : -1"
+      large
       @close="picker = false"
-      @accept="picker = false"
-    >
-      <div class="pref-cameras">
-        <button
-          v-for="(cam, i) in choices"
-          :key="i"
-          type="button"
-          :aria-pressed="cam === selected"
-          @click="
-            $emit('select', cam.url);
-            picker = false
-          "
-          >{{ cam.name }}</button
-        >
-      </div>
-    </panel-dialog>
+      @choose="choose"
+    />
     <panel-dialog
       v-if="confirm"
       :title="words.start"
@@ -104,14 +94,16 @@
 </template>
 <script lang="ts">
 import { Component, Prop, Watch } from 'vue-property-decorator'
+import { SocketActions } from '@/api/socketActions'
 import NumberPad from './NumberPad.vue'
+import PanelChoice from './PanelChoice.vue'
 import PanelDialog from './PanelDialog.vue'
 import SettingsAccess from './settingsAccess'
 import { cameras, readFrame, type Capture } from './settingsCamera'
 import { substitute } from './settingsLabels'
 import SettingsRow from './SettingsRow.vue'
 
-@Component({ components: { PanelDialog, NumberPad, SettingsRow } })
+@Component({ components: { PanelChoice, PanelDialog, NumberPad, SettingsRow } })
 export default class SettingsCamera extends SettingsAccess {
   @Prop(Boolean) readonly wide!: boolean
   @Prop({ type: Object, required: true }) readonly status!: Capture['state']
@@ -128,12 +120,45 @@ export default class SettingsCamera extends SettingsAccess {
   private request?: AbortController
   private timer?: ReturnType<typeof setTimeout>
 
+  loading = false
+  private generation = 0
+
+  @Watch('connection', { immediate: true })
+  async list() {
+    const request = ++this.generation
+    this.picker = false
+    this.edit = null
+    this.confirm = ''
+    this.loading = !!this.connection && !this.$typedState.webcams.webcams.length
+    if (!this.loading) return
+    try {
+      await SocketActions.serverWebcamsList({ suppressError: true })
+    } catch {
+      // Older firmware may expose only the local Crowsnest endpoint.
+    } finally {
+      if (this.generation === request) this.loading = false
+    }
+  }
   get choices() {
     const projector = this.$typedState.server.system_info?.service_state?.crowsnest
     const service = projector?.active_state
-    if (!this.connection) return []
+    if (!this.connection || this.loading) return []
     const base = new URL(this.apiUrl || '/', location.href)
     return cameras(this.$typedGetters['webcams/getWebcams'], base.href, service)
+  }
+  get names() {
+    return this.choices.map(c => c.name)
+  }
+  @Watch('choices')
+  closePicker() {
+    this.picker = false
+  }
+  choose(index: number) {
+    const camera = this.choices[index]
+    if (this.picker && this.pageVisible && this.connection && !this.status.active && camera) {
+      this.$emit('select', camera.url)
+    }
+    this.picker = false
   }
   get selected() {
     return this.choices.find(c => c.url === this.preferred) || this.choices[0]
@@ -145,6 +170,7 @@ export default class SettingsCamera extends SettingsAccess {
   }
   get previewText() {
     if (this.status.active) return this.words.paused
+    if (this.loading) return this.words.connecting
     if (!this.visibleSource) return this.words.noCameraAvailable
     return this.failed ? this.words.previewUnavailable : this.words.connecting
   }
@@ -183,11 +209,13 @@ export default class SettingsCamera extends SettingsAccess {
     this.restart()
   }
   beforeDestroy() {
+    this.generation++
     document.removeEventListener('visibilitychange', this.visibility)
     this.release()
   }
   visibility() {
     this.pageVisible = !document.hidden
+    if (!this.pageVisible) this.picker = false
   }
   release() {
     clearTimeout(this.timer)

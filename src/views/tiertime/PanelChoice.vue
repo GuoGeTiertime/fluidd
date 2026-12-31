@@ -8,7 +8,7 @@
   >
     <section
       class="tt-pad panel-choice"
-      :class="{ 'choice-wide': wide, 'choice-local': local }"
+      :class="{ 'choice-wide': wide, 'choice-local': local, 'choice-large': large }"
       role="dialog"
       aria-modal="true"
       :aria-label="title"
@@ -50,6 +50,7 @@ export default class PanelChoice extends Vue {
   @Prop({ type: String, required: true }) readonly cancel!: string
   @Prop({ type: Number, default: -1 }) readonly selected!: number
   @Prop(Boolean) readonly wide!: boolean
+  @Prop(Boolean) readonly large!: boolean
   get local() {
     return isPanel(this.$route.query.panel)
   }
@@ -106,6 +107,10 @@ export default class PanelChoice extends Vue {
     button + button {
       margin-top: 12px;
     }
+  }
+  &.choice-large .choice-options button {
+    min-height: clamp(56px, 13.34vw, 80px);
+    font-weight: 400;
   }
   .choice-cancel {
     min-height: clamp(56px, 13.34vw, 80px);
