@@ -96,6 +96,8 @@
       :print-active="printActive"
       :can-feed="canFeed"
       :nozzles="reelTools"
+      :feed-fault="feedFault"
+      @fault="$emit('fault')"
       @open="$emit('material', $event)"
     />
   </div>
@@ -120,6 +122,7 @@ import ScreenIcon from './ScreenIcon.vue'
 
 @Component({ components: { HomeCard, FilamentPanel, ScreenIcon } })
 export default class TemperaturePanel extends ControlMixin {
+  @Prop({ type: String, default: '' }) readonly feedFault!: string
   @Prop({ type: Boolean, required: true }) readonly available!: boolean
   @Prop({ type: Boolean, required: true }) readonly printActive!: boolean
   @Prop({ type: Boolean, required: true }) readonly landscape!: boolean

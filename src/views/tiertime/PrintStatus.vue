@@ -100,7 +100,7 @@
       type="button"
       class="tt-job-notice"
       :title="message"
-      @click="temperatureAlert ? $emit('details') : $emit('log')"
+      @click="$emit(temperatureAlert ? 'details' : feedFault ? 'fault' : 'log')"
     >
       <span>ⓘ {{ words.info }} · {{ message }}</span>
     </button>
@@ -127,6 +127,7 @@ export default class PrintStatus extends Mixins(StateMixin, FilesMixin) {
 
   @Prop({ type: String, required: true })
   readonly temperatureAlert!: string
+  @Prop({ type: String, default: '' }) readonly feedFault!: string
 
   @Prop({ type: Boolean, required: true })
   readonly printActive!: boolean
@@ -147,10 +148,17 @@ export default class PrintStatus extends Mixins(StateMixin, FilesMixin) {
   }
 
   get taskAlert() {
-    return this.landscape ? this.temperatureAlert : ''
+    return this.landscape
+      ? this.temperatureAlert || (this.feedFault ? this.words.feedAttention : '')
+      : ''
   }
   get warning() {
-    return !this.available || !!this.temperatureAlert || this.stats?.state === 'error'
+    return (
+      !this.available ||
+      !!this.feedFault ||
+      !!this.temperatureAlert ||
+      this.stats?.state === 'error'
+    )
   }
 
   get title() {
@@ -176,6 +184,7 @@ export default class PrintStatus extends Mixins(StateMixin, FilesMixin) {
     if (this.temperatureAlert) {
       return this.landscape && !this.printActive ? this.labels.printBlocked : this.temperatureAlert
     }
+    if (this.feedFault) return this.words.feedAttention
     return (
       (this.printActive && this.latest) || this.$typedState.printer.printer.display_status?.message
     )

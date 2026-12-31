@@ -46,8 +46,8 @@
       type="button"
       class="feed-state"
       :class="{ fault: feedAlert }"
-      :disabled="!canFeed"
-      @click="$emit('open')"
+      :disabled="!canFeed && !feedFault"
+      @click="$emit(feedFault ? 'fault' : 'open')"
     >
       <span>{{ labels.feeding }} ›</span>
       <span>{{ feedAlert || reels.map(row => row.source).join(' · ') }}</span>
@@ -58,16 +58,19 @@
 <script lang="ts">
 import { Component, Prop } from 'vue-property-decorator'
 import ControlMixin from './ControlMixin'
+import { feedErrorLabel } from './feedFault'
 import { bufferRows } from './feeds'
 import HomeCard from './HomeCard.vue'
 import spoolIcon from './icons/home-spool.svg'
 import { screenLabels } from './labels'
+import { printLabels } from './printParameters'
 import ScreenIcon from './ScreenIcon.vue'
 
 @Component({ components: { HomeCard, ScreenIcon } })
 export default class FilamentPanel extends ControlMixin {
   @Prop({ type: Boolean, required: true }) readonly landscape!: boolean
   @Prop({ type: Boolean, required: true }) readonly canFeed!: boolean
+  @Prop({ type: String, default: '' }) readonly feedFault!: string
   @Prop({ type: Boolean, required: true }) readonly printActive!: boolean
   @Prop({ type: Array, required: true }) readonly nozzles!: {
     tool: number
@@ -85,7 +88,7 @@ export default class FilamentPanel extends ControlMixin {
     return empty ? empty.prettyName + ' · ' + this.labels.runout : ''
   }
   get feedAlert() {
-    return this.sensorAlert || this.reels.find(row => row.fault)?.fault
+    return this.feedFault || this.sensorAlert || this.reels.find(row => row.fault)?.fault
   }
   noteFor(tool: number) {
     const slot = this.activeSlot(tool)
@@ -107,7 +110,7 @@ export default class FilamentPanel extends ControlMixin {
         item => item.tool === tool && (item.error || item.jam || item.runout || !item.powered)
       )
       const fault = problem
-        ? problem.error ||
+        ? feedErrorLabel(problem.error, printLabels(this.$i18n.locale)) ||
           (problem.jam ? this.ui.jam : problem.runout ? this.labels.runout : this.labels.checkFeed)
         : ''
       return {

@@ -24,6 +24,14 @@
         <slot />
       </div>
       <button
+        v-if="action"
+        type="button"
+        class="dashboard-action"
+        :disabled="disabled"
+        @click="$emit('action')"
+        >{{ action }}</button
+      >
+      <button
         type="button"
         class="dashboard-back"
         @click="$emit('close')"
@@ -48,6 +56,7 @@ export default class DashboardDialog extends Vue {
   @Prop({ type: String, required: true }) readonly title!: string
   @Prop({ type: String, required: true }) readonly back!: string
   @Prop({ type: String, default: '' }) readonly danger!: string
+  @Prop({ type: String, default: '' }) readonly action!: string
   @Prop(Boolean) readonly disabled!: boolean
   @Prop(Array) readonly messages?: string[]
   mounted() {
@@ -109,6 +118,18 @@ export default class DashboardDialog extends Vue {
     font-weight: 700;
     min-height: clamp(52px, 13.34cqh, 80px);
     flex-shrink: 0;
+    &.dashboard-action {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-weight: 400;
+      &:disabled {
+        opacity: 0.45;
+      }
+      &:active {
+        background: var(--raised);
+      }
+    }
     &.dashboard-danger {
       color: var(--red);
       border: 1px solid var(--red);

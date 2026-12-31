@@ -39,6 +39,16 @@
       @close="clearTransition"
     />
     <dashboard-dialog
+      v-else-if="homeDetail === 'feed' && !away"
+      :title="jobWords.feedDetails"
+      :back="jobWords.returnToPage"
+      :action="jobWords.feedControls"
+      :disabled="!canFeed"
+      @close="homeDetail = null"
+      @action="openFeedControls"
+      ><span class="feed-fault">{{ feedFault || jobWords.noAlerts }}</span></dashboard-dialog
+    >
+    <dashboard-dialog
       v-else-if="homeDetail === 'status' && !away"
       :title="jobWords.status"
       :back="jobWords.returnToPage"
@@ -178,8 +188,10 @@
           :print-active="printActive"
           :landscape="landscape"
           :temperature-alert="temperatureAlert"
+          :feed-fault="feedFault"
           :model="model"
           :latest="taskMessage"
+          @fault="homeDetail = 'feed'"
           @log="homeDetail = 'log'"
           @filename="homeDetail = 'filename'"
           @details="homeDetail = 'status'"
@@ -191,6 +203,8 @@
           :landscape="landscape"
           :print-active="printActive"
           :can-feed="canFeed"
+          :feed-fault="feedFault"
+          @fault="homeDetail = 'feed'"
           @open="openDialog('temperature', $event)"
           @material="selectMaterial"
         />
@@ -198,8 +212,8 @@
           v-if="printActive && !landscape && taskMessage"
           type="button"
           class="tt-task-notice"
-          :class="{ 'task-fault': temperatureFault }"
-          @click="homeDetail = temperatureFault ? 'status' : 'log'"
+          :class="{ 'task-fault': temperatureFault || !!feedFault }"
+          @click="homeDetail = temperatureFault ? 'status' : feedFault ? 'feed' : 'log'"
           ><span aria-hidden="true">ⓘ</span
           ><span>{{ jobWords.info }} · {{ taskMessage }}</span></button
         >
@@ -211,9 +225,17 @@
             type="button"
             class="tt-key tt-main"
             :disabled="!available || printPending || (printerPaused && temperatureFault)"
-            @click="togglePrint"
+            @click="printerPaused && feedFault ? (homeDetail = 'feed') : togglePrint()"
           >
-            <screen-icon :src="printerPaused ? icons.resume : icons.pause" />{{ pauseLabel }}
+            <screen-icon
+              :src="
+                printerPaused && feedFault
+                  ? icons.warning
+                  : printerPaused
+                    ? icons.resume
+                    : icons.pause
+              "
+            />{{ printerPaused && feedFault ? jobWords.viewFault : pauseLabel }}
           </button>
           <button
             type="button"
@@ -356,6 +378,7 @@ import ToolheadMixin from '@/mixins/toolhead'
 import type { ConfirmOptions } from '@/plugins/confirm'
 import { readScheme, saveScheme, type Scheme } from './colorScheme'
 import type { Section } from './controls'
+import { feedFaultText } from './feedFault'
 import { controllerNotice, heaterTitle, sensorNotices } from './homeStatus'
 import material from './icons/filament.svg'
 import file from './icons/file.svg'
@@ -367,6 +390,7 @@ import pause from './icons/pause.svg'
 import resume from './icons/resume.svg'
 import adjust from './icons/settings.svg'
 import stop from './icons/stop.svg'
+import warning from './icons/warning.svg'
 import { jobSample, appendMessages } from './jobMessages'
 import { screenLabels } from './labels'
 import Maintenance from './Maintenance.vue'
@@ -409,7 +433,19 @@ type Dialog =
 })
 export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, BrowserMixin) {
   dialog: Dialog | null = null
-  readonly icons = { file, log, material, heating, light, maintenance, pause, resume, adjust, stop }
+  readonly icons = {
+    file,
+    log,
+    material,
+    heating,
+    light,
+    maintenance,
+    pause,
+    resume,
+    adjust,
+    stop,
+    warning
+  }
   deep = false
   selectedTool: number | null = null
   noteRevision = 0
@@ -418,7 +454,7 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
   navigationBlocked = false
   scheme: Scheme = 'classic'
 
-  homeDetail: 'status' | 'log' | 'filename' | 'stop' | 'pause' | 'resume' | null = null
+  homeDetail: 'feed' | 'status' | 'log' | 'filename' | 'stop' | 'pause' | 'resume' | null = null
   transitionError = ''
   private transitionTimer?: ReturnType<typeof setTimeout>
   private transitionId = 0
@@ -448,7 +484,7 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
       this.homeDetail ||
       document.hidden ||
       state !== (resume ? 'paused' : 'printing') ||
-      (resume && this.temperatureFault)
+      (resume && (this.temperatureFault || this.feedFault))
     ) {
       return
     }
@@ -543,8 +579,17 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
     this.addConsoleEntry('CANCEL_PRINT')
   }
   messages: string[] = []
+  get feedFault() {
+    if (!this.available || this.away) return ''
+    return feedFaultText(this.$typedState.printer.printer, this.jobWords)
+  }
+  openFeedControls() {
+    if (!this.canFeed) return
+    this.homeDetail = null
+    this.selectMaterial()
+  }
   get taskMessage() {
-    return this.temperatureAlert || this.messages[this.messages.length - 1] || ''
+    return this.temperatureAlert || this.feedFault || this.messages[this.messages.length - 1] || ''
   }
   get jobWords() {
     return printLabels(this.$i18n.locale)
@@ -825,6 +870,7 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
     if (stats?.state === 'error') {
       lines.push([words.lastFailed, stats.filename, stats.message].filter(Boolean).join('\n'))
     }
+    if (this.feedFault) lines.push(words.feedAttention + '\n' + this.feedFault)
     return lines.join('\n\n') || words.noAlerts
   }
   get temperatureFault() {
@@ -929,6 +975,11 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
 </script>
 
 <style scoped lang="scss" src="./screen.scss"></style>
+<style scoped>
+.feed-fault {
+  color: var(--red);
+}
+</style>
 <style lang="scss" src="./colors.scss"></style>
 <style>
 /* Vuetify reserves a page scrollbar. Only the embedded panel scrolls inside its pages. */
