@@ -17,6 +17,18 @@ describe('ScreenQML calibration model selection', () => {
       expect(factoryTemplate({ name, model: 30010 })).toBeUndefined()
     }
   })
+  it('keeps height templates separate from size and skew', () => {
+    for (const name of ['UP300', 'UP310', 'UP400', 'UP600', 'UPHT-300', 'UPHT-1000']) {
+      const template = factoryTemplate({ name }, false)!
+      expect(template.file).toBe('skew_calibration_' + name + '.gcode')
+      expect(template.max[2]).toBeCloseTo(80.23)
+      expect(modelFile(template, [file])).toBeUndefined()
+    }
+    expect(factoryTemplate({ name: 'NCTI-FDM300', model: 5002 }, false)?.file).toBe(
+      'skew_calibration_UPHT-300.gcode'
+    )
+    expect(factoryTemplate({ name: 'UP700' }, false)).toBeUndefined()
+  })
   it('checks coordinates after the offsets in the model and the configured nozzle', () => {
     expect(fitsModel(ht, heads, config)).toBe(true)
     expect(fitsModel(ht, { ...heads, axis_maximum: [246, 300, 300] }, config)).toBe(false)

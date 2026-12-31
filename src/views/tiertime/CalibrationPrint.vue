@@ -12,7 +12,7 @@
 </template>
 
 <script lang="ts">
-import { Component, Mixins, Watch } from 'vue-property-decorator'
+import { Component, Mixins, Prop, Watch } from 'vue-property-decorator'
 import { SocketActions } from '@/api/socketActions'
 import FilesMixin from '@/mixins/files'
 import calibrationLocales from './calibrationLocales.json'
@@ -26,6 +26,7 @@ import { calibrationState } from './setupCalibration'
 
 @Component({ components: { PanelDialog } })
 export default class CalibrationPrint extends Mixins(ControlMixin, FilesMixin) {
+  @Prop(Boolean) readonly height!: boolean
   private request?: AbortController
   private clock?: ReturnType<typeof setTimeout>
   checking = false
@@ -35,7 +36,7 @@ export default class CalibrationPrint extends Mixins(ControlMixin, FilesMixin) {
     return calibrationLocales[languageId(this.$i18n.locale)]
   }
   get template() {
-    return factoryTemplate(this.machine['gcode_macro VAR_MODEL'])
+    return factoryTemplate(this.machine['gcode_macro VAR_MODEL'], this.height)
   }
   get deviceReady() {
     if (
@@ -66,7 +67,7 @@ export default class CalibrationPrint extends Mixins(ControlMixin, FilesMixin) {
     const file = this.template?.file
     if (this.error) return [file, this.error].filter(Boolean).join('\n')
     return [
-      this.w.printHeight,
+      this.height ? this.w.printHeight : this.w.printSize,
       file,
       'PLA Ø1.75 mm · T0 Ø0.4 mm',
       'T0 220 °C · ' + this.ui.bed + ' 60 °C'

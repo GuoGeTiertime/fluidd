@@ -118,7 +118,9 @@
           >{{ ui.resetSkew }}</button
         >
       </div>
-      <small :class="{ warn: invalidInput }">{{ ui.tolerance }}</small>
+      <small :class="{ warn: invalidInput || configurationPending }">{{
+        configurationPending ? ui.resolveChanges : ui.tolerance
+      }}</small>
     </div>
     <div
       v-else-if="page === 'capacity'"
@@ -161,7 +163,7 @@
         v-else
         type="button"
         class="main-key"
-        :disabled="!script"
+        :disabled="page === 'dimensions' ? !skewReady : !script"
         @click="start"
       >
         {{ page === 'capacity' ? ui.capacityGo : ui.applyCalibration }}
@@ -200,27 +202,28 @@
       @close="unchanged = false"
     />
     <calibration-print
-      v-if="modelDialog && page === 'height' && active"
+      v-if="modelDialog && active"
+      :height="page === 'height'"
       @close="modelDialog = false"
       @files="$emit('model-files')"
       @start="$emit('submit-model', $event)"
     />
     <panel-dialog
-      v-else-if="modelDialog && page === 'dimensions'"
-      :title="ui.printCalibration"
-      :message="modelFile ? modelFile + '\n' + ui.modelSelect : ui.checkModel"
-      :cancel="ui.cancel"
-      :accept="ui.modelList"
-      @close="modelDialog = false"
-      @accept="$router.push({ name: 'jobs' })"
+      v-if="skewNotice && active && page === 'dimensions'"
+      variant="confirm"
+      :title="skewNotice.title"
+      :message="skewNotice.message"
+      :accept="calibrationWords.ok"
+      @accept="skewNotice = null"
+      @close="skewNotice = null"
     />
   </calibration-frame>
 </template>
 <script lang="ts">
 import { Component, Prop, Watch } from 'vue-property-decorator'
+import { SocketActions } from '@/api/socketActions'
 import BedMeshPage from './BedMeshPage.vue'
 import {
-  calibrationModel,
   capacityScript,
   dimensions,
   emptyMeasures,
@@ -270,6 +273,7 @@ export default class CalibrationPage extends CalibrationControl {
     if (!active) {
       this.measurement = null
       this.modelDialog = false
+      this.skewNotice = null
       this.editing = null
       if (this.page === 'dual' || this.page === 'mesh') this.close()
     }
@@ -286,6 +290,7 @@ export default class CalibrationPage extends CalibrationControl {
   editing: Field | 'pid' | null = null
   unchanged = false
   modelDialog = false
+  skewNotice: { title: string; message: string } | null = null
 
   @Watch('page')
   frameChanged() {
@@ -354,28 +359,51 @@ export default class CalibrationPage extends CalibrationControl {
   clearMeasurements() {
     this.measures = emptyMeasures()
   }
-  get resetCommand() {
-    if (
+  get configurationPending() {
+    return (
+      this.machine.configfile.save_config_pending === true ||
+      Object.keys(record(this.machine.configfile.save_config_pending_items)).length > 0
+    )
+  }
+  get skewReady() {
+    return (
+      this.active &&
       this.idle &&
       this.page === 'dimensions' &&
-      this.enabled('dimensions') &&
-      this.supports('RESET_SKEW')
-    ) {
+      !this.configurationPending &&
+      this.enabled('dimensions')
+    )
+  }
+  get resetCommand() {
+    if (this.skewReady && this.supports('RESET_SKEW')) {
       return 'RESET_SKEW\nSKEW_PROFILE SAVE=skew_shrink\nSAVE_CONFIG'
     }
   }
   resetSkew() {
+    const w = this.calibrationWords
     this.runChecked(
       () => this.resetCommand,
-      this.calibrationPrompt(
-        this.ui.resetSkew,
-        this.ui.resetSub + '\n' + this.ui.restart,
-        this.ui.resetSkew
-      )
+      this.calibrationPrompt(w.resetTitle, w.resetMessage + '\n' + this.ui.restart, w.reset),
+      false,
+      (script, key) => this.sendCorrections(script, key, true)
     )
   }
-  get modelFile() {
-    return calibrationModel(this.machine['gcode_macro VAR_MODEL']?.name, this.page === 'height')
+  async sendCorrections(script: string, key: string, reset = false) {
+    const w = this.calibrationWords
+    const notice = { title: w.request, message: reset ? w.resetSent : w.saved }
+    this.skewNotice = notice
+    try {
+      const response = await SocketActions.printerGcodeScript(script, {
+        wait: key,
+        suppressError: true
+      })
+      if (response === 'ok') return
+    } catch {
+      // A SAVE_CONFIG restart can drop the socket before the reply.
+    }
+    if (this.skewNotice === notice) {
+      this.skewNotice = { title: w.unknown, message: this.ui.checkSkew }
+    }
   }
   get pidHeaters() {
     return this.heatOptions.filter(item => {
@@ -488,7 +516,7 @@ export default class CalibrationPage extends CalibrationControl {
         }
         return capacityScript(this.capacity, this.minExtrusion(0), this.nozzle?.max ?? 0)
       case 'dimensions':
-        return skewCommand(this.measures)
+        return this.skewReady ? skewCommand(this.measures) : undefined
     }
   }
   enabled(page: Page) {
@@ -536,6 +564,7 @@ export default class CalibrationPage extends CalibrationControl {
   close() {
     this.editing = null
     this.unchanged = false
+    this.skewNotice = null
     this.modelDialog = false
     this.measurement = null
     this.page = null
@@ -584,19 +613,31 @@ export default class CalibrationPage extends CalibrationControl {
     )
   }
   start() {
-    if (!this.page || !this.script) return
-    const prompt =
-      this.page === 'dimensions'
-        ? this.calibrationPrompt(
-            this.title,
-            this.ui.applyPrompt + '\n' + this.script + '\n' + this.ui.restart,
-            this.ui.apply
-          )
-        : this.calibrationPrompt(this.title, this.script + '\n' + this.ui.calibrationWarning)
     if (this.page === 'dimensions') {
-      this.runChecked(() => this.script, prompt)
+      if (!this.skewReady) return
+      const w = this.calibrationWords
+      if (!this.script) {
+        this.skewNotice = { title: w.warning, message: this.invalidInput ? w.invalid : w.unchanged }
+        return
+      }
+      const prompt = this.calibrationPrompt(
+        w.applyTitle,
+        w.applyMessage + '\n' + this.script + '\n' + this.ui.restart,
+        w.apply
+      )
+      this.runChecked(
+        () => this.script,
+        prompt,
+        false,
+        (script, key) => this.sendCorrections(script, key)
+      )
       return
     }
+    if (!this.page || !this.script) return
+    const prompt = this.calibrationPrompt(
+      this.title,
+      this.script + '\n' + this.ui.calibrationWarning
+    )
     const { length, count, speed } = this.capacity
     const kind =
       this.page === 'capacity'

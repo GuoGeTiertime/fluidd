@@ -34,5 +34,41 @@
     "sri": "sha256-rt3EliI0VeWl8OLWy+cFOXsSjtMoHCZqFj7wXR1KD78=",
     "min": [95.35, 85.32, 0.16],
     "max": [207.05, 205.02, 1.39]
+  },
+  "skew_calibration_UP300.gcode": {
+    "size": 4232744,
+    "sri": "sha256-/k2yBcYqv0YAbNIowUo7YEu3573uJ1GkcyJxz51n+ic=",
+    "min": [61.95, 84.29, 0.15],
+    "max": [141.62, 169.17, 80.23]
+  },
+  "skew_calibration_UP310.gcode": {
+    "size": 4340793,
+    "sri": "sha256-9wqFuJp+PBG1ONJ/0qY7urDCJrzf/u8z3zURhRS51CA=",
+    "min": [113.45, 106.82, 0.15],
+    "max": [193.11, 191.7, 80.23]
+  },
+  "skew_calibration_UP400.gcode": {
+    "size": 4264510,
+    "sri": "sha256-R1YxBvXhqe+lXL919xMG1WA0uSCgMUXaOmMZI7IPR7A=",
+    "min": [160.37, 130.12, 0.15],
+    "max": [240.03, 215, 80.23]
+  },
+  "skew_calibration_UP600.gcode": {
+    "size": 5039918,
+    "sri": "sha256-MXK2u6NpFTbLBP2rboTZNwA+y805CvDdhxAdBgisUhs=",
+    "min": [210.42, 155.15, 0.15],
+    "max": [290.08, 240.03, 80.23]
+  },
+  "skew_calibration_UPHT-1000.gcode": {
+    "size": 4340372,
+    "sri": "sha256-Yv4YBgWmSybgTCHGn9J9mO7BaMBmsCGHRMCtS//+Qsg=",
+    "min": [153.45, 131.82, 0.15],
+    "max": [233.11, 216.7, 80.23]
+  },
+  "skew_calibration_UPHT-300.gcode": {
+    "size": 4340370,
+    "sri": "sha256-BhCfX/aFs1FVuK2U439pIyOxMQ4vpYVsqVYvhq07Zhk=",
+    "min": [113.45, 106.82, 0.15],
+    "max": [193.11, 191.7, 80.23]
   }
 }

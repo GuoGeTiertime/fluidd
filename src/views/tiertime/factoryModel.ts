@@ -6,10 +6,10 @@ import { sameFile } from './fileOperations'
 
 // Only templates from ScreenQML linux_config/gcodes. No numeric family
 // fallback: the UP1000-HT and some UP400 configurations share a range.
-export function factoryTemplate(model: unknown) {
+export function factoryTemplate(model: unknown, height = true) {
   const { name, model: id } = record(model)
   const alias = name === 'NCTI-FDM300' && Number(id) === 5002 ? 'UPHT-300' : name
-  const file = calibrationModel(alias, true)
+  const file = calibrationModel(alias, height)
   if (!file || !Object.keys(catalog).includes(file)) return
   return { file, ...catalog[file as keyof typeof catalog] }
 }

@@ -121,11 +121,14 @@ const messages = {
     '未能核实原厂文件的内容或版本。请检查连接和文件。',
     'Could not verify this factory file. Check the connection and file version.'
   ],
-  modelSelect: [
-    '请在打印文件中选择与本机匹配的模型。若列表中没有该文件，请先上传。',
-    'Select the matching model in Jobs. Upload it first if it is missing.'
+  resolveChanges: [
+    '请先处理其他待保存的配置修改。',
+    'Resolve pending configuration changes first.'
   ],
-  modelList: ['打印文件', 'Jobs'],
+  checkSkew: [
+    '设备可能正在重启，请重新连接后检查尺寸与偏斜设置。',
+    'The controller may be restarting. Check the size and skew settings on reconnection.'
+  ],
   checkModel: [
     '请先确认机型，再选用对应的校准文件。',
     'Verify the model before choosing its calibration file.'
