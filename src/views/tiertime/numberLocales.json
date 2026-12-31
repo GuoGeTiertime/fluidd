@@ -16,7 +16,15 @@
     "seconds": "1–3600 s",
     "minutes": "1–10080 min",
     "apply": "Anwenden",
-    "shortTime": "Minuten"
+    "shortTime": "Minuten",
+    "measurement": "Messergebnis eingeben",
+    "unit": "Einheit: mm",
+    "pid": "PID Zielstemperatur",
+    "start": "Start",
+    "capacity": "Extruder-Kapazitätstest",
+    "jog": "Bereich: 0.01 ~ 50 mm",
+    "scan": "Bereich: 0.05 ~ 2 mm",
+    "height": "Höhe über Main (mm)"
   },
   "en": {
     "range": "Range: ",
@@ -35,7 +43,15 @@
     "seconds": "1–3600 seconds",
     "minutes": "1–10080 minutes",
     "apply": "Apply",
-    "shortTime": "Minutes"
+    "shortTime": "Minutes",
+    "measurement": "input measurement result",
+    "unit": "unit: mm",
+    "pid": "PID target temperature",
+    "start": "Start",
+    "capacity": "Extruder capacity test",
+    "jog": "Range: 0.01 ~ 50 mm",
+    "scan": "Range: 0.05 ~ 2 mm",
+    "height": "Height above main (mm)"
   },
   "es": {
     "range": "Rango de: ",
@@ -54,7 +70,15 @@
     "seconds": "1–3600 s",
     "minutes": "1–10080 min",
     "apply": "Aplicar",
-    "shortTime": "Minutos"
+    "shortTime": "Minutos",
+    "measurement": "ingresar resultado de medición",
+    "unit": "unidad: mm",
+    "pid": "Temperatura de PID",
+    "start": "Iniciar",
+    "capacity": "Prueba de Capacidad del Extrusor",
+    "jog": "Rango: 0.01 ~ 50 mm",
+    "scan": "Rango: 0.05 ~ 2 mm",
+    "height": "Altura sobre main (mm)"
   },
   "fr": {
     "range": "Range: ",
@@ -73,7 +97,15 @@
     "seconds": "1–3600 s",
     "minutes": "1–10080 min",
     "apply": "Appliquer",
-    "shortTime": "Les minutes"
+    "shortTime": "Les minutes",
+    "measurement": "entrer le résultat de la mesure",
+    "unit": "unité : mm",
+    "pid": "Température de la PID",
+    "start": "Démarrer",
+    "capacity": "Test de capacité de l'extrudeur",
+    "jog": "Plage : 0.01 ~ 50 mm",
+    "scan": "Plage : 0.05 ~ 2 mm",
+    "height": "Hauteur au-dessus de main (mm)"
   },
   "it": {
     "range": "Rango di: ",
@@ -92,7 +124,15 @@
     "seconds": "1–3600 s",
     "minutes": "1–10080 min",
     "apply": "Applica",
-    "shortTime": "minuti"
+    "shortTime": "minuti",
+    "measurement": "inserisci il risultato della misurazione",
+    "unit": "unità: mm",
+    "pid": "Temperatura di PID",
+    "start": "Avvia",
+    "capacity": "Test capacità estrusore",
+    "jog": "Intervallo: 0.01 ~ 50 mm",
+    "scan": "Intervallo: 0.05 ~ 2 mm",
+    "height": "Altezza sopra main (mm)"
   },
   "ja": {
     "range": "範囲: ",
@@ -111,7 +151,15 @@
     "seconds": "1–3600 s",
     "minutes": "1–10080 min",
     "apply": "適用",
-    "shortTime": "ミニ"
+    "shortTime": "ミニ",
+    "measurement": "測定結果を入力",
+    "unit": "単位: mm",
+    "pid": "ターゲット温度",
+    "start": "開始",
+    "capacity": "エクストルーダー容量テスト",
+    "jog": "範囲：0.01 ~ 50 mm",
+    "scan": "範囲：0.05 ~ 2 mm",
+    "height": "Main上の高さ (mm)"
   },
   "ko": {
     "range": "범위: ",
@@ -130,7 +178,15 @@
     "seconds": "1–3600 s",
     "minutes": "1–10080 min",
     "apply": "적용",
-    "shortTime": "분간"
+    "shortTime": "분간",
+    "measurement": "측정 결과 입력",
+    "unit": "단위: mm",
+    "pid": "PID 목표 온도",
+    "start": "시작",
+    "capacity": "익스트루더 용량 테스트",
+    "jog": "범위: 0.01 ~ 50 mm",
+    "scan": "범위: 0.05 ~ 2 mm",
+    "height": "Main 위 높이 (mm)"
   },
   "nl": {
     "range": "Range van: ",
@@ -149,7 +205,15 @@
     "seconds": "1–3600 s",
     "minutes": "1–10080 min",
     "apply": "Toepassen",
-    "shortTime": "Minuten"
+    "shortTime": "Minuten",
+    "measurement": "voer meetresultaat in",
+    "unit": "eenheid: mm",
+    "pid": "PID doel temperatuur",
+    "start": "Start",
+    "capacity": "Extruder capaciteitstest",
+    "jog": "Bereik: 0.01 ~ 50 mm",
+    "scan": "Bereik: 0.05 ~ 2 mm",
+    "height": "Hoogte boven main (mm)"
   },
   "pl": {
     "range": "Range w zakresie: ",
@@ -168,7 +232,15 @@
     "seconds": "1–3600 s",
     "minutes": "1–10080 min",
     "apply": "Zastosuj",
-    "shortTime": "minuty"
+    "shortTime": "minuty",
+    "measurement": "wprowadź wynik pomiaru",
+    "unit": "jednostka: mm",
+    "pid": "Temperatura docelowa PID",
+    "start": "Start",
+    "capacity": "Test pojemności ekstrudera",
+    "jog": "Zakres: 0.01 ~ 50 mm",
+    "scan": "Zakres: 0.05 ~ 2 mm",
+    "height": "Wysokość nad main (mm)"
   },
   "pt": {
     "range": "Range em: ",
@@ -187,7 +259,15 @@
     "seconds": "1–3600 s",
     "minutes": "1–10080 min",
     "apply": "Aplicar",
-    "shortTime": "Minutos"
+    "shortTime": "Minutos",
+    "measurement": "inserir resultado da medição",
+    "unit": "unidade: mm",
+    "pid": "Temperatura do PID",
+    "start": "Iniciar",
+    "capacity": "Teste de Capacidade do Extrusor",
+    "jog": "Intervalo: 0.01 ~ 50 mm",
+    "scan": "Intervalo: 0.05 ~ 2 mm",
+    "height": "Altura acima de main (mm)"
   },
   "ru": {
     "range": "Ранг: ",
@@ -206,7 +286,15 @@
     "seconds": "1–3600 s",
     "minutes": "1–10080 min",
     "apply": "Применить",
-    "shortTime": "минуты"
+    "shortTime": "минуты",
+    "measurement": "введите результат измерения",
+    "unit": "единица измерения: мм",
+    "pid": "ПИД целевая температура",
+    "start": "Начать",
+    "capacity": "Тест производительности экструдера",
+    "jog": "Диапазон: 0.01 ~ 50 mm",
+    "scan": "Диапазон: 0.05 ~ 2 mm",
+    "height": "Высота над main (mm)"
   },
   "tr": {
     "range": "Range için: ",
@@ -225,7 +313,15 @@
     "seconds": "1–3600 s",
     "minutes": "1–10080 min",
     "apply": "Uygula",
-    "shortTime": "dakika"
+    "shortTime": "dakika",
+    "measurement": "ölçüm sonucunu girin",
+    "unit": "birim: mm",
+    "pid": "Hedef sıcaklığı",
+    "start": "Başlat",
+    "capacity": "Ekstruder Kapasite Testi",
+    "jog": "Aralık: 0.01 ~ 50 mm",
+    "scan": "Aralık: 0.05 ~ 2 mm",
+    "height": "Main üstü yükseklik (mm)"
   },
   "zh-CN": {
     "range": "范围：",
@@ -244,7 +340,15 @@
     "seconds": "1–3600 秒",
     "minutes": "1–10080 分钟",
     "apply": "应用",
-    "shortTime": "时长（分钟）"
+    "shortTime": "时长（分钟）",
+    "measurement": "输入测量结果",
+    "unit": "单位：毫米",
+    "pid": "PID 目标温度",
+    "start": "开始",
+    "capacity": "挤出能力测试",
+    "jog": "范围：0.01 ~ 50 mm",
+    "scan": "范围：0.05 ~ 2 mm",
+    "height": "相对主喷高度（mm）"
   },
   "zh-HK": {
     "range": "範圍：",
@@ -263,6 +367,14 @@
     "seconds": "1–3600 秒",
     "minutes": "1–10080 分鐘",
     "apply": "應用",
-    "shortTime": "時長（分鐘）"
+    "shortTime": "時長（分鐘）",
+    "measurement": "輸入測量結果",
+    "unit": "單位：毫米",
+    "pid": "PID 目標溫度",
+    "start": "開始",
+    "capacity": "擠出能力測試",
+    "jog": "範圍：0.01 ~ 50 mm",
+    "scan": "範圍：0.05 ~ 2 mm",
+    "height": "相對主噴高度（mm）"
   }
 }

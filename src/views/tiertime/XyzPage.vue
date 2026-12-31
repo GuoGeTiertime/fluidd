@@ -1,6 +1,7 @@
 <template>
   <xyz-scan
     v-if="editScan && scan"
+    :wide="landscape"
     :settings="scan"
     :ready="allows('scan')"
     @change="scan = $event"
@@ -149,6 +150,7 @@
     >
       <xyz-offset-pad
         v-if="write"
+        :wide="landscape"
         :draft="write"
         @save="saveOffsets"
         @close="write = null"
@@ -159,8 +161,8 @@
         :initial="step"
         :min="0.01"
         :max="50"
-        unit="mm"
-        decimal
+        :wide="landscape"
+        kind="jog"
         @apply="changeStep"
         @close="editStep = false"
       />

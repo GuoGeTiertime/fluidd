@@ -171,23 +171,21 @@
       #keypad
       ><calibration-pad
         v-if="measurement"
-        :title="measurement.label"
+        kind="measurement"
+        :wide="landscape"
         :initial="Number(measures[measurement.row][measurement.side])"
-        :min="0.001"
-        :max="2000"
-        unit="mm"
-        decimal
+        :min="10"
+        :max="1000"
         @apply="saveMeasurement"
         @close="measurement = null" />
       <calibration-pad
         v-else-if="field"
         :context="editing === 'pid' ? 'T' + activeTool : ''"
-        :title="field.label"
+        :wide="landscape"
+        :kind="editing === 'pid' ? 'pid' : 'capacity'"
         :initial="field.initial"
         :min="field.min"
         :max="field.max"
-        :unit="field.unit"
-        :action="editing === 'pid' ? ui.start : ''"
         @apply="update"
         @close="editing = null"
     /></template>
@@ -260,7 +258,11 @@ export default class CalibrationPage extends ControlMixin {
   @Prop(Boolean) readonly active!: boolean
   @Watch('active')
   leaveDual(active: boolean) {
-    if (!active && this.page === 'dual') this.close()
+    if (!active) {
+      this.measurement = null
+      this.editing = null
+      if (this.page === 'dual') this.close()
+    }
   }
   readonly blocks = [7, 8, 9, 4, 5, 6, 1, 2, 3]
   readonly measureTabs = ['edges', 'diagonals'] as const
@@ -334,9 +336,9 @@ export default class CalibrationPage extends ControlMixin {
     return this.measures.some(([a, b], i) => a || (i >= 3 && b)) && !skewCommand(this.measures)
   }
   saveMeasurement(value: number) {
-    if (!this.measurement || !Number.isFinite(value) || value < 0.001 || value > 2000) return
+    if (!this.measurement || !Number.isFinite(value) || value < 10 || value > 1000) return
     const { row, side } = this.measurement
-    this.$set(this.measures[row], side, String(value))
+    this.$set(this.measures[row], side, value.toFixed(2))
     this.measurement = null
   }
   clearMeasurements() {
@@ -389,7 +391,7 @@ export default class CalibrationPage extends ControlMixin {
   @Watch('pidContext')
   cancelTarget() {
     this.selected = ''
-    if (this.editing === 'pid') this.editing = null
+    this.editing = null
     this.cancelConfirmation()
   }
   heaterName(item: HeatItem) {

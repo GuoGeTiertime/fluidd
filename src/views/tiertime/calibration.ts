@@ -1,5 +1,6 @@
 import { integer, numberValue, record, roomKey } from './controls'
 import type { HeatItem } from './controls'
+import { parseEntry } from './numberEntry'
 import { nozzleNumber } from './printer'
 
 export const dimensions = [
@@ -18,17 +19,9 @@ export function skewCommand(measures: string[][]) {
   for (const [index, pair] of measures.entries()) {
     const edge = index < 3
     if (!pair[0] && (edge || !pair[1])) continue
-    const left = numberValue(pair[0])
-    const right = numberValue(pair[1])
-    if (
-      !left ||
-      !right ||
-      left <= 0 ||
-      right <= 0 ||
-      left > 2000 ||
-      right > 2000 ||
-      Math.abs(left / right - 1) > (edge ? 0.02 : 0.04) + 1e-9
-    ) {
+    const left = parseEntry(pair[0], 10, 1000, 2)
+    const right = parseEntry(pair[1], 10, 1000, 2)
+    if (!left || !right || Math.abs(left / right - 1) > (edge ? 0.02 : 0.04) + 1e-9) {
       return
     }
     changes.push(dimensions[index][0] + '=' + left + ',' + right)

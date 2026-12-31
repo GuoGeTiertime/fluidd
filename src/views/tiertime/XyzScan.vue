@@ -37,10 +37,8 @@
         :initial="settings[field]"
         :min="field === 'interval' ? 0.05 : 0.1"
         :max="field === 'interval' ? 2 : 30"
-        :context="field === 'interval' ? '' : words.scanHint"
-        :action="words.ok"
-        unit="mm"
-        decimal
+        :kind="field === 'interval' ? 'scan' : 'height'"
+        :wide="wide"
         @apply="apply"
         @close="field = null"
       />
@@ -59,6 +57,7 @@ const names = ['high', 'low', 'interval'] as const
 @Component({ components: { CalibrationFrame, CalibrationPad } })
 export default class XyzScan extends Vue {
   @Prop({ type: Object, required: true }) readonly settings!: Scan
+  @Prop(Boolean) readonly wide!: boolean
   @Prop(Boolean) readonly ready!: boolean
   readonly names = names
   field: (typeof names)[number] | null = null

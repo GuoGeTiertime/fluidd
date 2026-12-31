@@ -437,94 +437,6 @@
     --cal-bottom: clamp(24px, calc(100vh - var(--stop-space) - 850px), 112px);
   }
 }
-// Keep the keypad inside the logical panel so the printer emergency control stays exposed.
-.tt-maint.tt-calibration .cal-frame {
-  position: relative;
-  .cal-pad {
-    position: absolute;
-    inset: 0;
-    overflow: auto;
-    background: rgba(16, 25, 35, 0.97);
-    padding: var(--cal-inset);
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: 1fr var(--cal-row);
-    grid-template-areas: 'input digits' 'actions actions';
-    gap: 16px;
-    h2 {
-      font-weight: 400;
-      font-size: 28px;
-    }
-    .pad-readout {
-      grid-area: input;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .pad-entry {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) var(--cal-row);
-      gap: var(--cal-gap);
-      height: var(--cal-row);
-      input {
-        min-height: 0;
-        height: 100%;
-        min-width: 0;
-        font-size: 32px;
-        padding: 8px 16px;
-        background: var(--bar);
-        border-radius: 12px;
-        &:focus {
-          outline: none;
-          border-color: var(--blue);
-        }
-      }
-    }
-    .pad-keys {
-      display: grid;
-      grid-area: digits;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: var(--cal-gap);
-      align-self: center;
-      button {
-        height: clamp(44px, 7vh, 64px);
-        height: clamp(44px, 7.2cqh, 64px);
-        font-size: 22px;
-      }
-    }
-    .pad-actions {
-      grid-area: actions;
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--cal-gap);
-      height: var(--cal-row);
-    }
-  }
-}
-.tt-portrait .tt-maint.tt-calibration .cal-frame .cal-pad {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: 'input' 'digits' 'actions';
-  grid-template-rows: auto 1fr var(--cal-row);
-  .pad-keys {
-    align-self: start;
-    margin-top: clamp(0px, calc(25vh - 164px), 100px);
-    margin-top: clamp(0px, calc(25cqh - 150px), 100px);
-  }
-}
-@container (max-height:675px) {
-  .tt-maint.tt-calibration .cal-frame .cal-pad {
-    gap: 8px;
-    h2 {
-      font-size: 22px;
-    }
-    .pad-readout {
-      gap: 4px;
-    }
-    .pad-keys {
-      gap: 8px;
-    }
-  }
-}
 .tt-pad.cal-popup {
   display: grid;
   padding: 22px;
@@ -540,15 +452,13 @@
   --cal-bottom: 24px;
 }
 @media (min-width: 800px) and (min-height: 550px) {
-  .tt-device.tt-local-panel.tt-landscape.tt-deep:has(.xyz-page .xyz-action):not(
-      :has(.xyz-page .cal-pad)
-    ) {
+  .tt-device.tt-local-panel.tt-landscape.tt-deep:has(.xyz-page .xyz-action) {
     padding-bottom: 0;
   }
 }
 
 @media (min-width: 800px) and (min-height: 590px) {
-  .tt-device.tt-local-panel.tt-landscape.tt-deep:has(.xyz-jog):not(:has(.xyz-page .cal-pad)) {
+  .tt-device.tt-local-panel.tt-landscape.tt-deep:has(.xyz-jog) {
     padding-bottom: 0;
     .xyz-page .cal-viewport {
       margin-bottom: 40px;

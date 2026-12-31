@@ -6,8 +6,8 @@
     :initial="initial"
     :min="axis === 'z' ? -20 : -50"
     :max="axis === 'z' ? 40 : 50"
-    unit="mm"
-    decimal
+    kind="offset"
+    :wide="wide"
     :action="axis === 'x' ? words.next : words.write"
     @apply="apply"
     @close="$emit('close')"
@@ -23,6 +23,7 @@ import type { OffsetDraft } from './xyzOffset'
 @Component({ components: { CalibrationPad } })
 export default class XyzOffsetPad extends Vue {
   @Prop({ type: Object, required: true }) readonly draft!: OffsetDraft
+  @Prop(Boolean) readonly wide!: boolean
   x: number | null = null
   get words() {
     return locales[languageId(this.$i18n.locale)]
