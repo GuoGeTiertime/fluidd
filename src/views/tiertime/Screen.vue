@@ -4,6 +4,7 @@
     :lang="$i18n.locale"
     :class="{
       'tt-mobile': isMobileViewport,
+      'tt-phone-prefs': inSettings && phone,
       'tt-working': !!panel && !localPanel,
       'tt-local-panel': localPanel,
       'tt-deep': !!panel && deep && !fixedNavigation,
@@ -165,6 +166,7 @@
       v-show="inSettings || (localPanel && !sleepSettings)"
       :class="{ 'tt-stowed': !inSettings }"
       :active="inSettings"
+      :mobile="phone"
       :landscape="landscape"
       :name="deviceName"
       :scheme="scheme"
@@ -844,7 +846,8 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
     // Match the available panel, including when Fluidd's drawer is resized.
     this.displayObserver = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect
-      this.landscape = width >= 760 && width >= height
+      this.landscape =
+        width >= height && (width >= 760 || (this.phone && width >= 540 && height < 460))
     })
     this.displayObserver.observe(this.$el)
   }
@@ -857,6 +860,17 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
     document.documentElement.classList.remove('tt-panel-document')
     this.finishPrompt(false)
     this.displayObserver?.disconnect()
+  }
+
+  get phone() {
+    if (this.localPanel) return false
+    if (this.isMobileUserAgent || this.isMobileViewport) return true
+    const { width, height } = this.$vuetify.breakpoint
+    return (
+      navigator.maxTouchPoints > 0 &&
+      Math.min(width, height) <= 760 &&
+      Math.max(width, height) <= 1200
+    )
   }
 
   get fixedNavigation() {

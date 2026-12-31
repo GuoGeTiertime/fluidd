@@ -1,6 +1,7 @@
 <template>
   <section
     class="tt-settings"
+    :class="{ 'connecting-phone': mobile && tab === 'connect' }"
     :aria-label="words.title"
   >
     <header class="pref-header">
@@ -30,7 +31,7 @@
         :aria-pressed="tab === id"
         :disabled="saving"
         @click="tab = id"
-        >{{ words[id] }}</button
+        >{{ id === 'connect' ? connectLabel : words[id] }}</button
       >
     </nav>
 
@@ -144,6 +145,12 @@
         :inert="tab === 'logs' ? null : ''"
         :aria-hidden="tab !== 'logs'"
       />
+      <printer-connection
+        v-if="mobile && active && tab === 'connect'"
+        :blocked="
+          capture.state.active || pending || printing || machine.print_stats?.state === 'paused'
+        "
+      />
       <settings-update
         v-if="visited.update"
         v-show="tab === 'update'"
@@ -233,6 +240,7 @@
 import { Component, Prop, Watch } from 'vue-property-decorator'
 import { SocketActions } from '@/api/socketActions'
 import { schemes, type Scheme } from './colorScheme'
+import connectionLabels from './connectionLocales.json'
 import PanelDialog from './PanelDialog.vue'
 import SettingsAccess, { readOnly } from './settingsAccess'
 import { createCapture, readFrame, type Camera } from './settingsCamera'
@@ -255,7 +263,8 @@ import SettingsUpdate from './SettingsUpdate.vue'
 import TextPad from './TextPad.vue'
 
 const tabs = ['general', 'info', 'logs', 'update'] as const
-type Tab = (typeof tabs)[number]
+const phoneTabs = ['connect', 'general', 'info', 'logs'] as const
+type Tab = (typeof tabs)[number] | 'connect'
 type Action = Preference | 'camera'
 interface Question {
   key: Action
@@ -268,6 +277,7 @@ interface Question {
 @Component({
   components: {
     PanelDialog,
+    PrinterConnection: () => import('./PrinterConnection.vue'),
     SettingsCamera,
     SettingsDevice,
     SettingsLogs,
@@ -283,7 +293,18 @@ export default class SettingsPage extends SettingsAccess {
   @Prop({ type: String, required: true }) readonly name!: string
   @Prop({ type: String, required: true }) readonly scheme!: Scheme
   readonly schemes = schemes
-  readonly tabs = tabs
+  @Prop(Boolean) readonly mobile!: boolean
+  get tabs() {
+    return this.mobile ? phoneTabs : tabs
+  }
+  get connectLabel() {
+    return connectionLabels[this.languageId].connect
+  }
+  @Watch('mobile', { immediate: true })
+  chooseTabs() {
+    if (this.mobile) this.tab = 'connect'
+    else if (this.tab === 'connect') this.tab = 'general'
+  }
   readonly languages = languages
   readonly allowedName = namePattern
   readonly capture = createCapture()
@@ -340,7 +361,7 @@ export default class SettingsPage extends SettingsAccess {
 
   @Watch('tab')
   markTab() {
-    this.visited[this.tab] = true
+    if (this.tab !== 'connect') this.visited[this.tab] = true
     this.dismiss()
   }
   @Watch('mode')

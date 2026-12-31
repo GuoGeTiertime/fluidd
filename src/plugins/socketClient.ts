@@ -4,6 +4,7 @@ import type _Vue from 'vue'
 import type { TypedStore } from '@/store'
 import type { SocketError } from '@/util/is-socket-error'
 import { holdPanelRetry, loopbackPanel } from '@/views/tiertime/loopback'
+import { identifyPrinter } from '@/views/tiertime/mobileConnection'
 import { panelSession } from '@/views/tiertime/panelSession'
 
 const LOG_PREFIX = '[WEBSOCKET]'
@@ -380,7 +381,11 @@ export class WebSocketClient {
           }
 
           this.requests.set(id, request)
-          this.connection.send(JSON.stringify(packet))
+          const outgoing =
+            method === 'server.connection.identify'
+              ? identifyPrinter(packet, this.connection.url)
+              : packet
+          this.connection.send(JSON.stringify(outgoing))
         } else {
           consola.debug(
             `${LOG_PREFIX} Not ready, or closed.`,
