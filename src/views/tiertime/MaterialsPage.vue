@@ -4,7 +4,7 @@
     :class="{ 'sensor-page': mode === 'sensors' }"
   >
     <div
-      v-if="mode === 'sensors' || detail"
+      v-if="mode === 'sensors' || (detail && !isEditor)"
       class="detail-header"
     >
       <div class="detail-heading">
@@ -63,6 +63,7 @@
         :landscape="landscape"
         :tool="tool"
         :notes="bufferNotes"
+        :route-notes="routeNotes"
         @select="openNode"
         @sensors="$emit('view', 'sensors')"
       />
@@ -199,106 +200,47 @@
           >
         </div>
       </section>
-      <section
-        v-else-if="isEditor"
-        class="editor-view"
+      <spool-editor
+        v-else-if="isEditor && slot != null && detail"
+        :tool="tool"
+        :slot-id="slot"
+        :tab="detail"
+        :wide="landscape"
+        :target="editorChannel"
+        :note="note"
+        :weight="weight"
+        :store="storeNote"
+        :allow-remove="canRemoveNote"
+        @tab="detail = $event"
+        @close="closeDetail"
       >
-        <div class="editor-body">
-          <article class="spool-preview">
-            <screen-icon
-              :src="spoolIcon"
-              :style="{ color: note.color || '#40505e' }"
-            />
-            <div
-              ><span>{{ displayName }}</span><span>{{ weight }}</span
-              ><small>{{ ui.measureHint }}</small></div
-            >
-          </article>
-          <article class="edit-panel">
-            <div class="editor-tabs">
-              <button
-                v-for="tab in editorTabs"
-                :key="tab.key"
-                type="button"
-                :aria-pressed="tab.key === detail"
-                :class="{ 'main-key': detail === tab.key }"
-                @click="detail = tab.key"
-                >{{ ui[tab.label] }}</button
-              >
-            </div>
-            <div class="editor-fields">
-              <template v-if="detail === 'temperature'">
-                <button
-                  v-for="field in fields"
-                  :key="field"
-                  type="button"
-                  class="field"
-                  :disabled="!canEdit || !limits(field).max"
-                  @click="editing = field"
-                >
-                  <small>{{ ui[field] }}</small><strong>{{ temperatureText(field) }}</strong>
-                </button>
-              </template>
-              <template v-else-if="detail === 'parameters'">
-                <button
-                  type="button"
-                  class="field"
-                  @click="amount = 'weight'"
-                  ><small>{{ ui.correctWeight }}</small><strong>{{ weight }}</strong></button
-                >
-                <button
-                  type="button"
-                  class="field"
-                  @click="amount = 'capacity'"
-                  ><small>{{ ui.capacityWeight }}</small>
-                  <strong>{{ note.capacity ? note.capacity + ' g' : '—' }}</strong></button
-                >
-              </template>
-              <template v-else>
-                <button
-                  v-for="entry in descriptions"
-                  :key="entry.key"
-                  type="button"
-                  class="field"
-                  @click="editText(entry.key)"
-                >
-                  <small>{{ ui[entry.label] }}</small>
-                  <strong
-                    ><i
-                      v-if="entry.key === 'color' && note.color"
-                      :style="{ background: note.color }"
-                    />{{ note[entry.key] || '—' }}</strong
-                  >
-                </button>
-              </template>
-            </div>
-            <small v-if="detail === 'temperature'">{{
-              materials.supported
-                ? ui.deviceData + ' · ' + (materials.ready ? ui.deviceTemps : ui.waiting)
-                : ui.local
-            }}</small>
-            <small v-else>{{ ui.browserOnly }}</small>
-            <small
-              v-if="storageError"
-              class="warn"
-              role="alert"
-              >{{ ui.localError }}</small
-            >
-          </article>
-        </div>
-        <footer class="detail-footer">
+        <template v-if="detail === 'temperature'">
+          <button
+            v-for="field in fields"
+            :key="field"
+            type="button"
+            class="field"
+            :disabled="!canEdit || !limits(field).max"
+            @click="editing = field"
+          >
+            <small>{{ ui[field] }}</small><strong>{{ temperatureText(field) }}</strong>
+          </button>
+        </template>
+        <template v-else-if="detail === 'parameters'">
           <button
             type="button"
-            @click="detail = 'slots'"
-            >{{ ui.spoolActions }}</button
+            class="field"
+            @click="amount = 'weight'"
+            ><small>{{ ui.correctWeight }}</small><strong>{{ weight }}</strong></button
           >
-          <small>{{ ui.confirmFields }}</small>
           <button
             type="button"
-            @click="closeDetail"
-            >{{ ui.finishEdit }}</button
+            class="field"
+            @click="amount = 'capacity'"
+            ><small>{{ ui.capacityWeight }}</small>
+            <strong>{{ note.capacity ? note.capacity + ' g' : '—' }}</strong></button
           >
-        </footer>
+        </template>
         <number-pad
           v-if="editing && canEdit"
           :title="ui[editing]"
@@ -318,16 +260,7 @@
           @apply="saveAmount"
           @close="amount = null"
         />
-        <text-pad
-          v-if="description"
-          :title="descriptionLabel"
-          :color="description === 'color'"
-          :initial="textDraft"
-          :limit="description === 'color' ? 7 : description === 'kind' ? 32 : 42"
-          @close="description = null"
-          @apply="saveText"
-        />
-      </section>
+      </spool-editor>
       <section
         v-else-if="detail === 'slots'"
         class="spool-detail"
@@ -382,7 +315,7 @@
           <button
             type="button"
             class="danger-key"
-            :disabled="slot == null || !hasLocalRecord"
+            :disabled="!canRemoveNote"
             @click="removeNote"
             >{{ ui.delete }}</button
           >
@@ -507,29 +440,26 @@ import FeedOperation from './FeedOperation.vue'
 import FeedOverview from './FeedOverview.vue'
 import { bufferRows, channelLabel, cutContext, storedSlots, viewedSlot } from './feeds'
 import type { SpoolNote } from './feeds'
-import spoolIcon from './icons/feed_spool.svg'
 import ManualLoading from './ManualLoading.vue'
 import NozzleControls from './NozzleControls.vue'
 import NumberPad from './NumberPad.vue'
 import { panelSession } from './panelSession'
-import ScreenIcon from './ScreenIcon.vue'
 import { languageId } from './settingsLabels'
-import TextPad from './TextPad.vue'
+import { routeSlot, slotBusy } from './spoolEditor'
+import SpoolEditor from './SpoolEditor.vue'
 
 type Detail = 'slots' | 'edit' | 'config' | 'temperature' | 'parameters'
-type Description = 'name' | 'kind' | 'color'
 
 @Component({
   components: {
     DiagnosticsPage,
     NozzleControls,
     NumberPad,
-    TextPad,
     FeedOverview,
     FeedModeGuide,
     ManualLoading,
     FeedOperation,
-    ScreenIcon
+    SpoolEditor
   }
 })
 export default class MaterialsPage extends ControlMixin {
@@ -565,6 +495,7 @@ export default class MaterialsPage extends ControlMixin {
   }
 
   @Prop({ type: Boolean, required: true }) readonly landscape!: boolean
+  editorChannel: FeedTarget | null = null
   operation: FeedTarget | null = null
   guide: (FeedTarget & { manual?: true }) | null = null
   manualSaved(slot: number) {
@@ -580,7 +511,6 @@ export default class MaterialsPage extends ControlMixin {
   }
   @Watch('guide')
   showGuide() {
-    this.$emit('guide', !!this.guide)
     this.reportDetail()
   }
   rememberProgress(state: ModeProgress | null) {
@@ -630,25 +560,9 @@ export default class MaterialsPage extends ControlMixin {
     }
   }
   readonly channelLabel = channelLabel
-  readonly editorTabs = [
-    { key: 'edit', label: 'materialInfo' },
-    { key: 'temperature', label: 'materialTemp' },
-    { key: 'parameters', label: 'weights' }
-  ] as const
-  readonly descriptions = [
-    { key: 'kind', label: 'materialType' },
-    { key: 'name', label: 'materialName' },
-    { key: 'color', label: 'color' }
-  ] as const
   amount: 'capacity' | 'weight' | null = null
-  description: Description | null = null
-  textDraft = ''
   get isEditor() {
     return this.detail === 'edit' || this.detail === 'temperature' || this.detail === 'parameters'
-  }
-  get descriptionLabel() {
-    const key = this.descriptions.find(item => item.key === this.description)?.label
-    return key ? this.ui[key] : ''
   }
   get activeRecord() {
     const n = this.activeSlot(this.tool)
@@ -674,6 +588,21 @@ export default class MaterialsPage extends ControlMixin {
   get localTemperatures() {
     return Object.fromEntries(this.tools.map(n => [n, this.noteFor(this.activeSlot(n)).extrude]))
   }
+  get routeNotes() {
+    const rows = this.allBuffers
+    return Object.fromEntries(
+      rows.map(row => [
+        row.key,
+        Object.fromEntries(
+          row.channels.map(c => {
+            const slot = routeSlot(rows, row, c.name, this.materials.bindings)
+            const note = this.noteFor(slot)
+            return [c.name, { ...note, name: note.name || note.kind }]
+          })
+        )
+      ])
+    )
+  }
   get bufferNotes() {
     return Object.fromEntries(
       this.tools.map(n => {
@@ -697,7 +626,6 @@ export default class MaterialsPage extends ControlMixin {
     if (!this.note.capacity || this.note.weight == null) return 0
     return Math.min(100, Math.max(0, (100 * this.note.weight) / this.note.capacity))
   }
-  readonly spoolIcon = spoolIcon
   selectedTool: number | null = null
   selectedSlot: number | null = null
   bufferKey = ''
@@ -823,18 +751,6 @@ export default class MaterialsPage extends ControlMixin {
   openEditor() {
     this.detail = this.slot == null ? 'slots' : 'edit'
   }
-  editText(key: Description) {
-    this.textDraft = this.note[key] || (key === 'color' ? '#67b5ff' : '')
-    this.description = key
-  }
-  saveText(value: string) {
-    const field = this.description
-    if (!field || !this.isEditor) return
-    if (field === 'color' && !/^#[0-9a-f]{6}$/i.test(value)) return
-    const text = value.slice(0, field === 'kind' ? 32 : 42)
-    this.storeNote({ ...this.note, [field]: text || undefined })
-    this.description = null
-  }
   saveAmount(value: number) {
     const field = this.amount
     this.amount = null
@@ -845,11 +761,21 @@ export default class MaterialsPage extends ControlMixin {
       ...(field === 'capacity' ? { capacity: value } : {})
     })
   }
+  get canRemoveNote() {
+    return (
+      this.slot != null &&
+      this.hasLocalRecord &&
+      this.idle &&
+      (!this.materials.supported || this.materials.ready) &&
+      !slotBusy(this.slot, this.materials.bindings, this.allBuffers)
+    )
+  }
   async removeNote() {
     const key = this.noteNamespace + this.slot
     if (
       (await this.$confirm(this.ui.delete + '?')) &&
       this.detail === 'slots' &&
+      this.canRemoveNote &&
       key === this.noteNamespace + this.slot &&
       this.storeNote(null)
     ) {
@@ -954,6 +880,10 @@ export default class MaterialsPage extends ControlMixin {
     this.selectTool(row.tool)
     this.selectBuffer(key)
     this.viewChannel(name)
+    if (detail === 'edit' && name) {
+      const slot = routeSlot(this.allBuffers, row, name, this.materials.bindings)
+      if (slot != null) this.selectedSlot = slot
+    }
     this.$nextTick(() => {
       if (
         this.mode !== 'materials' ||
@@ -966,14 +896,21 @@ export default class MaterialsPage extends ControlMixin {
         this.operation = { buffer: key, feeder: name, tool: row.tool, name: row.name }
       } else if (row.manual && this.buffer.manual && this.materials.supported) {
         this.guide = { buffer: key, feeder: '', tool: row.tool, name: row.name, manual: true }
-      } else this.openEditor()
+      } else if (
+        name &&
+        this.selectedSlot != null &&
+        this.selectedSlot === routeSlot(this.allBuffers, this.buffer, name, this.materials.bindings)
+      ) {
+        this.editorChannel = { buffer: key, feeder: name, tool: row.tool, name: row.name }
+        this.openEditor()
+      } else this.detail = 'slots'
     })
   }
   @Watch('detail')
   reportDetail() {
+    this.$emit('guide', !!this.guide || this.isEditor)
     this.$emit('nested', !!this.detail || !!this.guide)
     this.amount = null
-    this.description = null
     this.editing = null
     this.newSlot = false
     this.$el.scrollTop = 0
@@ -1024,8 +961,8 @@ export default class MaterialsPage extends ControlMixin {
     this.operation = null
     this.editing = null
     this.newSlot = false
+    this.editorChannel = null
     this.amount = null
-    this.description = null
     this.detail = null
     this.storageError = false
   }
@@ -1266,8 +1203,7 @@ export default class MaterialsPage extends ControlMixin {
     }
   }
 }
-.detail-header,
-.detail-footer {
+.detail-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1292,13 +1228,6 @@ export default class MaterialsPage extends ControlMixin {
     text-overflow: ellipsis;
   }
 }
-.editor-view {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-.editor-body,
 .spool-detail {
   display: grid;
   min-height: 0;
@@ -1311,32 +1240,12 @@ export default class MaterialsPage extends ControlMixin {
   scrollbar-width: thin;
   flex: 1;
 }
-.spool-preview,
-.edit-panel,
 .detail-panel {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 16px;
   padding: 18px;
 }
-.spool-preview {
-  min-height: 144px;
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  .tt-symbol {
-    width: 72px;
-    height: 72px;
-  }
-  > div {
-    min-width: 0;
-    display: grid;
-    gap: 6px;
-    font-size: 25px;
-    overflow-wrap: anywhere;
-  }
-}
-.edit-panel,
 .detail-panel {
   display: grid;
   gap: 16px;
@@ -1367,24 +1276,6 @@ export default class MaterialsPage extends ControlMixin {
       text-overflow: ellipsis;
     }
   }
-}
-.editor-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  button {
-    font-size: 16px;
-    min-height: 60px;
-  }
-}
-.editor-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-.detail-footer button {
-  min-width: 25%;
-  max-width: 40%;
 }
 .materials-page.sensor-page {
   .detail-header {
@@ -1428,7 +1319,6 @@ export default class MaterialsPage extends ControlMixin {
   padding: 0 var(--margin) 12px;
 }
 .tt-portrait {
-  .editor-body,
   .spool-detail {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1470,8 +1360,7 @@ export default class MaterialsPage extends ControlMixin {
       padding: 3px;
     }
   }
-  .materials-page .detail-header,
-  .materials-page .detail-footer {
+  .materials-page .detail-header {
     padding-block: 8px;
     button {
       font-size: 16px;
@@ -1479,18 +1368,9 @@ export default class MaterialsPage extends ControlMixin {
       min-width: 78px;
     }
   }
-  .detail-panel,
-  .edit-panel {
+  .detail-panel {
     padding: 12px;
     gap: 10px;
-  }
-  .edit-panel .editor-tabs {
-    gap: 6px;
-    button {
-      font-size: 14px;
-      padding: 4px;
-      min-height: 48px;
-    }
   }
 }
 @container (max-width:519px) or (max-height:710px) {
@@ -1529,27 +1409,12 @@ export default class MaterialsPage extends ControlMixin {
   .materials-page {
     --margin: 12px;
   }
-  .materials-page .detail-header small,
-  .materials-page .detail-footer small {
+  .materials-page .detail-header small {
     font-size: 12px;
   }
   .detail-heading h1 {
     font-size: 22px;
   }
-  .spool-preview {
-    padding: 12px;
-    min-height: 100px;
-    gap: 14px;
-    .tt-symbol {
-      width: 56px;
-      height: 56px;
-    }
-    > div {
-      font-size: 20px;
-      gap: 3px;
-    }
-  }
-  .edit-panel .field,
   .detail-panel .field {
     min-height: 72px;
     padding: 6px 19px 6px 9px;
@@ -1557,22 +1422,12 @@ export default class MaterialsPage extends ControlMixin {
       font-size: 17px;
     }
   }
-  .editor-fields {
-    gap: 8px;
-  }
-  .editor-body,
   .spool-detail {
     gap: 10px;
   }
   .detail-panel button {
     font-size: 16px;
     min-height: 44px;
-  }
-  .detail-footer {
-    gap: 6px;
-  }
-  .detail-footer small {
-    line-height: 1.2;
   }
 }
 @container (min-width:520px) {

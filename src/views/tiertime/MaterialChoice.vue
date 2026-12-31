@@ -10,9 +10,12 @@
       class="warn"
       >{{ message }}</div
     >
-    <div class="material-options">
+    <div
+      ref="list"
+      class="material-options"
+    >
       <button
-        v-for="option in options"
+        v-for="option in shown"
         :key="option.value"
         type="button"
         :class="{ 'main-key': selected === option.value }"
@@ -21,6 +24,12 @@
         >{{ option.label }}</button
       >
     </div>
+    <panel-pager
+      v-if="paged"
+      v-model="page"
+      :size="size"
+      :count="options.length"
+    />
     <button
       type="button"
       class="material-cancel"
@@ -32,13 +41,38 @@
 <script lang="ts">
 import { Component, Prop, Vue } from 'vue-property-decorator'
 import { panelLabels } from './panelLabels'
-@Component
+import PanelPager from './PanelPager.vue'
+@Component({ components: { PanelPager } })
 export default class MaterialChoice extends Vue {
   @Prop({ type: String, required: true }) readonly title!: string
   @Prop(String) readonly context!: string
   @Prop(String) readonly message!: string
   @Prop(String) readonly selected!: string
   @Prop({ type: Array, required: true }) readonly options!: { label: string; value: string }[]
+  @Prop(Boolean) readonly paged!: boolean
+  page = 0
+  size = 1
+  private observer?: ResizeObserver
+  get shown() {
+    return this.paged
+      ? this.options.slice(this.page * this.size, (this.page + 1) * this.size)
+      : this.options
+  }
+  mounted() {
+    if (!this.paged) return
+    const el = this.$refs.list as HTMLElement
+    const measure = () => {
+      const height = (el.firstElementChild as HTMLElement | null)?.offsetHeight || 64
+      this.size = Math.max(1, Math.floor((el.clientHeight + 12) / (height + 12)))
+      this.page = Math.max(0, Math.min(this.page, Math.ceil(this.options.length / this.size) - 1))
+    }
+    measure()
+    this.observer = new ResizeObserver(measure)
+    this.observer.observe(el)
+  }
+  beforeDestroy() {
+    this.observer?.disconnect()
+  }
   get cancel() {
     return panelLabels(this.$i18n.locale).cancel
   }
@@ -87,6 +121,10 @@ export default class MaterialChoice extends Vue {
     white-space: normal;
     line-height: 1.2;
     transition: none;
+  }
+  .tt-pager {
+    height: 64px;
+    flex: none;
   }
   .material-cancel {
     min-height: 80px;

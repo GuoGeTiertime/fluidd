@@ -28,13 +28,15 @@ import { networkLabels } from './networkLabels'
 import { isPanel } from './panelSession'
 @Component({ components: { NetworkKeyboard } })
 export default class MaterialKeyboard extends Vue {
+  @Prop(String) readonly accept?: string
   @Prop(String) readonly title!: string
   @Prop(String) readonly initial!: string
   @Prop(String) readonly context!: string
   @Prop(Boolean) readonly wide!: boolean
   @Prop({ type: Number, default: 42 }) readonly limit!: number
   get words() {
-    return networkLabels(this.$i18n.locale)
+    const labels = networkLabels(this.$i18n.locale)
+    return this.accept ? { ...labels, confirm: this.accept } : labels
   }
   get local() {
     return isPanel(this.$route.query.panel)

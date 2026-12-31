@@ -32,7 +32,7 @@
         class="main-key"
         :disabled="!valid"
         @click="$emit('select', value)"
-        >{{ labels.item }}</button
+        >{{ accept || labels.item }}</button
       >
     </footer>
   </section>
@@ -45,6 +45,7 @@ import { languageId } from './settingsLabels'
 
 @Component
 export default class MaterialColors extends Vue {
+  @Prop(String) readonly accept?: string
   @Prop(String) readonly title!: string
   @Prop(String) readonly initial!: string
   @Prop(String) readonly context!: string

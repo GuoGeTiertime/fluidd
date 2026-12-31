@@ -248,6 +248,9 @@ export interface SpoolNote {
   color?: string
   weight?: number
   extrude?: number
+  bed?: number
+  chamber?: number
+  pressureAdvance?: number
 }
 
 // A single print server can serve different printers with the same model number.
@@ -278,6 +281,14 @@ export function readNote(value: string | null): SpoolNote {
           ? note.color
           : undefined,
       weight: integer(note.weight, 0, 99999) ? note.weight : undefined,
+      bed: integer(note.bed, 0, 300) ? note.bed : undefined,
+      chamber: integer(note.chamber, 0, 320) ? note.chamber : undefined,
+      pressureAdvance:
+        typeof note.pressureAdvance === 'number' &&
+        note.pressureAdvance >= 0 &&
+        note.pressureAdvance <= 1
+          ? note.pressureAdvance
+          : undefined,
       extrude: integer(note.extrude, 1, 500) ? note.extrude : undefined
     }
   } catch {

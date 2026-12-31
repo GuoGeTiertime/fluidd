@@ -150,6 +150,10 @@ import ScreenIcon from './ScreenIcon.vue'
 export default class FeedOverview extends ControlMixin {
   @Prop({ type: Array, required: true }) readonly groups!: BufferRow[]
   @Prop({ type: Boolean, required: true }) readonly landscape!: boolean
+  @Prop({ type: Object, required: true }) readonly routeNotes!: Record<
+    string,
+    Record<string, SpoolNote>
+  >
   @Prop({ type: Object, required: true }) readonly notes!: Record<number, SpoolNote>
   @Prop({ type: Number, required: true }) readonly tool!: number
   readonly nozzleIcon = nozzleIcon
@@ -237,7 +241,11 @@ export default class FeedOverview extends ControlMixin {
             ...channel,
             code: channelLabel(index, offset + n),
             active: live && channel.active,
-            note: live && channel.active ? this.notes[row.tool] : undefined
+            note: this.routeNotes[row.key]?.[channel.name]?.name
+              ? this.routeNotes[row.key]?.[channel.name]
+              : live && channel.active
+                ? this.notes[row.tool]
+                : undefined
           }))
       return {
         row,
