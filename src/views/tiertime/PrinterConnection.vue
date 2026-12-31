@@ -1,6 +1,6 @@
 <template>
   <section class="phone-connect">
-    <h2>{{ t.title }}</h2>
+    <h2>{{ wizard ? t.wizardTitle : t.title }}</h2>
     <div class="connection-hint">{{ t.hint }}</div>
     <div class="connection-fields">
       <button
@@ -46,7 +46,15 @@
       class="connection-save"
       :disabled="busy"
       @click="ask"
-      >{{ t.save }}</button
+      >{{ wizard ? t.apply : t.save }}</button
+    >
+    <button
+      v-if="wizard"
+      type="button"
+      class="connection-skip"
+      :disabled="saving"
+      @click="$emit('done')"
+      >{{ t.skip }}</button
     >
     <panel-dialog
       v-if="editing"
@@ -73,7 +81,7 @@
     </panel-dialog>
     <panel-dialog
       v-if="confirming"
-      :title="t.save"
+      :title="wizard ? t.apply : t.save"
       :message="confirmation"
       :accept="t.connect"
       :cancel="t.cancel"
@@ -96,6 +104,7 @@ import { languageId } from './settingsLabels'
 @Component({ components: { PanelDialog } })
 export default class PrinterConnection extends StateMixin {
   @Prop(Boolean) readonly blocked!: boolean
+  @Prop(Boolean) readonly wizard!: boolean
   host = ''
   secret = ''
   reveal = false
@@ -199,6 +208,7 @@ export default class PrinterConnection extends StateMixin {
     }
     this.secret = ''
     this.saving = true
+    if (this.wizard) this.$emit('done')
     await appInit(config, this.$typedState.config.hostConfig)
   }
 }
@@ -305,6 +315,9 @@ export default class PrinterConnection extends StateMixin {
       color: var(--red);
     }
   }
+  .connection-skip {
+    flex: none;
+  }
   .connection-save {
     flex: none;
     height: 80px;
@@ -330,6 +343,7 @@ export default class PrinterConnection extends StateMixin {
   .phone-connect .connection-fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .phone-connect .connection-skip,
   .phone-connect .connection-save {
     width: 320px;
     align-self: flex-end;
@@ -375,6 +389,10 @@ export default class PrinterConnection extends StateMixin {
       grid-template-columns: minmax(0, 1fr);
       gap: 8px;
     }
+    &.phone-setup {
+      grid-template-rows: auto minmax(0, 1fr) 48px 48px;
+    }
+    .connection-skip,
     .connection-save {
       width: 100%;
       height: 48px;

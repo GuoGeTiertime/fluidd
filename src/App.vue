@@ -4,7 +4,10 @@
     :class="{ 'no-pointer-events': dragState }"
   >
     <template v-if="!localPanel">
-      <app-tools-drawer v-model="toolsdrawer" />
+      <app-tools-drawer
+        v-if="!phoneSetup || toolsdrawer"
+        v-model="toolsdrawer"
+      />
       <app-nav-drawer v-model="navdrawer" />
 
       <inline-svg
@@ -64,6 +67,10 @@
         <router-view />
       </v-container>
 
+      <router-view
+        v-else-if="phoneSetup"
+        key="phone-setup"
+      />
       <login v-else-if="socketAuthenticating" />
 
       <router-view
@@ -134,6 +141,7 @@ import type { FlashMessage } from '@/types'
 import { eventTargetIsContentEditable, keyboardEventToKeyboardShortcut } from '@/util/event-helpers'
 import { getFilesFromDataTransfer, hasFilesInDataTransfer } from '@/util/file-system-entry'
 import { isPanel, panelSession } from '@/views/tiertime/panelSession'
+import { isPhone, needsPhoneSetup } from '@/views/tiertime/phoneSetup'
 import AfcPrintStartDialog from './components/widgets/afc/dialogs/AfcPrintStartDialog.vue'
 import MmuEditTtgMapDialog from './components/widgets/mmu/MmuEditTtgMapDialog.vue'
 
@@ -172,6 +180,16 @@ export default class App extends Mixins(StateMixin, FilesMixin, BrowserMixin) {
 
   get localPanel() {
     return this.$route.name === 'screen' && isPanel(this.$route.query.panel)
+  }
+
+  get phoneSetup() {
+    return (
+      !this.socketReady &&
+      this.$route.name === 'screen' &&
+      !this.localPanel &&
+      isPhone(this) &&
+      needsPhoneSetup()
+    )
   }
 
   @Watch('localPanel', { immediate: true })

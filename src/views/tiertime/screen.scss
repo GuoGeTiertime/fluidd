@@ -499,3 +499,18 @@
     row-gap: 8px;
   }
 }
+
+.tt-device.tt-phone-setup {
+  container: tt-pref / size;
+  grid-template: 'wizard' minmax(0, 1fr) / minmax(0, 1fr);
+  padding: 24px;
+  min-height: 0;
+  &.tt-mobile {
+    padding: 12px 12px 24px;
+  }
+}
+@media (max-height: 480px) {
+  .tt-device.tt-phone-setup {
+    padding: 10px 12px;
+  }
+}

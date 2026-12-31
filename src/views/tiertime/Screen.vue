@@ -5,6 +5,7 @@
     :class="{
       'tt-mobile': isMobileViewport,
       'tt-phone-prefs': inSettings && phone,
+      'tt-phone-setup': phoneSetup,
       'tt-working': !!panel && !localPanel,
       'tt-local-panel': localPanel,
       'tt-deep': !!panel && deep && !fixedNavigation,
@@ -104,11 +105,17 @@
       :wide="landscape"
       @close="dialog = null"
     />
+    <printer-connection
+      v-if="phoneSetup"
+      class="phone-setup"
+      wizard
+      @done="finishConnection"
+    />
     <setup-wizard
       v-if="canSetup"
       :key="setupSession"
       :wide="landscape"
-      @open="settingUp = true"
+      @open="deviceSetup = true"
       @close="finishSetup"
     />
     <screen-navigation
@@ -187,7 +194,7 @@
       @blocked="navigationBlocked = $event"
     />
     <controller-home
-      v-if="!available && !away"
+      v-if="!settingUp && !available && !away"
       :wide="landscape"
       :name="deviceName"
       :label="controllerLabel"
@@ -444,6 +451,7 @@ import Maintenance from './Maintenance.vue'
 import PanelDialog from './PanelDialog.vue'
 import { panelLabels } from './panelLabels'
 import { isPanel, panelSession } from './panelSession'
+import { finishPhoneSetup, isPhone, needsPhoneSetup } from './phoneSetup'
 import { firstThermalIssue } from './printer'
 import { printLabels } from './printParameters'
 import { finishedPrint, type JobState } from './printResult'
@@ -476,6 +484,7 @@ type Dialog =
     FilesPage: () => import('./FilesPage.vue'),
     NetworkPage: () => import('./NetworkPage.vue'),
     SettingsPage: () => import('./SettingsPage.vue'),
+    PrinterConnection: () => import('./PrinterConnection.vue'),
     SetupWizard: () => import('./SetupWizard.vue'),
     TemperaturePanel,
     PrintSettings: () => import('./PrintSettings.vue')
@@ -692,7 +701,47 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
 
   // Only the on-printer loopback panel resumes an unfinished setup. The same
   // route opened on a phone or PC should never claim the printer's first run.
-  settingUp = false
+  deviceSetup = false
+  phoneSetup = false
+  get settingUp() {
+    return this.deviceSetup || this.phoneSetup
+  }
+  get canConnectPhone() {
+    return (
+      this.phone &&
+      (!this.socketReady ||
+        (this.idle &&
+          !this.temperatureFault &&
+          !this.$typedState.printer.printer.virtual_sdcard?.is_active))
+    )
+  }
+  phonePending = false
+  beforeMount() {
+    this.phonePending = this.phone && needsPhoneSetup()
+  }
+  get connectionReady() {
+    return this.phonePending && (!this.socketReady || this.printerState !== 'loading')
+  }
+  @Watch('connectionReady')
+  decideConnection(ready: boolean) {
+    if (!ready) return
+    // Decide once, after the initial printer snapshot. Never open a wizard
+    // over the result of a job that was already running when the route opened.
+    this.phonePending = false
+    this.phoneSetup = this.canConnectPhone && !this.away && !this.dialog && !this.result
+  }
+  // A remote print or a fault must not remain behind a connection form.
+  get phoneSetupBlocked() {
+    return this.phoneSetup && !this.canConnectPhone
+  }
+  @Watch('phoneSetupBlocked')
+  closeConnection(blocked: boolean) {
+    if (blocked) this.phoneSetup = false
+  }
+  finishConnection() {
+    this.phoneSetup = false
+    finishPhoneSetup()
+  }
   setupChecked = false
   get setupSession() {
     return this.localPanel && window.location.hostname === '127.0.0.1' && this.startSession
@@ -717,12 +766,12 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
   }
   @Watch('setupSession')
   resetSetupSession() {
-    this.settingUp = false
+    this.deviceSetup = false
     this.setupChecked = false
   }
   @Watch('canSetup')
   closeSetupWhenUnavailable() {
-    if (!this.canSetup) this.settingUp = false
+    if (!this.canSetup) this.deviceSetup = false
   }
   resetSetup() {
     if (!this.inSettings || !this.setupSession || !this.idle || this.temperatureFault) return
@@ -730,7 +779,7 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
     this.setupChecked = false
   }
   finishSetup() {
-    this.settingUp = false
+    this.deviceSetup = false
     this.setupChecked = true
   }
 
@@ -863,14 +912,7 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
   }
 
   get phone() {
-    if (this.localPanel) return false
-    if (this.isMobileUserAgent || this.isMobileViewport) return true
-    const { width, height } = this.$vuetify.breakpoint
-    return (
-      navigator.maxTouchPoints > 0 &&
-      Math.min(width, height) <= 760 &&
-      Math.max(width, height) <= 1200
-    )
+    return !this.localPanel && isPhone(this)
   }
 
   get fixedNavigation() {
