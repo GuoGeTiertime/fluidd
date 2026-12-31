@@ -144,8 +144,22 @@
       :aria-hidden="!inNetwork"
       @blocked="navigationBlocked = $event"
     />
+    <controller-home
+      v-if="!available && !away"
+      :wide="landscape"
+      :name="deviceName"
+      :label="controllerLabel"
+      :service="stalled || !socketReady"
+      :restart="!!restartKey && !restarting"
+      :inert="homeDetail ? '' : null"
+      :aria-hidden="!!homeDetail"
+      @details="homeDetail = 'status'"
+      @network="openDialog('network')"
+      @files="openDialog('files')"
+      @restart="askRestart"
+    />
     <div
-      v-if="!away || (localPanel && !printActive)"
+      v-else-if="available && (!away || (localPanel && !printActive))"
       v-show="!away || !sleepHome"
       class="tt-home"
       :class="{ 'tt-printing': printActive, 'tt-stowed': away }"
@@ -423,6 +437,7 @@ type Dialog =
     ScreenNavigation,
     PrintResult: () => import('./PrintResult.vue'),
     PanelWaiting: () => import('./PanelWaiting.vue'),
+    ControllerHome: () => import('./ControllerHome.vue'),
     DashboardDialog: () => import('./DashboardDialog.vue'),
     FilesPage: () => import('./FilesPage.vue'),
     NetworkPage: () => import('./NetworkPage.vue'),
@@ -815,6 +830,64 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
     return this.socketReady && this.klippyReady && !this.stalled
   }
 
+  get controllerLabel() {
+    const info = this.$typedState.server.info
+    if (!this.socketReady || this.stalled) return this.jobWords.serviceOffline
+    if (!info.klippy_connected) return this.jobWords.controllerOffline
+    return info.klippy_state === 'startup' ? this.jobWords.syncing : this.jobWords.controller
+  }
+  restarting = false
+  get restartKey() {
+    const server = this.$typedState.server.info
+    const stats = this.$typedState.printer.printer.print_stats
+    if (
+      !this.socketReady ||
+      this.stalled ||
+      this.available ||
+      this.away ||
+      this.printPending ||
+      stats?.state === 'printing' ||
+      stats?.state === 'paused' ||
+      this.$typedState.printer.printer.virtual_sdcard?.is_active ||
+      !['shutdown', 'error', 'disconnected'].includes(server.klippy_state)
+    ) {
+      return ''
+    }
+    return JSON.stringify([
+      this.$typedGetters['config/getTokenKeys'].userToken,
+      this.$typedState.socket.connectionId,
+      server.klippy_state
+    ])
+  }
+  @Watch('restartKey')
+  invalidateRestart() {
+    if (this.restarting && this.prompt) this.finishPrompt(false)
+  }
+  async askRestart(firmware: boolean) {
+    const key = this.restartKey
+    if (!key || this.restarting || this.homeDetail || this.prompt || document.hidden) return
+    this.restarting = true
+    try {
+      const words = this.jobWords
+      if (
+        !(await this.ask({
+          title: words.confirmRestart,
+          message: firmware ? words.askFirmware : words.askKlipper,
+          buttons: [
+            { text: words.cancel, value: false },
+            { text: words.ok, value: true }
+          ]
+        }))
+      ) {
+        return
+      }
+      if (this.restartKey !== key || document.hidden) return
+      if (firmware) await SocketActions.printerFirmwareRestart()
+      else await SocketActions.printerRestart()
+    } finally {
+      this.restarting = false
+    }
+  }
   get printActive() {
     // print_stats may arrive one update before idle_timeout changes to Printing.
     const job = this.$typedState.printer.printer.print_stats?.state
@@ -851,13 +924,11 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
     // Reading and formatting the complete heater list is only necessary while the sheet is open.
     const words = this.jobWords
     if (!this.available) {
-      const title =
-        !this.socketReady || this.stalled
-          ? words.serviceOffline
-          : this.klippyStateMessage
-            ? words.controller
-            : words.controllerOffline
-      return controllerNotice(title, this.klippyStateMessage, words)
+      return controllerNotice(
+        this.controllerLabel,
+        this.stalled || !this.socketReady ? '' : this.klippyStateMessage,
+        words
+      )
     }
     const stats = this.$typedState.printer.printer.print_stats
     const lines = this.temperatureFault

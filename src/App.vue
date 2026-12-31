@@ -55,7 +55,7 @@
         :class="[['single', 'double', 'triple', 'quad'][columnCount - 1]]"
         class="constrained-width pa-2 pa-sm-4"
       >
-        <v-row v-if="(!klippyReady || hasWarnings) && !inLayout">
+        <v-row v-if="(!klippyReady || hasWarnings) && !inLayout && !localPanel">
           <v-col>
             <klippy-status-card />
           </v-col>
