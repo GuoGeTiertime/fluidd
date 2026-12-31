@@ -7,13 +7,17 @@
       v-if="printActive"
       type="button"
       class="task-body"
-      :aria-label="words.fullName"
-      @click="$emit('filename')"
+      :aria-label="taskAlert ? labels.viewDetails : words.fullName"
+      @click="$emit(taskAlert ? 'details' : 'filename')"
     >
       <span class="task-title">
         <screen-icon :src="jobIcon" />
         <span class="job-heading"
-          ><strong role="status">{{ printerPaused ? words.paused : words.printing }}</strong>
+          ><strong
+            role="status"
+            :class="{ 'task-alert': taskAlert }"
+            >{{ taskAlert || (printerPaused ? words.paused : words.printing) }}</strong
+          >
           <small v-if="printerPaused && !landscape">{{ words.checkResume }}</small></span
         >
         <img
@@ -52,6 +56,11 @@
         class="metrics"
         ><span>{{ elapsed }}</span><span>{{ layerText }} · {{ used }}</span></span
       >
+      <span
+        v-if="taskAlert"
+        class="task-details"
+        >{{ labels.tapDetails }}</span
+      >
     </button>
     <div
       v-else
@@ -71,19 +80,13 @@
           {{ message || filename || (available ? labels.startHint : labels.waiting) }}
         </div>
         <button
-          v-if="temperatureAlert && available"
+          v-if="warning"
           type="button"
           class="details"
           @click="$emit('details')"
         >
           {{ landscape ? labels.tapDetails : labels.viewDetails + ' ›' }}
         </button>
-        <router-link
-          v-else-if="warning"
-          class="details"
-          :to="{ name: 'console' }"
-          >{{ labels.console }} ›</router-link
-        >
       </div>
       <img
         v-if="!landscape && available"
@@ -143,6 +146,9 @@ export default class PrintStatus extends Mixins(StateMixin, FilesMixin) {
     return this.$typedState.printer.printer.print_stats
   }
 
+  get taskAlert() {
+    return this.landscape ? this.temperatureAlert : ''
+  }
   get warning() {
     return !this.available || !!this.temperatureAlert || this.stats?.state === 'error'
   }
@@ -154,7 +160,8 @@ export default class PrintStatus extends Mixins(StateMixin, FilesMixin) {
     if (this.printerPaused) return this.labels.paused
     if (this.printActive) return this.labels.printing
     const state = this.stats?.state
-    if (state === 'complete' || state === 'cancelled' || state === 'error') {
+    if (state === 'error') return this.words.lastFailed
+    if (state === 'complete' || state === 'cancelled') {
       return this.labels[state]
     }
     if (this.printerState === 'busy' || this.printerState === 'loading') {
@@ -320,6 +327,21 @@ export default class PrintStatus extends Mixins(StateMixin, FilesMixin) {
     min-width: 0;
     flex: 1;
     font-size: 23px;
+  }
+  .task-alert {
+    display: -webkit-box;
+    font-size: 17px;
+    line-height: 1.45;
+    max-height: 75px;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    color: var(--amber);
+  }
+  .task-details {
+    font-size: 15px;
+    color: var(--blue);
   }
   .job-heading small {
     display: block;

@@ -39,6 +39,13 @@
       @close="clearTransition"
     />
     <dashboard-dialog
+      v-else-if="homeDetail === 'status' && !away"
+      :title="jobWords.status"
+      :back="jobWords.returnToPage"
+      @close="homeDetail = null"
+      >{{ statusDetails }}</dashboard-dialog
+    >
+    <dashboard-dialog
       v-else-if="homeDetail === 'stop' && !away"
       :title="jobWords.stopTitle"
       :back="jobWords.keep"
@@ -175,7 +182,7 @@
           :latest="taskMessage"
           @log="homeDetail = 'log'"
           @filename="homeDetail = 'filename'"
-          @details="openDialog('temperature')"
+          @details="homeDetail = 'status'"
         />
         <temperature-panel
           :key="noteRevision"
@@ -192,7 +199,7 @@
           type="button"
           class="tt-task-notice"
           :class="{ 'task-fault': temperatureFault }"
-          @click="temperatureFault ? openDialog('temperature') : (homeDetail = 'log')"
+          @click="homeDetail = temperatureFault ? 'status' : 'log'"
           ><span aria-hidden="true">ⓘ</span
           ><span>{{ jobWords.info }} · {{ taskMessage }}</span></button
         >
@@ -349,6 +356,7 @@ import ToolheadMixin from '@/mixins/toolhead'
 import type { ConfirmOptions } from '@/plugins/confirm'
 import { readScheme, saveScheme, type Scheme } from './colorScheme'
 import type { Section } from './controls'
+import { controllerNotice, heaterTitle, sensorNotices } from './homeStatus'
 import material from './icons/filament.svg'
 import file from './icons/file.svg'
 import log from './icons/file_black.svg'
@@ -365,7 +373,7 @@ import Maintenance from './Maintenance.vue'
 import PanelDialog from './PanelDialog.vue'
 import { panelLabels } from './panelLabels'
 import { isPanel, panelSession } from './panelSession'
-import { firstThermalIssue, nozzleNumber } from './printer'
+import { firstThermalIssue } from './printer'
 import { printLabels } from './printParameters'
 import { finishedPrint, type JobState } from './printResult'
 import PrintStatus from './PrintStatus.vue'
@@ -410,7 +418,7 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
   navigationBlocked = false
   scheme: Scheme = 'classic'
 
-  homeDetail: 'log' | 'filename' | 'stop' | 'pause' | 'resume' | null = null
+  homeDetail: 'status' | 'log' | 'filename' | 'stop' | 'pause' | 'resume' | null = null
   transitionError = ''
   private transitionTimer?: ReturnType<typeof setTimeout>
   private transitionId = 0
@@ -792,13 +800,33 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
       ? panelSession.status.issue
       : firstThermalIssue(this.heaters, expected)
     if (!issue) return ''
-    const nozzle = nozzleNumber(issue.key)
-    const name = nozzle
-      ? this.labels.nozzle + ' ' + nozzle
-      : issue.key.replace(/^heater_generic /, '')
-    return name + ' · ' + this.labels[issue.reason]
+    return heaterTitle(issue.key, this.jobWords) + ' · ' + this.jobWords[issue.reason]
   }
-
+  get statusDetails() {
+    // Reading and formatting the complete heater list is only necessary while the sheet is open.
+    const words = this.jobWords
+    if (!this.available) {
+      const title =
+        !this.socketReady || this.stalled
+          ? words.serviceOffline
+          : this.klippyStateMessage
+            ? words.controller
+            : words.controllerOffline
+      return controllerNotice(title, this.klippyStateMessage, words)
+    }
+    const stats = this.$typedState.printer.printer.print_stats
+    const lines = this.temperatureFault
+      ? sensorNotices(
+          this.heaters,
+          this.$typedState.printer.printer.heaters?.available_heaters ?? [],
+          words
+        )
+      : []
+    if (stats?.state === 'error') {
+      lines.push([words.lastFailed, stats.filename, stats.message].filter(Boolean).join('\n'))
+    }
+    return lines.join('\n\n') || words.noAlerts
+  }
   get temperatureFault() {
     return !!this.temperatureAlert
   }

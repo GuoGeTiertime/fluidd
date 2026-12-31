@@ -91,6 +91,9 @@ export default class DashboardDialog extends Vue {
     color: var(--muted);
     line-height: 1.45;
     white-space: pre-wrap;
+    &:not(.dashboard-log) {
+      word-break: break-all;
+    }
     &.dashboard-log {
       height: 300px;
     }
