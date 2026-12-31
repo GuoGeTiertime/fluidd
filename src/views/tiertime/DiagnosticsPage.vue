@@ -1,17 +1,18 @@
 <template>
   <feed-sensors
-    v-if="buffers.length && !details"
+    v-if="overview && !details"
     :buffers="buffers"
     :lights="lights"
     :active="active"
-    @details="details = true"
+    @scope="$emit('scope', $event)"
+    @details="showDetails"
   />
   <div
     v-else
     class="stack"
   >
     <div
-      v-if="buffers.length"
+      v-if="overview"
       class="row-line"
     >
       <h3>{{ ui.opticalSettings }}</h3>
@@ -177,6 +178,17 @@ export default class DiagnosticsPage extends ControlMixin {
     this.closeLight()
     this.details = false
   }
+  get overview() {
+    return !!(
+      this.buffers.length ||
+      this.lights.length ||
+      (this.readings.length && !this.feeders.length)
+    )
+  }
+  showDetails() {
+    this.details = true
+    this.$emit('scope', 'filament')
+  }
   details = false
   private readonly visibleLights = new Set<string>()
   private lightTimer?: ReturnType<typeof setTimeout>
@@ -208,7 +220,7 @@ export default class DiagnosticsPage extends ControlMixin {
   closeDetails() {
     clearTimeout(this.lightTimer)
     this.visibleLights.clear()
-    panelSession.show('filament')
+    this.$emit('scope', { lights: [], readingsOnly: true })
     this.closeLight()
     this.details = false
   }

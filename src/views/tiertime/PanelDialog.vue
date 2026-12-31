@@ -9,7 +9,7 @@
   >
     <section
       class="tt-pad tt-prompt"
-      :class="{ 'tt-operation': variant }"
+      :class="{ 'tt-operation': variant, 'tt-sensor-state': sensorState }"
       role="alertdialog"
       aria-modal="true"
       :aria-label="title"
@@ -46,6 +46,7 @@ export default class PanelDialog extends Vue {
   @Prop({ type: String, default: '' }) readonly cancel!: string
   @Prop({ type: String, default: '' }) readonly message!: string
   @Prop({ type: Number, default: 480 }) readonly width!: number
+  @Prop(Boolean) readonly sensorState!: boolean
   @Prop(Boolean) readonly disabled!: boolean
   @Prop({ type: String, default: '' }) readonly variant!: '' | 'reading' | 'operation'
 }
@@ -115,6 +116,14 @@ export default class PanelDialog extends Vue {
       flex: none;
       width: 100%;
     }
+  }
+}
+.tt-pad.tt-operation.tt-sensor-state {
+  min-height: min(320px, calc(100dvh - 48px));
+  grid-template-rows: auto 1fr auto;
+  p {
+    line-height: 2;
+    white-space: pre-wrap;
   }
 }
 @media (max-width: 480px), (max-height: 530px) {

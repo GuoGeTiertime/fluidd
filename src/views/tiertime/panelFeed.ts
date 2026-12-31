@@ -21,7 +21,7 @@ type StreamStore = {
   typedGetters: { 'printer/getHeaters': Heater[] }
   typedDispatch: (name: 'socket/notifyStatusUpdate', status: Status) => unknown
 }
-type OpticalFeed = { lights: readonly string[]; readingsOnly?: boolean }
+type OpticalFeed = { lights: readonly string[]; readingsOnly?: boolean; overview?: boolean }
 const toolFeeds = [
   'panelDoors',
   'panelTemperatures',
@@ -145,9 +145,10 @@ export function panelObjects(
         'filabuffer_feeder'
       ]
       if (!optics || feed.lights.includes(key.slice('filament_light_sensor '.length))) {
-        selected[key].push('lux', 'lux_min', 'lux_max')
+        selected[key].push('lux')
+        if (!optics || !feed.overview) selected[key].push('lux_min', 'lux_max')
       }
-    } else if (filament && !readings && key.startsWith('feeder ')) {
+    } else if (filament && !readings && !(optics && feed.overview) && key.startsWith('feeder ')) {
       selected[key] = null
     } else if ((feed === 'doors' || wants('panelDoors')) && key === 'query_endstops') {
       selected[key] = ['last_query']

@@ -1,12 +1,15 @@
 <template>
-  <div class="materials-page">
+  <div
+    class="materials-page"
+    :class="{ 'sensor-page': mode === 'sensors' }"
+  >
     <div
       v-if="mode === 'sensors' || detail"
       class="detail-header"
     >
       <div class="detail-heading">
-        <small>{{ ui.maintenance }} / {{ ui.materialsTitle }} / {{ ui.filament }}</small>
-        <h1>{{ mode === 'sensors' ? ui.sensors : detailTitle }}</h1>
+        <small>{{ sensorWords.path }}</small>
+        <h1>{{ mode === 'sensors' ? sensorWords.sensors : detailTitle }}</h1>
         <small v-if="detail">{{ detailLabel }}</small>
       </div>
       <button
@@ -23,6 +26,7 @@
       <diagnostics-page
         v-if="hasSensors"
         :active="active"
+        @scope="$emit('scope', $event)"
       />
     </div>
     <template v-else-if="tools.length">
@@ -475,6 +479,7 @@ import {
 } from './controls'
 import type { MaterialField } from './controls'
 import DiagnosticsPage from './DiagnosticsPage.vue'
+import feedLocales from './feedLocales.json'
 import FeedOperation from './FeedOperation.vue'
 import FeedOverview from './FeedOverview.vue'
 import { bufferRows, channelLabel, cutContext, storedSlots, viewedSlot } from './feeds'
@@ -484,6 +489,7 @@ import NozzleControls from './NozzleControls.vue'
 import NumberPad from './NumberPad.vue'
 import { panelSession } from './panelSession'
 import ScreenIcon from './ScreenIcon.vue'
+import { languageId } from './settingsLabels'
 import TextPad from './TextPad.vue'
 
 type Detail = 'slots' | 'edit' | 'config' | 'temperature' | 'parameters'
@@ -503,6 +509,9 @@ type Description = 'name' | 'kind' | 'color'
 export default class MaterialsPage extends ControlMixin {
   @Prop({ type: String, required: true }) readonly mode!: string
   @Prop({ type: Boolean, default: true }) readonly active!: boolean
+  get sensorWords() {
+    return feedLocales[languageId(this.$i18n.locale)]
+  }
   sensorsLoaded = false
   get hasSensors() {
     return this.sensorsLoaded || (this.active ? panelSession.status.ready : this.buffered)
@@ -1320,6 +1329,40 @@ export default class MaterialsPage extends ControlMixin {
   min-width: 25%;
   max-width: 40%;
 }
+.materials-page.sensor-page {
+  .detail-header {
+    min-height: 88px;
+    button {
+      font-size: 22px;
+      min-width: 112px;
+      min-height: 64px;
+    }
+    small {
+      font-size: 13px;
+      line-height: 18px;
+    }
+    h1 {
+      font-size: 22px;
+      line-height: 34px;
+    }
+  }
+  .sensor-area {
+    padding-bottom: 24px;
+  }
+  @container (max-width:500px) or (max-height:450px) {
+    .detail-header {
+      min-height: 76px;
+      h1 {
+        font-size: 20px;
+      }
+      button {
+        font-size: 17px;
+        min-width: 88px;
+        min-height: 52px;
+      }
+    }
+  }
+}
 .sensor-area {
   overflow: auto;
   flex: 1;
@@ -1473,6 +1516,11 @@ export default class MaterialsPage extends ControlMixin {
   }
   .detail-footer small {
     line-height: 1.2;
+  }
+}
+@container (min-width:520px) {
+  .materials-page.sensor-page {
+    --margin: 24px;
   }
 }
 </style>
