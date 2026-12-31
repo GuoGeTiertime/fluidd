@@ -32,12 +32,24 @@
             }"
         /></span>
       </div>
-      <button
-        type="button"
-        :class="{ primaryAction: primary }"
-        @click="$emit(primary ? 'accept' : 'close')"
-        >{{ back }}</button
+      <div
+        class="operation-actions"
+        :class="{ horizontal: wide }"
       >
+        <button
+          v-if="cancel"
+          type="button"
+          class="cancelAction"
+          @click="$emit('close')"
+          >{{ cancel }}</button
+        >
+        <button
+          type="button"
+          :class="{ primaryAction: primary }"
+          @click="$emit(primary ? 'accept' : 'close')"
+          >{{ back }}</button
+        >
+      </div>
     </section>
   </div>
 </template>
@@ -51,6 +63,8 @@ export default class PanelWaiting extends Vue {
   @Prop({ type: String, required: true }) readonly back!: string
   @Prop(Boolean) readonly error!: boolean
   @Prop(Boolean) readonly primary!: boolean
+  @Prop(Boolean) readonly wide!: boolean
+  @Prop({ type: String, default: '' }) readonly cancel!: string
   mounted() {
     const panel = this.$refs.panel as HTMLElement
     panel.focus({ preventScroll: true })
@@ -88,6 +102,15 @@ export default class PanelWaiting extends Vue {
     color: var(--text);
     font-size: clamp(22px, 4.67cqw, 28px);
     line-height: 1.43;
+  }
+  .operation-actions {
+    display: grid;
+    gap: 12px;
+    flex: none;
+    &.horizontal {
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+    }
   }
   button {
     flex: none;

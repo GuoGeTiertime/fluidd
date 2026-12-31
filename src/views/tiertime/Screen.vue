@@ -12,7 +12,25 @@
     }"
   >
     <panel-waiting
-      v-if="result && result.state === 'error' && !temperatureFault && !away"
+      v-if="restartTarget || restartError"
+      error
+      primary
+      :wide="landscape"
+      :title="jobWords.confirmRestart"
+      :message="
+        restartError
+          ? jobWords.failed
+          : restartTarget?.firmware
+            ? jobWords.askFirmware
+            : jobWords.askKlipper
+      "
+      :cancel="restartTarget ? jobWords.cancel : ''"
+      :back="jobWords.ok"
+      @close="clearRestart"
+      @accept="confirmRestart"
+    />
+    <panel-waiting
+      v-else-if="result && result.state === 'error' && !temperatureFault && !away"
       :title="jobWords.failedPrint"
       :message="$typedState.printer.printer.print_stats?.message || ''"
       :back="jobWords.ok"
@@ -91,7 +109,13 @@
       :settings="inSettings"
       :network="inNetwork"
       :files="inFiles"
-      :blocked="!!homeDetail || !!result || (inNetwork && navigationBlocked)"
+      :blocked="
+        !!restartTarget ||
+        restartError ||
+        !!homeDetail ||
+        !!result ||
+        (inNetwork && navigationBlocked)
+      "
       :can-maintain="canOpen('maintenance')"
       @home="dialog = null"
       @manage="!panel && openDialog('maintenance')"
@@ -151,8 +175,8 @@
       :label="controllerLabel"
       :service="stalled || !socketReady"
       :restart="!!restartKey && !restarting"
-      :inert="homeDetail ? '' : null"
-      :aria-hidden="!!homeDetail"
+      :inert="homeDetail || restartTarget || restartError ? '' : null"
+      :aria-hidden="!!homeDetail || !!restartTarget || restartError"
       @details="homeDetail = 'status'"
       @network="openDialog('network')"
       @files="openDialog('files')"
@@ -859,31 +883,38 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
       server.klippy_state
     ])
   }
+  restartTarget: { key: string; firmware: boolean } | null = null
+  restartError = false
   @Watch('restartKey')
-  invalidateRestart() {
-    if (this.restarting && this.prompt) this.finishPrompt(false)
+  clearRestart() {
+    this.restartTarget = null
+    this.restartError = false
   }
-  async askRestart(firmware: boolean) {
+  askRestart(firmware: boolean) {
     const key = this.restartKey
-    if (!key || this.restarting || this.homeDetail || this.prompt || document.hidden) return
+    if (
+      !key ||
+      this.restartTarget ||
+      this.restarting ||
+      this.homeDetail ||
+      this.prompt ||
+      document.hidden
+    ) {
+      return
+    }
+    this.restartTarget = { key, firmware }
+  }
+  async confirmRestart() {
+    const target = this.restartTarget
+    this.clearRestart()
+    if (!target || target.key !== this.restartKey || this.restarting || document.hidden) return
     this.restarting = true
     try {
-      const words = this.jobWords
-      if (
-        !(await this.ask({
-          title: words.confirmRestart,
-          message: firmware ? words.askFirmware : words.askKlipper,
-          buttons: [
-            { text: words.cancel, value: false },
-            { text: words.ok, value: true }
-          ]
-        }))
-      ) {
-        return
-      }
-      if (this.restartKey !== key || document.hidden) return
-      if (firmware) await SocketActions.printerFirmwareRestart()
-      else await SocketActions.printerRestart()
+      const options = { suppressError: true }
+      if (target.firmware) await SocketActions.printerFirmwareRestart(options)
+      else await SocketActions.printerRestart(options)
+    } catch {
+      if (this.restartKey === target.key) this.restartError = true
     } finally {
       this.restarting = false
     }
