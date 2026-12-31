@@ -35,12 +35,27 @@
     </header>
     <div class="spool-scroll">
       <div class="spool-panels">
-        <article class="spool-nameplate">
+        <article
+          class="spool-nameplate"
+          :class="{ exhausted }"
+        >
           <screen-icon
             :src="icon"
             :style="{ color }"
           />
-          <div><div>{{ name }}</div><div>{{ weight }}</div><small>{{ w.estimate }}</small></div>
+          <div>
+            <div>{{ name }}</div>
+            <div>{{ weight }}</div>
+            <small>{{ exhausted ? w.exhausted : w.estimate }}</small>
+            <button
+              v-if="exhausted"
+              type="button"
+              data-spool-action="correct"
+              :disabled="!editable || !configured || setupExtrusion"
+              @click="editNumber('weight')"
+              >{{ w.correct }}</button
+            >
+          </div>
         </article>
         <article class="spool-fields">
           <div class="spool-tabs">
@@ -77,7 +92,7 @@
                 <span v-else>{{ field.value }}</span>
               </button>
             </template>
-            <template v-else-if="tab === 'temperature'">
+            <template v-else>
               <button
                 v-for="input in inputs"
                 :key="input.key"
@@ -92,7 +107,6 @@
                 <span>{{ input.text }}</span>
               </button>
             </template>
-            <slot v-else />
           </div>
           <small v-if="notice">{{ notice }}</small>
           <small>{{ w.saveHint }}</small>
@@ -203,7 +217,14 @@ import {
   spoolName,
   spoolTarget
 } from './spoolEditor'
-import { temperatureInputs, validInput, type NumericKey, type SpoolInput } from './spoolFields'
+import {
+  isParameter,
+  parameterInputs,
+  temperatureInputs,
+  validInput,
+  type NumericKey,
+  type SpoolInput
+} from './spoolFields'
 import locales from './spoolLocales.json'
 const quiet = { suppressError: true }
 type Field = 'name' | 'color' | 'preset'
@@ -237,7 +258,13 @@ export default class SpoolEditor extends ControlMixin {
   @Prop(Boolean) readonly wide!: boolean
   @Prop(Object) readonly target?: FeedTarget
   @Prop(Object) readonly note!: SpoolNote
-  @Prop(String) readonly weight!: string
+  @Prop(Number) readonly remaining?: number
+  get weight() {
+    return this.remaining == null ? '—' : this.remaining.toFixed(0) + ' g'
+  }
+  get exhausted() {
+    return this.remaining != null && this.remaining < 0
+  }
   @Prop(Function) readonly store!: (note: SpoolNote | null) => boolean
   @Prop(Boolean) readonly allowRemove!: boolean
   readonly tabs = ['edit', 'temperature', 'parameters'] as const
@@ -275,6 +302,7 @@ export default class SpoolEditor extends ControlMixin {
     return [...labels, this.recordLabel].join(' · ')
   }
   get notice() {
+    if (this.tab === 'parameters') return this.w.parametersNote
     if (this.tab === 'temperature' && this.buffered) return this.w.temperatureNote
     if (!this.target || this.tab !== 'edit') return ''
     if (!this.live || !this.channel) return this.w.waiting
@@ -535,7 +563,11 @@ export default class SpoolEditor extends ControlMixin {
       ? this.heatOptions.find(row => row.key === roomKey)
       : undefined
   }
+  get parameters() {
+    return parameterInputs(this.note, this.remaining)
+  }
   get inputs() {
+    if (this.tab === 'parameters') return this.parameters
     const room = this.room
     const bed = this.heatOptions.find(row => row.key === 'heater_bed')
     return temperatureInputs(
@@ -553,6 +585,9 @@ export default class SpoolEditor extends ControlMixin {
   }
   get numberHint() {
     const key = this.numeric?.key
+    if (key === 'weight') return this.w.weightNote
+    if (key === 'capacity') return this.w.capacityNote
+    if (key === 'pressureAdvance') return ''
     if (key === 'chamber') return this.w.applyHint
     if (key === 'bed' || !this.materials.supported) return ''
     return this.w.tempHelp
@@ -560,10 +595,15 @@ export default class SpoolEditor extends ControlMixin {
   canEnter(input: SpoolInput) {
     if (!this.editable || input.max <= 0 || input.max < input.min) return false
     if (this.setupExtrusion ? input.key !== 'extrude' : !this.configured) return false
-    return input.key === 'chamber' || input.key === 'bed' || this.presetEnabled
+    return (
+      isParameter(input.key) || input.key === 'chamber' || input.key === 'bed' || this.presetEnabled
+    )
+  }
+  inputFor(key: NumericKey) {
+    return (isParameter(key) ? this.parameters : this.inputs).find(row => row.key === key)
   }
   editNumber(key: NumericKey) {
-    const input = this.inputs.find(row => row.key === key)
+    const input = this.inputFor(key)
     if (!input || !this.canEnter(input)) return
     this.snapshot = this.ticket()
     this.numeric = { ...input }
@@ -572,14 +612,16 @@ export default class SpoolEditor extends ControlMixin {
     const input = this.numeric
     this.numeric = null
     if (!input || !this.current(this.snapshot)) return this.fail()
-    const now = this.inputs.find(row => row.key === input.key)
+    const now = this.inputFor(input.key)
     if (!now || !this.canEnter(now) || !validInput(input, value) || !validInput(now, value)) {
       return this.fail(this.w.limitChanged)
     }
     const key = input.key
     if (key === 'chamber') return this.applyChamber(value)
-    if (key === 'bed' || !this.materials.supported) {
-      if (this.store({ ...this.note, [key]: value })) this.show(this.w.saved, this.w.ok)
+    if (isParameter(key) || key === 'bed' || !this.materials.supported) {
+      const next = { ...this.note, [key]: value }
+      if (key === 'capacity') next.weight = value
+      if (this.store(next)) this.show(this.w.saved, this.w.ok)
       else this.fail(this.ui.localError)
       return
     }
@@ -856,6 +898,21 @@ export default class SpoolEditor extends ControlMixin {
     border: 1px solid var(--border);
   }
   .spool-nameplate {
+    &.exhausted {
+      height: auto;
+      min-height: 214px;
+      padding: 19px 19px 8px;
+      > div {
+        flex: 1;
+        > div + div,
+        small {
+          color: var(--warning, #ffbe55);
+        }
+        button {
+          font-size: 16px;
+        }
+      }
+    }
     display: flex;
     padding: 24px 19px 14px;
     gap: 20px;
@@ -962,6 +1019,10 @@ export default class SpoolEditor extends ControlMixin {
     }
     .spool-nameplate {
       height: 116px;
+      &.exhausted {
+        padding: 10px 12px;
+        min-height: 165px;
+      }
       padding: 12px;
       gap: 12px;
       > div {

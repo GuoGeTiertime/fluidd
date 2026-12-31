@@ -59,7 +59,13 @@
     "roomFailure": "Die Kamera Zielanfrage wurde nicht bestätigt. Lesen Sie den aktuellen Gerätstatus erneut.",
     "roomSaved": "Zielanfrage akzeptiert",
     "roomOK": "Das Gerät akzeptierte die Zielanfrage und der Materialwert wurde gespeichert.Dies bedeutet nicht, dass die Kammer diese Temperatur erreicht hat.",
-    "limitChanged": "Die zulässige Temperaturbereich geändert. Überprüfen Sie die aktuellen Grenzen erneut."
+    "limitChanged": "Die zulässige Temperaturbereich geändert. Überprüfen Sie die aktuellen Grenzen erneut.",
+    "weight": "Richtiges Überbleibendes Gewicht",
+    "weightNote": "Nur Restgewicht speichern. Gesamtgewicht und Zufuhr bleiben gleich.",
+    "pressureAdvance": "Druck vorangehen PA",
+    "capacity": "Spulengewicht · setzt Restmenge zurück",
+    "capacityNote": "Dies wiederholt auch das restliche Gewicht auf die gleiche Wert.",
+    "parametersNote": "Die Veränderung des Gesamtgewichts wiederum führt das restliche Gewicht zu diesem Wert."
   },
   "en": {
     "path": "Maintenance / Filament management / Filament",
@@ -121,7 +127,13 @@
     "roomFailure": "The chamber target request was not confirmed. Read the current device state again.",
     "roomSaved": "Target request accepted",
     "roomOK": "The device accepted the target request and the material value was saved. This does not mean the chamber has reached that temperature.",
-    "limitChanged": "The allowed temperature range changed. Check the current limits again."
+    "limitChanged": "The allowed temperature range changed. Check the current limits again.",
+    "weight": "Correct remaining weight",
+    "weightNote": "Saves the remaining-weight record only. Total weight and feeding stay unchanged.",
+    "pressureAdvance": "Pressure advance PA",
+    "capacity": "Spool total weight · resets remaining",
+    "capacityNote": "This also resets remaining weight to the same value.",
+    "parametersNote": "Changing total weight also resets remaining weight to that value."
   },
   "es": {
     "path": "Mantenimiento / Gestión de Filamentos / Filament",
@@ -183,7 +195,13 @@
     "roomFailure": "La solicitud de destino de la cámara no se confirmó. Leer el estado actual del dispositivo de nuevo.",
     "roomSaved": "Solicitud de destino aceptada",
     "roomOK": "El dispositivo aceptó la solicitud de destino y el valor material fue guardado. Esto no significa que la cámara haya alcanzado esa temperatura.",
-    "limitChanged": "El alcance de temperatura permitido cambió. ver las limitaciones actuales de nuevo."
+    "limitChanged": "El alcance de temperatura permitido cambió. ver las limitaciones actuales de nuevo.",
+    "weight": "El peso correcto restante",
+    "weightNote": "Solo se guarda el peso restante. Peso total y alimentación sin cambios.",
+    "pressureAdvance": "Presión avanzada PA",
+    "capacity": "Peso total · reinicia el restante",
+    "capacityNote": "Esto también restaura el peso restante al mismo valor.",
+    "parametersNote": "El cambio del peso total también restaura el peso restante a ese valor."
   },
   "fr": {
     "path": "Maintenance / Gestion des filaments / Filament",
@@ -245,7 +263,13 @@
     "roomFailure": "La demande cible de la chambre n'a pas été confirmée. Lire l'état de l'appareil actuel à nouveau.",
     "roomSaved": "Demande de destination acceptée",
     "roomOK": "Le dispositif a accepté la demande cible et la valeur matérielle a été sauvée. Cela ne signifie pas que la chambre a atteint cette température.",
-    "limitChanged": "La température permise a changé. vérifier les limites actuelles à nouveau."
+    "limitChanged": "La température permise a changé. vérifier les limites actuelles à nouveau.",
+    "weight": "Le poids restant correct",
+    "weightNote": "Seul le poids restant est enregistré. Poids total et alimentation inchangés.",
+    "pressureAdvance": "La pression avance",
+    "capacity": "Poids total · réinitialise le reste",
+    "capacityNote": "Cela récupère également le poids restant à la même valeur.",
+    "parametersNote": "Le changement de poids total rétablit également le poids restant à cette valeur."
   },
   "it": {
     "path": "Manutenzione / Filament Management / Filamente",
@@ -307,7 +331,13 @@
     "roomFailure": "La richiesta di destinazione della camera non è stata confermata. Leggi di nuovo lo stato del dispositivo attuale.",
     "roomSaved": "Richiesta di destinazione accettata",
     "roomOK": "Il dispositivo ha accettato la richiesta di destinazione e il valore materiale è stato salvato. Questo non significa che la camera abbia raggiunto quella temperatura.",
-    "limitChanged": "Il range di temperatura consentito è cambiato. verificare nuovamente i limiti correnti."
+    "limitChanged": "Il range di temperatura consentito è cambiato. verificare nuovamente i limiti correnti.",
+    "weight": "Il peso rimanente corretto",
+    "weightNote": "Salva solo il peso residuo. Peso totale e alimentazione invariati.",
+    "pressureAdvance": "Pressione avanzata PA",
+    "capacity": "Peso totale · reimposta il residuo",
+    "capacityNote": "Questo ritorna anche il peso rimanente al medesimo valore.",
+    "parametersNote": "Il cambiamento del peso totale ritorna anche il peso rimanente a tale valore."
   },
   "ja": {
     "path": "フィラメント管理 / フィルメント管理",
@@ -369,7 +399,13 @@
     "roomFailure": "室のターゲットリクエストは確認されていません. 現在のデバイスの状態を再度読む。",
     "roomSaved": "対象申請を受け入れる",
     "roomOK": "デバイスはターゲットリクエストを受け入れ、材料価値が保存されました. これは、カメラがその温度に達したことを意味しません。",
-    "limitChanged": "許可温度範囲が変更され、現在の限界を再度確認します。"
+    "limitChanged": "許可温度範囲が変更され、現在の限界を再度確認します。",
+    "weight": "正しい残り重量",
+    "weightNote": "残量のみ保存します。総重量と供給は変更しません。",
+    "pressureAdvance": "プレッシャー先進パ",
+    "capacity": "スプール総重量・残量もリセット",
+    "capacityNote": "残りの重さも同じ値に戻す。",
+    "parametersNote": "総体重の変更は、残りの重さをその値に戻します。"
   },
   "ko": {
     "path": "유지 보수 / 필라멘트 관리 / 필르멘트",
@@ -431,7 +467,13 @@
     "roomFailure": "방의 대상 요청은 확인되지 않았습니다.현재 장치 상태를 다시 읽으십시오.",
     "roomSaved": "목표 요청이 받아들여진",
     "roomOK": "장치는 대상 요청을 받아 들였고 물질 가치가 저장되었습니다.이것은 방이 그 온도에 도달 한 것을 의미하지는 않습니다.",
-    "limitChanged": "허용 온도 범위가 변경되었습니다.현재의 한계를 다시 확인하십시오."
+    "limitChanged": "허용 온도 범위가 변경되었습니다.현재의 한계를 다시 확인하십시오.",
+    "weight": "올바른 남은 무게",
+    "weightNote": "잔량만 저장합니다. 총중량과 공급 상태는 유지됩니다.",
+    "pressureAdvance": "압력 전환 PA",
+    "capacity": "스풀 총중량 · 잔량도 재설정",
+    "capacityNote": "또한 남은 무게를 동일한 가치로 다시 옮깁니다.",
+    "parametersNote": "전체 무게를 변경하면 나머지 무게가 그 값으로 다시 되돌아갑니다."
   },
   "nl": {
     "path": "Onderhoud / Filament management / Filement",
@@ -493,7 +535,13 @@
     "roomFailure": "De kamerdoelverzoek is niet bevestigd. lees de huidige toestand weer.",
     "roomSaved": "Doelverzoek geaccepteerd",
     "roomOK": "Het apparaat accepteerde de doelverzoek en de materiële waarde werd gereserveerd. dit betekent niet dat de kamer die temperatuur heeft bereikt.",
-    "limitChanged": "De toegestane temperatuurbereik is veranderd. bekijk de huidige limieten weer."
+    "limitChanged": "De toegestane temperatuurbereik is veranderd. bekijk de huidige limieten weer.",
+    "weight": "Correcte overblijvende gewicht",
+    "weightNote": "Alleen het restgewicht wordt opgeslagen. Totaalgewicht en invoer blijven gelijk.",
+    "pressureAdvance": "De druk vooruit PA",
+    "capacity": "Totaalgewicht · reset restant",
+    "capacityNote": "Dit herstelt ook het resterende gewicht naar hetzelfde gewicht.",
+    "parametersNote": "Het veranderen van het totale gewicht herstelt ook het resterende gewicht naar dat waarde."
   },
   "pl": {
     "path": "Wdrażanie / Filamenty / Filmenty",
@@ -555,7 +603,13 @@
     "roomFailure": "Nie potwierdzono żądania docelowego komory. czytaj aktualny stan urządzenia ponownie.",
     "roomSaved": "Zapytanie docelowe akceptowane",
     "roomOK": "Urządzenie przyjęło żądanie docelowe, a wartość materiału została zaoszczędzona. to nie oznacza, że komora dotarła do tej temperatury.",
-    "limitChanged": "Zmiana dopuszczalnego zakresu temperatury. sprawdź bieżące limity ponownie."
+    "limitChanged": "Zmiana dopuszczalnego zakresu temperatury. sprawdź bieżące limity ponownie.",
+    "weight": "poprawna pozostała waga",
+    "weightNote": "Zapisuje tylko pozostałą masę. Masa całkowita i podawanie bez zmian.",
+    "pressureAdvance": "Ciśnienie na przód PA",
+    "capacity": "Masa całkowita · zeruje korektę zapasu",
+    "capacityNote": "To również przywraca pozostałą wagę do tej samej wartości.",
+    "parametersNote": "Zmiana całkowitej wagi również przywraca pozostałą wagę do tej wartości."
   },
   "pt": {
     "path": "Manutenção / Gestão de Filamento / Filamento",
@@ -617,7 +671,13 @@
     "roomFailure": "A solicitação de alvo da câmara não foi confirmada. leia novamente o estado atual do dispositivo.",
     "roomSaved": "Solicitação de destino aceita",
     "roomOK": "O dispositivo aceitou a solicitação alvo e o valor material foi salvo. isto não significa que a câmara tenha atingido essa temperatura.",
-    "limitChanged": "A temperatura permitida mudou. verifique novamente os limites atuais."
+    "limitChanged": "A temperatura permitida mudou. verifique novamente os limites atuais.",
+    "weight": "Correto peso restante",
+    "weightNote": "Guarda só o peso restante. Peso total e alimentação inalterados.",
+    "pressureAdvance": "Pressão Avançado PA",
+    "capacity": "Peso total · repõe o restante",
+    "capacityNote": "Isso também retorna o peso restante ao mesmo valor.",
+    "parametersNote": "A mudança do peso total também retorna o peso restante a esse valor."
   },
   "ru": {
     "path": "Устройство / Фильмент менеджмент / Филмент",
@@ -679,7 +739,13 @@
     "roomFailure": "Заявление о целевой камере не подтверждено.Прочитать текущий статус устройства снова.",
     "roomSaved": "Целевой запрос принят",
     "roomOK": "Устройство приняло целевое запрос и была сохранена материальная стоимость. Это не означает, что камера достигла этой температуры.",
-    "limitChanged": "Допустимый температурный диапазон изменился. проверьте текущие границы снова."
+    "limitChanged": "Допустимый температурный диапазон изменился. проверьте текущие границы снова.",
+    "weight": "Правильное оставшееся вес",
+    "weightNote": "Сохраняется лишь остаток. Общий вес и подача не изменятся.",
+    "pressureAdvance": "Напряжение вперед",
+    "capacity": "Общий вес · сброс остатка",
+    "capacityNote": "Это также восстанавливает оставшуюся вес до той же стоимости.",
+    "parametersNote": "Изменение общего веса также восстанавливает оставшееся вес к этой стоимости."
   },
   "tr": {
     "path": "Filament / Filament Yönetimi / Filement Yönetimi",
@@ -741,7 +807,13 @@
     "roomFailure": "Hedef talep odası doğrulanmadı. mevcut cihaz durumu tekrar okuyun.",
     "roomSaved": "Hedef talep kabul edildi",
     "roomOK": "Cihaz hedef talep kabul etti ve malzeme değeri kaydedildi. Bu, odanın bu sıcaklığa ulaştığı anlamına gelmez.",
-    "limitChanged": "Sıcaklık aralığı değişir. mevcut sınırları tekrar kontrol edin."
+    "limitChanged": "Sıcaklık aralığı değişir. mevcut sınırları tekrar kontrol edin.",
+    "weight": "Doğru kalan ağırlık",
+    "weightNote": "Yalnız kalan ağırlık kaydedilir. Toplam ağırlık ve besleme değişmez.",
+    "pressureAdvance": "Ön basınç PA",
+    "capacity": "Toplam ağırlık · kalanı sıfırlar",
+    "capacityNote": "Bu da kalan ağırlığı aynı değere geri getirir.",
+    "parametersNote": "Toplam ağırlık değişikliği aynı zamanda kalan ağırlığı bu değere geri getirir."
   },
   "zh-CN": {
     "path": "维护 / 耗材管理 / 线材",
@@ -803,7 +875,13 @@
     "roomFailure": "成型室目标修改未确认，请重新读取当前设备状态。",
     "roomSaved": "目标请求已接受",
     "roomOK": "设备已接受目标请求并保存材料值，这不代表成型室已经达到该温度。",
-    "limitChanged": "允许温度范围已变化，请重新确认当前限制。"
+    "limitChanged": "允许温度范围已变化，请重新确认当前限制。",
+    "weight": "校正剩余重量",
+    "weightNote": "仅校正剩余重量记录，不改变总重或实际送料。",
+    "pressureAdvance": "压力提前 PA",
+    "capacity": "料盘总重 · 同时重置余量",
+    "capacityNote": "确认后会将剩余重量同步重置为同一数值。",
+    "parametersNote": "修改总重会将剩余重量同步设为同一数值。"
   },
   "zh-HK": {
     "path": "維護 / 耗材管理 / 線材",
@@ -865,6 +943,12 @@
     "roomFailure": "成型室目標修改未確認，請重新讀取當前設備狀態。",
     "roomSaved": "目標請求已接受",
     "roomOK": "設備已接受目標請求並保存材料值，這不代表成型室已經達到該溫度。",
-    "limitChanged": "允許溫度範圍已變化，請重新確認當前限制。"
+    "limitChanged": "允許溫度範圍已變化，請重新確認當前限制。",
+    "weight": "校正剩餘重量",
+    "weightNote": "僅校正剩餘重量記錄，不改變總重或實際送料。",
+    "pressureAdvance": "壓力提前 PA",
+    "capacity": "料盤總重 · 同時重置餘量",
+    "capacityNote": "確認後會將剩餘重量同步重置爲同一數值。",
+    "parametersNote": "修改總重會將剩餘重量同步設爲同一數值。"
   }
 }

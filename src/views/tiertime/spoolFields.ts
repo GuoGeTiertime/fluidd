@@ -1,7 +1,8 @@
 import { integer, numberValue, record, temperatureFields, type MaterialField } from './controls'
 import type { SpoolNote } from './feeds'
 
-export type NumericKey = MaterialField | 'bed' | 'chamber'
+type Parameter = 'weight' | 'pressureAdvance' | 'capacity'
+export type NumericKey = MaterialField | 'bed' | 'chamber' | Parameter
 
 export interface SpoolInput {
   key: NumericKey
@@ -55,6 +56,33 @@ export function temperatureInputs(
   return result
 }
 
+export function isParameter(key: NumericKey): key is Parameter {
+  return key === 'weight' || key === 'pressureAdvance' || key === 'capacity'
+}
+
+export function parameterInputs(note: SpoolNote, remaining?: number): SpoolInput[] {
+  const item = (
+    key: Parameter,
+    value: number | undefined,
+    min: number,
+    max: number,
+    decimals = 0
+  ): SpoolInput => ({
+    key,
+    min,
+    max,
+    decimals,
+    initial: Math.min(max, Math.max(min, Number((value ?? min).toFixed(decimals)))),
+    text: value == null ? '—' : value.toFixed(decimals) + (decimals ? '' : ' g')
+  })
+  return [
+    item('weight', remaining, 0, 10000),
+    item('pressureAdvance', note.pressureAdvance, 0, 1, 3),
+    item('capacity', note.capacity, 100, 5000)
+  ]
+}
+
 export function validInput(field: SpoolInput, value: number) {
-  return field.max > 0 && integer(value, field.min, field.max)
+  if (!field.decimals) return field.max > 0 && integer(value, field.min, field.max)
+  return value >= field.min && value <= field.max && Number(value.toFixed(field.decimals)) === value
 }

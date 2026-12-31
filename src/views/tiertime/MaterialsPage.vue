@@ -209,38 +209,12 @@
         :wide="landscape"
         :target="editorChannel"
         :note="note"
-        :weight="weight"
+        :remaining="grams"
         :store="storeNote"
         :allow-remove="canRemoveNote"
         @tab="detail = $event"
         @close="closeDetail"
-      >
-        <template v-if="detail === 'parameters'">
-          <button
-            type="button"
-            class="field"
-            @click="amount = 'weight'"
-            ><small>{{ ui.correctWeight }}</small><strong>{{ weight }}</strong></button
-          >
-          <button
-            type="button"
-            class="field"
-            @click="amount = 'capacity'"
-            ><small>{{ ui.capacityWeight }}</small>
-            <strong>{{ note.capacity ? note.capacity + ' g' : '—' }}</strong></button
-          >
-        </template>
-        <number-pad
-          v-if="amount"
-          :title="amount === 'capacity' ? ui.capacityWeight : ui.correctWeight"
-          :min="amount === 'capacity' ? 1 : 0"
-          :max="99999"
-          :initial="note[amount] ?? 0"
-          unit="g"
-          @apply="saveAmount"
-          @close="amount = null"
-        />
-      </spool-editor>
+      />
       <section
         v-else-if="detail === 'slots'"
         class="spool-detail"
@@ -533,7 +507,6 @@ export default class MaterialsPage extends ControlMixin {
     }
   }
   readonly channelLabel = channelLabel
-  amount: 'capacity' | 'weight' | null = null
   get isEditor() {
     return this.detail === 'edit' || this.detail === 'temperature' || this.detail === 'parameters'
   }
@@ -688,8 +661,11 @@ export default class MaterialsPage extends ControlMixin {
     const fallback = this.hasRecord ? this.ui.unnamedMaterial : this.ui.unnamed
     return this.note.name || this.note.kind || this.spool?.filament_name || fallback
   }
+  get grams() {
+    return this.note.weight ?? this.spool?.remaining_weight ?? undefined
+  }
   get weight() {
-    const grams = this.note.weight ?? this.spool?.remaining_weight
+    const grams = this.grams
     return grams != null ? Math.round(grams) + ' g' : '—'
   }
 
@@ -723,16 +699,6 @@ export default class MaterialsPage extends ControlMixin {
   }
   openEditor() {
     this.detail = this.slot == null ? 'slots' : 'edit'
-  }
-  saveAmount(value: number) {
-    const field = this.amount
-    this.amount = null
-    if (!field || !this.isEditor || !integer(value, field === 'capacity' ? 1 : 0, 99999)) return
-    this.storeNote({
-      ...this.note,
-      weight: value,
-      ...(field === 'capacity' ? { capacity: value } : {})
-    })
   }
   get canRemoveNote() {
     return (
@@ -837,7 +803,6 @@ export default class MaterialsPage extends ControlMixin {
   reportDetail() {
     this.$emit('guide', !!this.guide || this.isEditor)
     this.$emit('nested', !!this.detail || !!this.guide)
-    this.amount = null
     this.newSlot = false
     this.$el.scrollTop = 0
   }
@@ -900,7 +865,6 @@ export default class MaterialsPage extends ControlMixin {
     this.newSlot = false
     this.setupExtrusion = false
     this.editorChannel = null
-    this.amount = null
     this.detail = null
     this.storageError = false
   }

@@ -280,7 +280,9 @@ export function readNote(value: string | null): SpoolNote {
         typeof note.color === 'string' && /^#[0-9a-f]{6}$/i.test(note.color)
           ? note.color
           : undefined,
-      weight: integer(note.weight, 0, 99999) ? note.weight : undefined,
+      // Print estimates can be fractional or below zero until corrected.
+      weight:
+        typeof note.weight === 'number' && Math.abs(note.weight) <= 99999 ? note.weight : undefined,
       bed: integer(note.bed, 0, 300) ? note.bed : undefined,
       chamber: integer(note.chamber, 0, 320) ? note.chamber : undefined,
       pressureAdvance:

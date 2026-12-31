@@ -13,6 +13,10 @@
       'tt-landscape': landscape
     }"
   >
+    <spool-counter
+      v-if="available && printActive"
+      @updated="noteRevision++"
+    />
     <panel-waiting
       v-if="restartTarget || restartError"
       error
@@ -459,6 +463,7 @@ import PrintStartMixin from './PrintStartMixin'
 import PrintStatus from './PrintStatus.vue'
 import ScreenIcon from './ScreenIcon.vue'
 import ScreenNavigation from './ScreenNavigation.vue'
+import SpoolCounter from './SpoolCounter'
 import TemperaturePanel from './TemperaturePanel.vue'
 
 type Dialog =
@@ -475,6 +480,7 @@ type Dialog =
     Maintenance,
     PanelDialog,
     PrintStatus,
+    SpoolCounter,
     ScreenIcon,
     ScreenNavigation,
     PrintResult: () => import('./PrintResult.vue'),
