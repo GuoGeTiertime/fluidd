@@ -1,0 +1,358 @@
+.tt-screen {
+  --bg: #101923;
+  --panel: #172635;
+  --surface: #1a2734;
+  --bar: #14212e;
+  --raised: #263b4e;
+  --selected: #203b52;
+  --border: #405d73;
+  --line: #2a3a49;
+  --text: #edf4fa;
+  --muted: #9fb1c3;
+  --blue: #67b5ff;
+  --on-blue: #071e33;
+  --green: #7de2b5;
+  --amber: #ffd083;
+  --red: #ffadb6;
+  --gap: clamp(10px, 1.5vh, 18px);
+  --pad: clamp(12px, min(1.65vw, 5dvh - 24px), 26px);
+  container-type: inline-size;
+  max-width: 1440px;
+  min-height: min(900px, calc(100dvh - 124px));
+  margin: 0 auto;
+  padding: 0 var(--pad);
+  border-radius: 16px;
+  color: var(--text);
+  background: var(--bg);
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  flex-direction: column;
+  ::v-deep button {
+    transition:
+      background-color 0.12s,
+      border-color 0.12s;
+    touch-action: manipulation;
+    &:focus-visible {
+      outline: 3px solid var(--blue);
+      outline-offset: -3px;
+    }
+    &:disabled {
+      cursor: default;
+    }
+  }
+  ::v-deep .v-icon {
+    color: inherit;
+  }
+}
+
+.tt-mobile {
+  --pad: 10px;
+  --gap: 8px;
+  min-height: calc(100dvh - 108px);
+}
+.tt-mobile.tt-working:not(.tt-device) {
+  min-height: 0;
+  max-height: calc(100dvh - 130px);
+}
+// The panel keeps Fluidd's own connection, navigation and emergency controls reachable.
+.tt-device {
+  container-type: size;
+  display: grid;
+  grid-template: 'nav page' minmax(0, 1fr) / clamp(92px, 10.94%, 112px) minmax(0, 1fr);
+  height: min(1050px, calc(100dvh - 124px));
+  min-height: 470px;
+  padding: 0;
+  border-radius: 0;
+  font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+  line-height: 1.25;
+  &.tt-portrait {
+    grid-template: 'page' minmax(0, 1fr) 'nav' clamp(64px, 8.6%, 88px) / minmax(0, 1fr);
+  }
+  &.tt-mobile {
+    height: calc(100dvh - 128px);
+    min-height: min(420px, calc(100dvh - 128px));
+  }
+}
+.tt-device.tt-deep {
+  grid-template: 'page' minmax(0, 1fr) / minmax(0, 1fr);
+}
+// The dedicated touchscreen has a full-height viewport and its own stop key.
+.tt-device.tt-local-panel {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+  z-index: 5;
+  transform: translateZ(0);
+  --stop-space: clamp(64px, 8.6vh, 88px);
+  > .tt-home,
+  > .tt-stage {
+    contain: strict;
+    transform: translateZ(0);
+    will-change: transform;
+    &.tt-stowed {
+      transform: translate3d(105%, 0, 0);
+      pointer-events: none;
+    }
+  }
+  &.tt-deep {
+    padding-bottom: var(--stop-space);
+  }
+  ::v-deep .tt-nav,
+  ::v-deep .tt-maint .work-header,
+  ::v-deep .tt-maint .sub-header,
+  ::v-deep .tt-maint .motion-page,
+  ::v-deep .tt-maint .thermal-page,
+  ::v-deep .tt-maint .cal-hub {
+    contain: layout paint;
+  }
+  ::v-deep .tt-maint .reading-value {
+    contain: layout paint;
+  }
+  ::v-deep .tt-content .temperature-grid strong {
+    display: inline-block;
+    min-width: 2.5ch;
+    text-align: right;
+    contain: paint;
+  }
+  ::v-deep .tt-nav .tt-tabs {
+    padding-right: 16.6667%;
+  }
+  // WebKit otherwise repaints the entire rotated surface for each transition frame.
+  ::v-deep button {
+    transition: none !important;
+  }
+}
+// The embedded viewport is exactly as wide as the panel. WPE on the LCD can
+// drop padding and custom-property lengths expressed in container units.
+.tt-device.tt-local-panel.tt-portrait {
+  // The portrait navigation occupies exactly the reserved emergency strip.
+  // Keep the grid stable when entering a detail view and park only its buttons.
+  ::v-deep .tt-nav {
+    transform: translateZ(0);
+    will-change: transform;
+    &.tt-nav-parked {
+      transform: translate3d(0, 110%, 0);
+      pointer-events: none;
+    }
+  }
+  .tt-home {
+    --home-inset: clamp(14px, 4vw, 24px);
+    padding: 14px var(--home-inset) var(--home-inset);
+  }
+  ::v-deep .motion-page {
+    --key-size: clamp(64px, min(16vw, calc(25vh - 166px)), 96px);
+    --pitch-gap: clamp(5px, 2vw, 12px);
+  }
+}
+.tt-home {
+  --home-inset: clamp(12px, 1.5625cqw, 16px);
+  --home-gap: 12px;
+  grid-area: page;
+  display: flex;
+  flex-direction: column;
+  gap: var(--home-gap);
+  padding: var(--home-inset);
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.tt-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 64px;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  h1 {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+.tt-connection {
+  color: var(--amber);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 16px;
+  &.connected {
+    color: var(--green);
+  }
+  &::before {
+    content: '';
+    background: currentColor;
+    border-radius: 50%;
+    width: 12px;
+    height: 12px;
+  }
+}
+.tt-content {
+  min-height: 0;
+  flex: 1;
+  display: grid;
+  gap: var(--home-gap);
+  grid-template-columns: min(33.2%, 300px) minmax(0, 1fr);
+  grid-template-rows: minmax(150px, 190fr) minmax(148px, 154fr);
+  grid-template-areas: 'status nozzles' 'environment material';
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.tt-printing .tt-content {
+  grid-template-columns: min(40%, 430px) minmax(0, 1fr);
+  grid-template-rows: minmax(194px, 1fr) minmax(145px, 40%);
+  grid-template-areas: 'status heat' 'status material';
+}
+
+.tt-key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  font-size: 22px;
+  &:enabled:hover {
+    border-color: var(--blue);
+  }
+  &:enabled:active {
+    background: var(--raised);
+  }
+  &:disabled {
+    opacity: 0.48;
+  }
+  &.tt-cancel {
+    color: var(--red);
+    border-color: var(--red);
+    background: #35242c;
+  }
+  &.tt-main,
+  &[aria-pressed='true'] {
+    background: var(--blue);
+    color: var(--on-blue);
+    border-color: var(--blue);
+    font-weight: 600;
+    &:enabled:active {
+      background: #4298e9;
+    }
+  }
+}
+.tt-light {
+  height: 64px;
+  color: var(--muted);
+  .tt-symbol {
+    width: 28px;
+    height: 28px;
+  }
+}
+.tt-actions {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  height: clamp(64px, 14.67cqh, 88px);
+  flex: none;
+  .tt-symbol {
+    width: 40px;
+    height: 40px;
+  }
+}
+.tt-printing .tt-actions .tt-key {
+  flex-direction: column;
+  font-size: 14px;
+  .tt-symbol {
+    width: 28px;
+    height: 28px;
+  }
+}
+.tt-portrait {
+  .tt-home {
+    --home-inset: clamp(14px, 4cqw, 24px);
+    gap: 12px;
+    padding-top: 14px;
+  }
+  .tt-header {
+    grid-template-columns: minmax(0, 1fr) 64px;
+    row-gap: 6px;
+    h1 {
+      font-size: clamp(22px, 5cqw, 28px);
+      font-weight: 400;
+    }
+  }
+  .tt-light {
+    grid-area: 1/2/3;
+    align-self: center;
+  }
+  .tt-content {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+  .tt-actions {
+    max-width: none;
+    margin-top: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(64px, auto);
+    height: auto;
+    .tt-key {
+      font-size: clamp(16px, 4cqw, 22px);
+    }
+  }
+  .tt-home:not(.tt-printing) .tt-main {
+    grid-column: 1/-1;
+    min-height: 80px;
+  }
+}
+@container (max-width:519px) or (max-height:540px) {
+  .tt-home {
+    --home-gap: 8px;
+    gap: 8px;
+  }
+  .tt-landscape .tt-printing .tt-content {
+    grid-template-rows: minmax(170px, 1fr) minmax(116px, 40%);
+  }
+  .tt-header {
+    grid-template-columns: minmax(0, 1fr) auto 50px;
+    h1 {
+      font-size: 22px;
+    }
+  }
+  .tt-portrait .tt-header {
+    grid-template-columns: minmax(0, 1fr) 50px;
+    row-gap: 3px;
+  }
+  .tt-light {
+    height: 50px;
+  }
+  .tt-connection {
+    font-size: 14px;
+  }
+  .tt-actions {
+    gap: 8px;
+  }
+  .tt-portrait .tt-actions {
+    grid-auto-rows: minmax(50px, auto);
+  }
+  .tt-portrait .tt-home:not(.tt-printing) .tt-main {
+    min-height: 56px;
+  }
+}
+@media (max-height: 680px) {
+  .tt-screen {
+    --pad: 10px;
+    --gap: 8px;
+  }
+}

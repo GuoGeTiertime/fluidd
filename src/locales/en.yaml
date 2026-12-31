@@ -697,6 +697,7 @@ app:
       retract: Firmware Retraction
       rollover_logs: Rollover logs
       runout_sensors: Runout Sensors
+      screen: Tiertime
       settings: Settings
       macro_category_settings: Macro Category Settings
       stats: Printer Stats

@@ -22,6 +22,12 @@ const routes: Array<RouteConfig> = [
     }
   },
   {
+    path: '/screen',
+    name: 'screen',
+    component: () => import('@/views/tiertime/Screen.vue'),
+    ...defaultRouteConfig
+  },
+  {
     path: '/console',
     name: 'console',
     component: () => import('@/views/Console.vue'),

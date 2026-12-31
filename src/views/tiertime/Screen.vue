@@ -1,0 +1,585 @@
+<template>
+  <section
+    class="tt-screen tt-device"
+    :lang="$i18n.locale"
+    :class="{
+      'tt-mobile': isMobileViewport,
+      'tt-working': !!panel && !localPanel,
+      'tt-local-panel': localPanel,
+      'tt-deep': !!panel && deep && !fixedNavigation,
+      'tt-portrait': !landscape,
+      'tt-landscape': landscape
+    }"
+  >
+    <screen-navigation
+      v-show="fixedNavigation || !panel || !deep"
+      :class="{ 'tt-nav-parked': fixedNavigation && !!panel && deep }"
+      :inert="panel && deep ? '' : null"
+      :aria-hidden="!!panel && deep"
+      :motion="!!panel"
+      :can-maintain="canOpen('maintenance')"
+      @home="dialog = null"
+      @manage="!panel && openDialog('maintenance')"
+    />
+    <maintenance
+      v-if="panel || retainMenu"
+      :key="panel || 'motion'"
+      :start="panel || 'motion'"
+      :active="!!panel"
+      :class="{ 'tt-stowed': !panel }"
+      :inert="!panel ? '' : null"
+      :aria-hidden="!panel"
+      :landscape="landscape"
+      :preheat="!!panel && openPreheat"
+      :heater="panel ? heaterKey : ''"
+      :tool="panel === 'materials' ? selectedTool : null"
+      @note="noteRevision++"
+      @deep="deep = $event"
+      @exit="dialog = null"
+    />
+    <div
+      v-if="!panel || (localPanel && !printActive)"
+      v-show="!panel || !sleepHome"
+      class="tt-home"
+      :class="{ 'tt-printing': printActive, 'tt-stowed': !!panel }"
+      :inert="panel ? '' : null"
+      :aria-hidden="!!panel"
+    >
+      <header class="tt-header">
+        <h1 :title="deviceName">{{ deviceName }}</h1>
+        <span
+          class="tt-connection"
+          :class="{ connected: available }"
+          role="status"
+        >
+          {{ stalled ? labels.stale : available ? labels.online : labels.offline }}
+        </span>
+        <button
+          type="button"
+          class="tt-key tt-light"
+          :aria-label="labels.light"
+          :title="labels.light"
+          :aria-pressed="light && light.value > 0 ? 'true' : 'false'"
+          :disabled="!canToggleLight"
+          @click="toggleLight"
+        >
+          <screen-icon :src="icons.light" />
+        </button>
+      </header>
+
+      <div class="tt-content">
+        <print-status
+          :available="available"
+          :print-active="printActive"
+          :landscape="landscape"
+          :temperature-alert="temperatureAlert"
+          :model="model"
+          @details="openDialog('temperature')"
+        />
+        <temperature-panel
+          :key="noteRevision"
+          :active="!panel"
+          :available="available"
+          :landscape="landscape"
+          :print-active="printActive"
+          :can-feed="canFeed"
+          @open="openDialog('temperature', $event)"
+          @material="selectMaterial"
+        />
+      </div>
+
+      <div class="tt-actions">
+        <template v-if="printActive">
+          <button
+            type="button"
+            class="tt-key tt-main"
+            :disabled="!available || printPending || (printerPaused && temperatureFault)"
+            @click="printerPaused ? resumePrint() : pausePrint()"
+          >
+            <screen-icon :src="printerPaused ? icons.resume : icons.pause" />{{ pauseLabel }}
+          </button>
+          <button
+            type="button"
+            class="tt-key tt-cancel"
+            :disabled="!available || printPending"
+            @click="cancelPrint"
+          >
+            <screen-icon :src="icons.stop" />{{ landscape ? labels.stopped : labels.stopJob }}
+          </button>
+          <button
+            type="button"
+            class="tt-key"
+            :disabled="!canOpen('adjust')"
+            @click="openDialog('adjust')"
+          >
+            <screen-icon :src="icons.adjust" />{{ labels.printSettings }}
+          </button>
+          <button
+            type="button"
+            class="tt-key"
+            @click="$router.push({ name: 'console' })"
+          >
+            <screen-icon :src="icons.log" />{{ labels.log }}
+          </button>
+        </template>
+        <template v-else>
+          <button
+            type="button"
+            class="tt-key tt-main"
+            :aria-label="labels.selectFile"
+            :title="labels.selectFile"
+            :disabled="!idle || temperatureFault"
+            @click="$router.push({ name: 'jobs' })"
+          >
+            <screen-icon
+              v-if="landscape"
+              :src="icons.file"
+            /><template v-else>{{ labels.selectFile }}</template>
+          </button>
+          <button
+            type="button"
+            class="tt-key"
+            :aria-label="landscape ? labels.temperature : labels.preheat"
+            :title="labels.temperature"
+            :disabled="!canOpen('temperature')"
+            @click="openDialog('temperature', '', !landscape)"
+          >
+            <screen-icon
+              v-if="landscape"
+              :src="icons.heating"
+            /><template v-else>{{ labels.preheat }}</template>
+          </button>
+          <button
+            v-if="landscape"
+            type="button"
+            class="tt-key"
+            :aria-label="labels.material"
+            :title="labels.feeding"
+            :disabled="!canFeed"
+            @click="selectMaterial()"
+          >
+            <screen-icon :src="icons.material" />
+          </button>
+          <button
+            type="button"
+            class="tt-key"
+            :aria-label="labels.maintenance"
+            :title="labels.maintenance"
+            :disabled="!canOpen('maintenance')"
+            @click="openDialog('maintenance')"
+          >
+            <screen-icon
+              v-if="landscape"
+              :src="icons.maintenance"
+            /><template v-else>{{ labels.maintenance }}</template>
+          </button>
+        </template>
+      </div>
+    </div>
+    <panel-dialog
+      v-if="prompt"
+      :title="prompt.title || ui.queryTitle"
+      :message="prompt.message"
+      :cancel="prompt.buttons?.find(item => !item.value)?.text || ui.cancel"
+      :accept="prompt.buttons?.find(item => item.value)?.text || ui.confirm"
+      @close="finishPrompt(false)"
+      @accept="finishPrompt(true)"
+    />
+    <v-dialog
+      v-if="dialog && !panel"
+      :value="true"
+      :fullscreen="isMobileViewport"
+      scrollable
+      max-width="670"
+      @input="dialog = null"
+    >
+      <v-card>
+        <v-card-title class="py-2">
+          {{ labels[dialog] }}
+          <v-spacer />
+
+          <app-btn
+            icon
+            :aria-label="$t('app.general.btn.close')"
+            @click="dialog = null"
+          >
+            <v-icon>$close</v-icon>
+          </app-btn>
+        </v-card-title>
+        <v-divider />
+        <v-card-text
+          class="pa-0"
+          :class="{ 'mb-15': isMobileViewport }"
+        >
+          <div
+            v-if="dialog === 'temperature' && temperatureFault"
+            class="pa-4"
+          >
+            <v-alert
+              type="warning"
+              text
+              >{{ temperatureAlert }}</v-alert
+            >
+            <app-btn
+              color="primary"
+              @click="turnOffHeaters"
+            >
+              <v-icon left>$snowflake</v-icon>{{ $t('app.general.btn.heaters_off') }}
+            </app-btn>
+          </div>
+
+          <div
+            v-else
+            class="pa-5"
+          >
+            <speed-and-flow-adjust />
+          </div>
+        </v-card-text>
+      </v-card>
+    </v-dialog>
+  </section>
+</template>
+
+<script lang="ts">
+import { Component, Mixins, Provide, Watch } from 'vue-property-decorator'
+import SpeedAndFlowAdjust from '@/components/widgets/toolhead/SpeedAndFlowAdjust.vue'
+import BrowserMixin from '@/mixins/browser'
+import StateMixin from '@/mixins/state'
+import ToolheadMixin from '@/mixins/toolhead'
+import type { ConfirmOptions } from '@/plugins/confirm'
+import type { Section } from './controls'
+import material from './icons/filament.svg'
+import file from './icons/file.svg'
+import log from './icons/file_black.svg'
+import heating from './icons/heater.svg'
+import light from './icons/light.svg'
+import maintenance from './icons/maint.svg'
+import pause from './icons/pause.svg'
+import resume from './icons/resume.svg'
+import adjust from './icons/settings.svg'
+import stop from './icons/stop.svg'
+import { screenLabels } from './labels'
+import Maintenance from './Maintenance.vue'
+import PanelDialog from './PanelDialog.vue'
+import { panelLabels } from './panelLabels'
+import { isPanel, panelSession } from './panelSession'
+import { firstThermalIssue, nozzleNumber } from './printer'
+import PrintStatus from './PrintStatus.vue'
+import ScreenIcon from './ScreenIcon.vue'
+import ScreenNavigation from './ScreenNavigation.vue'
+import TemperaturePanel from './TemperaturePanel.vue'
+
+type Dialog = 'temperature' | 'feeding' | 'maintenance' | 'adjust'
+
+@Component({
+  components: {
+    Maintenance,
+    PanelDialog,
+    PrintStatus,
+    ScreenIcon,
+    ScreenNavigation,
+    TemperaturePanel,
+    SpeedAndFlowAdjust
+  }
+})
+export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, BrowserMixin) {
+  dialog: Dialog | null = null
+  readonly icons = { file, log, material, heating, light, maintenance, pause, resume, adjust, stop }
+  deep = false
+  selectedTool: number | null = null
+  noteRevision = 0
+  menuVisited = false
+  get retainMenu() {
+    return (
+      this.localPanel &&
+      this.menuVisited &&
+      this.available &&
+      !this.printActive &&
+      !this.temperatureFault
+    )
+  }
+  @Watch('available')
+  @Watch('printActive')
+  @Watch('temperatureFault')
+  clearMenu() {
+    if (!this.available || this.printActive || this.temperatureFault) this.menuVisited = false
+  }
+  // Mount the compact controls once after the first home paint. Cached panes
+  // do not start their own subscriptions or timers for live readings.
+  private prepareMenu?: ReturnType<typeof setTimeout>
+  @Watch('idle', { immediate: true })
+  warmMenu() {
+    clearTimeout(this.prepareMenu)
+    if (!this.localPanel || !this.idle || this.menuVisited || this.dialog) return
+    this.prepareMenu = setTimeout(() => {
+      if (this.idle && this.localPanel && !this.dialog && !this.temperatureFault) {
+        this.menuVisited = true
+      }
+    }, 180)
+  }
+  landscape = true
+  private displayObserver?: ResizeObserver
+
+  prompt: ConfirmOptions | null = null
+  private resolvePrompt?: (ok: boolean) => void
+  get ui() {
+    return panelLabels(this.$i18n.locale)
+  }
+
+  @Provide('confirmPanel') readonly confirmPanel = (options: ConfirmOptions) => this.ask(options)
+
+  ask(options: ConfirmOptions): Promise<boolean> {
+    if (options.signal?.aborted || this.prompt) return Promise.resolve(false)
+    this.prompt = options
+    return new Promise(resolve => {
+      const cancel = () => this.finishPrompt(false)
+      this.resolvePrompt = (accept: boolean) => {
+        options.signal?.removeEventListener('abort', cancel)
+        resolve(accept && !options.signal?.aborted)
+      }
+      options.signal?.addEventListener('abort', cancel, { once: true })
+    })
+  }
+
+  finishPrompt(accept: boolean) {
+    this.prompt = null
+    this.resolvePrompt?.(accept)
+    this.resolvePrompt = undefined
+  }
+
+  @Watch('localPanel', { immediate: true })
+  applyDocumentMode() {
+    document.documentElement.classList.toggle('tt-panel-document', this.localPanel)
+  }
+
+  mounted() {
+    // Match the available panel, including when Fluidd's drawer is resized.
+    this.displayObserver = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect
+      this.landscape = width >= 760 && width >= height
+    })
+    this.displayObserver.observe(this.$el)
+  }
+
+  beforeDestroy() {
+    clearTimeout(this.prepareMenu)
+    clearTimeout(this.homeTimer)
+    document.documentElement.classList.remove('tt-panel-document')
+    this.finishPrompt(false)
+    this.displayObserver?.disconnect()
+  }
+
+  get fixedNavigation() {
+    return this.localPanel && !this.landscape
+  }
+
+  get localPanel() {
+    return isPanel(this.$route.query.panel)
+  }
+
+  // Keep the home layout for quick returns. Once maintenance is in use, drop
+  // its backing layers while retaining form and selection state.
+  sleepHome = false
+  private homeTimer?: ReturnType<typeof setTimeout>
+  @Watch('dialog', { immediate: true })
+  homeFeed() {
+    clearTimeout(this.homeTimer)
+    if (this.localPanel && this.panel) {
+      this.homeTimer = setTimeout(() => {
+        this.sleepHome = !!this.panel
+      }, 750)
+    } else this.sleepHome = false
+    if (!this.panel && this.localPanel) {
+      panelSession.show(this.dialog === 'adjust' ? 'adjust' : 'main')
+    }
+  }
+
+  get pauseLabel() {
+    return this.printerPaused ? this.labels.resumeJob : this.labels.pauseJob
+  }
+
+  selectMaterial(tool?: number) {
+    if (!this.canFeed) return
+    this.selectedTool = tool ?? null
+    this.openDialog('feeding')
+  }
+
+  get labels() {
+    return screenLabels(this.$i18n.locale)
+  }
+
+  get model(): number | undefined {
+    const model = this.$typedState.printer.printer['gcode_macro VAR_MODEL']?.model
+    return typeof model === 'number' ? model : undefined
+  }
+
+  get deviceName() {
+    const name = this.$typedState.config.uiSettings.general.instanceName
+    const modelName = this.$typedState.printer.printer['gcode_macro VAR_MODEL']?.name
+    return name === this.$globals.APP_NAME && typeof modelName === 'string' && modelName
+      ? modelName
+      : name
+  }
+
+  heaterKey = ''
+  openPreheat = false
+
+  get panel(): Section | undefined {
+    if (this.temperatureFault) return
+    if (this.dialog === 'temperature') return 'thermal'
+    if (this.dialog === 'feeding') return 'materials'
+    if (this.dialog === 'maintenance') return 'motion'
+  }
+
+  get stalled() {
+    return this.$typedState.socket.stalled
+  }
+
+  get available() {
+    return this.socketReady && this.klippyReady && !this.stalled
+  }
+
+  get printActive() {
+    // print_stats may arrive one update before idle_timeout changes to Printing.
+    const job = this.$typedState.printer.printer.print_stats?.state
+    return this.klippyReady && (job === 'printing' || job === 'paused')
+  }
+
+  get printPending() {
+    return this.hasWait([
+      this.$waits.onPrintCancel,
+      this.$waits.onPrintResume,
+      this.$waits.onPrintPause
+    ])
+  }
+
+  get idle() {
+    return (
+      this.available && !this.printActive && !this.printerBusy && this.printerState !== 'loading'
+    )
+  }
+
+  get heaters() {
+    return this.$typedGetters['printer/getHeaters']
+  }
+
+  get temperatureAlert() {
+    const expected = this.$typedState.printer.printer.heaters?.available_heaters ?? []
+    const issue = panelSession.active
+      ? panelSession.status.issue
+      : firstThermalIssue(this.heaters, expected)
+    if (!issue) return ''
+    const nozzle = nozzleNumber(issue.key)
+    const name = nozzle
+      ? this.labels.nozzle + ' ' + nozzle
+      : issue.key.replace(/^heater_generic /, '')
+    return name + ' · ' + this.labels[issue.reason]
+  }
+
+  get temperatureFault() {
+    return !!this.temperatureAlert
+  }
+
+  async turnOffHeaters() {
+    const confirmed = await this.ask({ message: this.labels.confirmOff })
+    if (confirmed && this.dialog === 'temperature' && this.available && this.temperatureFault) {
+      this.sendGcode('TURN_OFF_HEATERS')
+      this.dialog = null
+    }
+  }
+
+  get canFeed() {
+    return (
+      this.available &&
+      (this.idle || this.printerPaused) &&
+      this.$typedState.printer.printer.print_stats?.state !== 'printing' &&
+      !this.printPending &&
+      this.hasExtruder &&
+      !this.temperatureFault
+    )
+  }
+
+  get light() {
+    const pin = this.$typedGetters['printer/getPinByName']('LIGHT')
+    return pin?.type === 'output_pin' && pin.controllable && pin.config?.static_value == null
+      ? pin
+      : undefined
+  }
+
+  get canToggleLight() {
+    return (
+      this.available &&
+      !!this.light &&
+      !this.light.disconnected &&
+      Number.isFinite(this.light.value) &&
+      !this.hasWait(this.$waits.onSetOutputPin + 'LIGHT')
+    )
+  }
+
+  toggleLight() {
+    const light = this.light
+    if (!light || !this.canToggleLight) return
+    const on = light.value > 0
+    // Tiertime macros may also switch TOP_LIGHT. Fall back to the standard Fluidd pin command.
+    const macro = on ? 'LIGHT_OFF' : 'LIGHT_ON'
+    const command = this.$typedGetters['macros/getMacroByName'](macro)
+      ? macro
+      : 'SET_PIN PIN=LIGHT VALUE=' + (on ? 0 : light.scale)
+    this.sendGcode(command, this.$waits.onSetOutputPin + 'LIGHT')
+  }
+
+  canOpen(dialog: Dialog) {
+    if (!this.available) return false
+    switch (dialog) {
+      case 'temperature':
+        return this.heaters.length > 0 || this.temperatureFault
+      case 'feeding':
+        return this.canFeed
+      case 'maintenance':
+        return this.idle && !this.temperatureFault
+      case 'adjust':
+        return this.printActive
+    }
+  }
+
+  openDialog(dialog: Dialog, key = '', preheat = false) {
+    if (!this.canOpen(dialog)) return
+    this.deep = false
+    this.heaterKey = key
+    this.openPreheat = preheat
+    this.menuVisited = dialog === 'maintenance'
+    this.dialog = dialog
+  }
+
+  get dialogAllowed() {
+    if (!this.dialog) return true
+    if (this.dialog === 'temperature' || this.dialog === 'adjust') return this.canOpen(this.dialog)
+    // A jog or a feed macro makes idle_timeout busy. Keep the controls visible but locked.
+    return this.available && !this.temperatureFault && (!this.printActive || this.printerPaused)
+  }
+
+  @Watch('temperatureFault')
+  closeWarningWhenCleared(fault: boolean) {
+    if (!fault && this.dialog === 'temperature') this.dialog = null
+  }
+
+  @Watch('dialogAllowed')
+  closeInactiveDialog(allowed: boolean) {
+    if (!allowed) this.dialog = null
+  }
+}
+</script>
+
+<style scoped lang="scss" src="./screen.scss"></style>
+<style>
+/* Vuetify reserves a page scrollbar. Only the embedded panel scrolls inside its pages. */
+html.tt-panel-document {
+  overflow-y: hidden;
+}
+html.tt-panel-document .v-dialog__content {
+  padding-bottom: clamp(64px, 8.6vh, 88px);
+}
+html.tt-panel-document .v-dialog:not(.v-dialog--fullscreen) {
+  max-height: calc(100% - 32px);
+}
+</style>

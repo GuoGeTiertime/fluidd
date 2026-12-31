@@ -40,6 +40,13 @@
           </app-nav-item>
 
           <app-nav-item
+            icon="$screenshot"
+            to="screen"
+          >
+            {{ $t('app.general.title.screen') }}
+          </app-nav-item>
+
+          <app-nav-item
             icon="$console"
             to="console"
           >
