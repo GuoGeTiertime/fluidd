@@ -6,6 +6,7 @@ import { SocketActions } from '@/api/socketActions'
 import i18n from '@/plugins/i18n'
 import sandboxedEval from '@/plugins/sandboxedEval'
 import type { DiagnosticsCardContainer } from '@/store/diagnostics/types'
+import { panelSession } from '@/views/tiertime/panelSession'
 import {
   handleAddChartEntry,
   handleAddSensorChartEntry,
@@ -193,7 +194,10 @@ export const actions = {
   /**
    * Builds the subscription map from the printer object list and subscribes to updates.
    */
-  async onPrinterObjectsList(_, payload: Moonraker.KlippyApis.ObjectsListResponse) {
+  async onPrinterObjectsList(
+    { dispatch, rootState },
+    payload: Moonraker.KlippyApis.ObjectsListResponse
+  ) {
     // Given our object list, subscribe to any data we'd want constant updates for
     // and prepopulate our store.
     const subscriptions: Record<string, null> = {}
@@ -206,7 +210,13 @@ export const actions = {
       subscriptions[key] = null
     }
 
-    SocketActions.printerObjectsSubscribe(subscriptions)
+    SocketActions.printerObjectsSubscribe(
+      panelSession.active
+        ? panelSession.initialize(Object.keys(subscriptions), status => {
+            if (rootState.socket.acceptingNotifications) dispatch('onNotifyStatusUpdate', status)
+          })
+        : subscriptions
+    )
   },
 
   async onPrinterObjectsSubscribe({ commit, dispatch }, payload: { status: Klipper.PrinterState }) {
@@ -248,6 +258,11 @@ export const actions = {
     commit('socket/setAcceptNotifications', true, { root: true })
     await dispatch('onNotifyStatusUpdate', status)
 
+    if (panelSession.active) {
+      SocketActions.printerGcodeHelp()
+      panelSession.attached()
+      return
+    }
     SocketActions.serverGcodeStore()
     SocketActions.printerGcodeHelp()
     SocketActions.serverTemperatureStore()
@@ -280,6 +295,16 @@ export const actions = {
       // compare the before and after.
       handleCurrentFileChange(payload, rootState)
       handlePrintStateChange(payload, rootState, dispatch)
+      if (panelSession.active) {
+        const shared = panelSession.readChannels(payload)
+        if (!Object.keys(shared).length) return
+        commit('setSocketNotify', shared)
+        panelSession.checkHeaters(
+          getters.getHeaters,
+          rootState.printer.printer.heaters?.available_heaters ?? []
+        )
+        return
+      }
       handleSystemStatsChange(payload, rootState, commit)
       handleMcuStatsChange(payload, rootState, commit)
       handleTrinamicDriversChange(payload, rootState, dispatch, getters)

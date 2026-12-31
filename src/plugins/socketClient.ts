@@ -3,6 +3,7 @@ import { camelCase, mergeWith } from 'lodash-es'
 import type _Vue from 'vue'
 import type { TypedStore } from '@/store'
 import type { SocketError } from '@/util/is-socket-error'
+import { panelSession } from '@/views/tiertime/panelSession'
 
 const LOG_PREFIX = '[WEBSOCKET]'
 
@@ -192,6 +193,12 @@ export class WebSocketClient {
         }
 
         // These are socket notifications (i.e., no specific request was made..)
+        if (panelSession.active && socketResponse.method === 'notify_proc_stat_update') {
+          // Keep throttling notifications on the normal path. Only discard chart samples.
+          if (!socketResponse.params?.[0] || !('throttled_state' in socketResponse.params[0])) {
+            return
+          }
+        }
         if (socketResponse.method !== 'notify_status_update') {
           // Normally, we let notifications through with no cache...
           this.store.dispatch(
@@ -203,6 +210,11 @@ export class WebSocketClient {
           // so we cache these and send them through every second.
           const [params, eventtime] = socketResponse.params
 
+          if (panelSession.active) {
+            this.cache = null
+            panelSession.receive(params, this.store)
+            return
+          }
           if (!this.cache) {
             // First status update since connecting, send it immediately
             this.store.typedDispatch('socket/notifyStatusUpdate', params)
@@ -384,6 +396,7 @@ export class WebSocketClient {
 
   clearCacheAndRequests() {
     this.cache = null
+    if (panelSession.active) panelSession.disconnect()
 
     for (const request of this.requests.values()) {
       if (request.onRejected) {
