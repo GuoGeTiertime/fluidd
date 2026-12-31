@@ -113,6 +113,9 @@
   }
   &.tt-deep {
     padding-bottom: var(--stop-space);
+    > .calibration-operation {
+      margin-bottom: calc(-1 * var(--stop-space));
+    }
   }
   ::v-deep .tt-nav,
   ::v-deep .tt-maint .work-header,

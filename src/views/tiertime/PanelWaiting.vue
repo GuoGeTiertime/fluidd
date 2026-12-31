@@ -89,6 +89,19 @@ export default class PanelWaiting extends Vue {
   background: #0008;
   overflow: hidden;
 }
+.calibration-operation .tt-busy-box {
+  h2:lang(en) {
+    letter-spacing: -0.025em;
+  }
+  [role='status'] {
+    line-height: 2.025;
+    white-space: pre-line;
+    word-break: break-all;
+  }
+  button {
+    min-height: clamp(56px, 13.34vh, 80px);
+  }
+}
 .tt-busy-box {
   display: flex;
   flex-direction: column;

@@ -222,9 +222,9 @@ import {
   pidScript,
   skewCommand
 } from './calibration'
+import CalibrationControl from './CalibrationControl'
 import CalibrationFrame from './CalibrationFrame.vue'
 import CalibrationPad from './CalibrationPad.vue'
-import ControlMixin from './ControlMixin'
 import { integer, numberValue, record } from './controls'
 import type { HeatItem } from './controls'
 import PanelDialog from './PanelDialog.vue'
@@ -254,7 +254,7 @@ type Measurement = { row: number; side: number; label: string }
     PanelDialog
   }
 })
-export default class CalibrationPage extends ControlMixin {
+export default class CalibrationPage extends CalibrationControl {
   @Prop(Boolean) readonly landscape!: boolean
   @Prop(Boolean) readonly active!: boolean
   @Watch('active')
@@ -513,7 +513,9 @@ export default class CalibrationPage extends ControlMixin {
         this.calibrationPrompt(
           this.ui.resonance,
           this.ui.resonancePrompt + '\n' + this.ui.calibrationWarning
-        )
+        ),
+        false,
+        (script, key) => this.followCalibration(script, key, 'resonance', 600)
       )
       return
     }
@@ -582,7 +584,27 @@ export default class CalibrationPage extends ControlMixin {
             this.ui.apply
           )
         : this.calibrationPrompt(this.title, this.script + '\n' + this.ui.calibrationWarning)
-    this.runChecked(() => this.script, prompt)
+    if (this.page === 'dimensions') {
+      this.runChecked(() => this.script, prompt)
+      return
+    }
+    const { length, count, speed } = this.capacity
+    const kind =
+      this.page === 'capacity'
+        ? 'test'
+        : this.selected === 'heater_bed'
+          ? 'bed'
+          : nozzleNumber(this.selected)
+            ? 'extruder'
+            : 'chamber'
+    const seconds =
+      kind === 'test' ? 180 + Math.ceil((length * count) / speed) : kind === 'extruder' ? 240 : 720
+    this.runChecked(
+      () => this.script,
+      prompt,
+      false,
+      (script, key) => this.followCalibration(script, key, kind, seconds)
+    )
   }
 }
 </script>

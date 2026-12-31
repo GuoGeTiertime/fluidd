@@ -14,6 +14,15 @@
     }"
   >
     <panel-waiting
+      v-if="calibrationProgress.view && panel && !temperatureFault"
+      class="calibration-operation"
+      :title="calibrationProgress.view.title"
+      :message="calibrationProgress.view.message"
+      :error="calibrationProgress.view.failed"
+      :back="calibrationProgress.view.back"
+      @close="calibrationProgress.view.close()"
+    />
+    <panel-waiting
       v-if="nozzleProgress.view && panel && !temperatureFault"
       class="nozzle-operation"
       :title="nozzleProgress.view.title"
@@ -140,7 +149,7 @@
       v-if="!settingUp"
       v-show="dialog !== 'adjust' && (fixedNavigation || !panel || !deep)"
       :class="{ 'tt-nav-parked': fixedNavigation && !!panel && deep }"
-      :inert="panel && deep ? '' : null"
+      :inert="(panel && deep) || calibrationProgress.view ? '' : null"
       :aria-hidden="!!panel && deep"
       :motion="!!panel"
       :settings="inSettings"
@@ -149,6 +158,7 @@
       :files="inFiles"
       :blocked="
         heaterWarning ||
+        !!calibrationProgress.view ||
         preparing ||
         !!restartTarget ||
         restartError ||
@@ -177,7 +187,7 @@
       :start="panel || 'motion'"
       :active="!!panel"
       :class="{ 'tt-stowed': !panel }"
-      :inert="!panel ? '' : null"
+      :inert="!panel || calibrationProgress.view ? '' : null"
       :aria-hidden="!panel"
       :landscape="landscape"
       :preheat="!!panel && openPreheat"
@@ -454,6 +464,7 @@ import { SocketActions } from '@/api/socketActions'
 import BrowserMixin from '@/mixins/browser'
 import ToolheadMixin from '@/mixins/toolhead'
 import type { ConfirmOptions } from '@/plugins/confirm'
+import type { CalibrationProgress } from './CalibrationControl'
 import { readScheme, saveScheme, type Scheme } from './colorScheme'
 import type { Section } from './controls'
 import { feedFaultText } from './feedFault'
@@ -889,6 +900,7 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
     return panelLabels(this.$i18n.locale)
   }
 
+  @Provide('calibrationProgress') readonly calibrationProgress: CalibrationProgress = { view: null }
   @Provide('nozzleProgress') readonly nozzleProgress: NozzleProgress = { view: null }
   @Provide('confirmPanel') readonly confirmPanel = (options: ConfirmOptions) => this.ask(options)
 
