@@ -24,6 +24,7 @@
   />
   <bed-mesh-page
     v-else-if="page === 'mesh'"
+    :wide="landscape"
     @back="close"
   />
   <calibration-frame
@@ -261,7 +262,7 @@ export default class CalibrationPage extends ControlMixin {
     if (!active) {
       this.measurement = null
       this.editing = null
-      if (this.page === 'dual') this.close()
+      if (this.page === 'dual' || this.page === 'mesh') this.close()
     }
   }
   readonly blocks = [7, 8, 9, 4, 5, 6, 1, 2, 3]

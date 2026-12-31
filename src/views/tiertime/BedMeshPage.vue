@@ -64,40 +64,31 @@
         >{{ mode === 'meshBase' ? ui.meshSave : ui.meshGo }}</button
       >
     </template>
-    <v-dialog
-      v-model="choosing"
-      :max-width="392"
-    >
-      <div class="tt-pad cal-popup">
-        <h2>{{ ui.meshTemp }}</h2>
-        <button
-          v-for="t in temperatures"
-          :key="t"
-          type="button"
-          :aria-pressed="temperature === t"
-          @click="select(t)"
-          >{{ t }} °C</button
-        >
-        <button
-          type="button"
-          @click="choosing = false"
-          >{{ ui.cancel }}</button
-        >
-      </div>
-    </v-dialog>
+    <panel-choice
+      v-if="choosing"
+      :wide="wide"
+      :title="ui.meshTemp"
+      :cancel="ui.cancel"
+      :options="temperatures"
+      @choose="select"
+      @close="choosing = false"
+    />
   </calibration-frame>
 </template>
 <script lang="ts">
-import { Component } from 'vue-property-decorator'
+import { Component, Prop, Watch } from 'vue-property-decorator'
 import { baselineScript, bedTemperatures, meshColor, meshView } from './calibration'
 import type { MeshView } from './calibration'
 import CalibrationFrame from './CalibrationFrame.vue'
 import ControlMixin from './ControlMixin'
+import PanelChoice from './PanelChoice.vue'
+import { panelSession } from './panelSession'
 
-@Component({ components: { CalibrationFrame } })
+@Component({ components: { CalibrationFrame, PanelChoice } })
 export default class BedMeshPage extends ControlMixin {
   readonly views: MeshView[] = ['meshCurrent', 'meshBase', 'meshDiff']
-  readonly temperatures = bedTemperatures
+  @Prop(Boolean) readonly wide!: boolean
+  readonly temperatures = bedTemperatures.map(t => t + ' °C')
   readonly meshColor = meshColor
   mode: MeshView = 'meshCurrent'
   choosing = false
@@ -115,8 +106,20 @@ export default class BedMeshPage extends ControlMixin {
   get tooHot() {
     return this.mode === 'meshBase' && !!this.bed && this.bed.temperature > this.temperature + 5
   }
-  select(temperature: number) {
-    if (!bedTemperatures.some(t => t === temperature)) return
+  @Watch('choosing')
+  refreshMatrix() {
+    panelSession.show(this.choosing ? 'main' : 'mesh')
+  }
+  select(index: number) {
+    if (
+      !this.choosing ||
+      !Number.isInteger(index) ||
+      index < 0 ||
+      index >= bedTemperatures.length
+    ) {
+      return
+    }
+    const temperature = bedTemperatures[index]
     this.temperature = temperature
     this.mode = 'meshBase'
     this.choosing = false

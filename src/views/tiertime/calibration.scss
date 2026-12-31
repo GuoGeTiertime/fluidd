@@ -437,15 +437,6 @@
     --cal-bottom: clamp(24px, calc(100vh - var(--stop-space) - 850px), 112px);
   }
 }
-.tt-pad.cal-popup {
-  display: grid;
-  padding: 22px;
-  gap: 16px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  overflow-wrap: anywhere;
-}
-
 // The portrait panel already reserves the stop row. In landscape the XYZ
 // action is right aligned, so its left side can share space with the stop key.
 .tt-local-panel.tt-portrait .tt-maint.tt-calibration .xyz-page {
