@@ -23,6 +23,7 @@ rules there are not repeated here.
 | [`.agents/toolchain.md`](.agents/toolchain.md)           | `package.json`, `pnpm-workspace.yaml`, Vite/Vitest/TS/oxlint/oxfmt/ESLint config, dependency versions   |
 | [`.agents/ci.md`](.agents/ci.md)                         | `.github/`, `tools/bundle-size.mjs`                                                                     |
 | [`.agents/containers.md`](.agents/containers.md)         | `.devcontainer/`, `Dockerfile`, `server/nginx/`                                                         |
+| [Tiertime panel](src/views/tiertime/PERFORMANCE.md)      | Tiertime panel pages, controls and subscriptions. Apply the performance checklist to every page change  |
 | [`.agents/docs-site.md`](.agents/docs-site.md)           | anything under `docs/`                                                                                  |
 
 ## Architecture Overview
