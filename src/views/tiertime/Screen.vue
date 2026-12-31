@@ -20,6 +20,7 @@
       :message="calibrationProgress.view.message"
       :error="calibrationProgress.view.failed"
       :back="calibrationProgress.view.back"
+      :locked="!calibrationProgress.view.back"
       @close="calibrationProgress.view.close()"
     />
     <panel-waiting

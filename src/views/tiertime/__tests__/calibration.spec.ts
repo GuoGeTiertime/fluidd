@@ -68,7 +68,7 @@ describe('Tiertime ScreenQML calibration', () => {
     expect(meshColor(0.8)).toBe('rgba(255,51,51,0.85)')
   })
   it('checks supported baseline temperatures, cooling and hardware limits', () => {
-    expect(baselineScript(bed, 60)).toBe('UI_BASELINE_CALIBRATE TEMP=60')
+    expect(baselineScript(bed, 60)).toBe('UI_BASELINE_CALIBRATE TEMP=60\nM140 S0')
     expect(baselineScript({ ...bed, temperature: 65 }, 60)).toBeDefined()
     expect(baselineScript({ ...bed, temperature: 65.1 }, 60)).toBeUndefined()
     expect(baselineScript({ ...bed, temperature: NaN }, 60)).toBeUndefined()

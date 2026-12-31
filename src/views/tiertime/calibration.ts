@@ -90,7 +90,7 @@ export function pidRange(item: HeatItem, bed: number) {
 export const bedTemperatures = [30, 60, 90] as const
 export type MeshView = 'meshCurrent' | 'meshBase' | 'meshDiff'
 
-function numericMatrix(input: unknown): number[][] {
+export function numericMatrix(input: unknown): number[][] {
   if (!Array.isArray(input) || !Array.isArray(input[0]) || !input[0].length) return []
   const width = input[0].length
   return input.every(
@@ -149,7 +149,9 @@ export function baselineScript(bed: HeatItem | undefined, temperature: number) {
   ) {
     return
   }
-  return 'UI_BASELINE_CALIBRATE TEMP=' + temperature
+  // Queue the usual end-of-cycle bed cooldown with the macro. Never send
+  // a separate delayed M140 into a later job or a reconnected session.
+  return 'UI_BASELINE_CALIBRATE TEMP=' + temperature + '\nM140 S0'
 }
 
 // VAR_MODEL numeric IDs are shared between devices. Never infer a printable

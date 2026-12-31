@@ -76,16 +76,21 @@
   </calibration-frame>
 </template>
 <script lang="ts">
-import { Component, Prop, Watch } from 'vue-property-decorator'
+import { Component, Mixins, Prop, Watch } from 'vue-property-decorator'
+import { SocketActions } from '@/api/socketActions'
+import FilesMixin from '@/mixins/files'
+import { baselineResult, baselineWarning, checkBaseline } from './baseline'
 import { baselineScript, bedTemperatures, meshColor, meshView } from './calibration'
 import type { MeshView } from './calibration'
+import CalibrationControl from './CalibrationControl'
 import CalibrationFrame from './CalibrationFrame.vue'
-import ControlMixin from './ControlMixin'
+import { numberValue, record } from './controls'
 import PanelChoice from './PanelChoice.vue'
 import { panelSession } from './panelSession'
+import { calibrationState } from './setupCalibration'
 
 @Component({ components: { CalibrationFrame, PanelChoice } })
-export default class BedMeshPage extends ControlMixin {
+export default class BedMeshPage extends Mixins(CalibrationControl, FilesMixin) {
   readonly views: MeshView[] = ['meshCurrent', 'meshBase', 'meshDiff']
   @Prop(Boolean) readonly wide!: boolean
   readonly temperatures = bedTemperatures.map(t => t + ' °C')
@@ -106,9 +111,21 @@ export default class BedMeshPage extends ControlMixin {
   get tooHot() {
     return this.mode === 'meshBase' && !!this.bed && this.bed.temperature > this.temperature + 5
   }
-  @Watch('choosing')
+  confirming = false
+  async confirmMesh(...args: Parameters<CalibrationControl['runChecked']>) {
+    this.confirming = true
+    try {
+      await this.runChecked(...args)
+    } finally {
+      this.confirming = false
+    }
+  }
+  get covered() {
+    return this.choosing || this.confirming || this.notifying || !!this.progress.view
+  }
+  @Watch('covered')
   refreshMatrix() {
-    panelSession.show(this.choosing ? 'main' : 'mesh')
+    panelSession.show(this.covered ? 'main' : 'mesh')
   }
   select(index: number) {
     if (
@@ -127,7 +144,7 @@ export default class BedMeshPage extends ControlMixin {
   loadReference() {
     // Viewing a tab never sends a command. Only an explicit request can
     // change Klipper's loaded reference, and it must not apply it to motion.
-    this.runChecked(
+    this.confirmMesh(
       () =>
         this.idle &&
         this.mode !== 'meshCurrent' &&
@@ -148,11 +165,88 @@ export default class BedMeshPage extends ControlMixin {
     return this.supports('UI_BEDMESH') ? 'UI_BEDMESH' : undefined
   }
   start() {
-    const baseline = this.mode === 'meshBase'
-    const prompt = baseline
-      ? this.calibrationPrompt(this.ui.meshSave, this.temperature + ' °C\n' + this.ui.meshHeat)
-      : this.calibrationPrompt(this.ui.meshGo, this.ui.calibrationWarning)
-    this.runChecked(() => this.script, prompt)
+    const w = this.calibrationWords
+    const temperature = this.temperature
+    if (this.mode !== 'meshBase') {
+      this.confirmMesh(
+        () => this.script,
+        this.calibrationPrompt(w.meshTitle, w.askMesh + '\n' + this.ui.calibrationWarning)
+      )
+      return
+    }
+    const message = baselineWarning(w, temperature, this.ui.bed)
+    this.confirmMesh(
+      () => this.script,
+      this.calibrationPrompt(w.startBase, message, w.ok),
+      false,
+      (script, key) => this.calibrateBaseline(script, key, temperature)
+    )
+  }
+
+  calibrateBaseline(script: string, key: string, temperature: number) {
+    const w = this.calibrationWords
+    let previous: unknown
+    const shared = {
+      idle_timeout: ['state'],
+      print_stats: ['state'],
+      virtual_sdcard: ['is_active']
+    }
+    const quiet = { suppressError: true }
+    this.followCalibration(
+      script,
+      key,
+      {
+        prepare: async () => {
+          const { status } = await SocketActions.printerObjectsQuery(
+            { ...shared, heater_bed: ['temperature', 'target'], bed_mesh: ['base_mesh'] },
+            quiet
+          )
+          const snapshot = record(status)
+          const bed = record(snapshot.heater_bed)
+          const current = numberValue(bed.temperature)
+          if (current == null) return w.noBed
+          if (current > temperature + 5) return w.cool.replace('%1', String(temperature))
+          if (
+            calibrationState(status) !== 'idle' ||
+            this.script !== script ||
+            bed.target !== this.bed?.target
+          ) {
+            return w.unknown
+          }
+          const base = record(record(snapshot.bed_mesh).base_mesh)
+          if (base.bed_temp === temperature) previous = base.timestamp
+        },
+        report: async (signal, started) => {
+          try {
+            const { status } = await SocketActions.printerObjectsQuery(
+              { ...shared, bed_mesh: ['base_mesh', 'base_mesh_temp'] },
+              quiet
+            )
+            if (signal.aborted || calibrationState(status) !== 'idle') {
+              return baselineResult(w, temperature, 'unavailable')
+            }
+            const { data, headers } = await this.serverFilesGet('config/bed_matrix.json', {
+              signal,
+              responseType: 'json',
+              timeout: 5000,
+              headers: { 'Cache-Control': 'no-cache' }
+            })
+            const result = checkBaseline(
+              record(status).bed_mesh,
+              data,
+              temperature,
+              started,
+              previous,
+              { date: headers.date, modified: headers['last-modified'] }
+            )
+            return baselineResult(w, temperature, result)
+          } catch {
+            return baselineResult(w, temperature, 'unavailable')
+          }
+        }
+      },
+      3000
+    )
   }
 }
 </script>
