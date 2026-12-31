@@ -136,7 +136,6 @@
     }
   }
   .cal-pid,
-  .cal-dual,
   .cal-capacity,
   .cal-measures,
   .cal-mini-actions,
@@ -182,15 +181,6 @@
   .cal-mini-actions,
   .cal-blocks,
   .mesh-tabs,
-  .cal-dual {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    button {
-      height: calc(var(--cal-row) - 16px);
-    }
-  }
-  .cal-dual > small {
-    grid-column: 1/-1;
-  }
   .cal-height {
     display: grid;
     grid-template-columns: 38% 1fr;
@@ -542,4 +532,15 @@
   border: 1px solid var(--border);
   border-radius: 14px;
   overflow-wrap: anywhere;
+}
+
+// The portrait panel already reserves the stop row. In landscape the XYZ
+// action is right aligned, so its left side can share space with the stop key.
+.tt-local-panel.tt-portrait .tt-maint.tt-calibration .xyz-page {
+  --cal-bottom: 24px;
+}
+@media (min-width: 800px) and (min-height: 550px) {
+  .tt-device.tt-local-panel.tt-landscape.tt-deep:has(.xyz-page .xyz-action) {
+    padding-bottom: 0;
+  }
 }

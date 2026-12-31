@@ -17,6 +17,10 @@
       <span>{{ item.key === 'resonance' ? ui.resonanceTile : ui[item.key] }}</span>
     </button>
   </div>
+  <xyz-page
+    v-else-if="page === 'dual'"
+    @back="close"
+  />
   <bed-mesh-page
     v-else-if="page === 'mesh'"
     @back="close"
@@ -139,19 +143,6 @@
         >{{ ui.useActive }} · T0</small
       >
     </div>
-    <div
-      v-else-if="page === 'dual'"
-      class="cal-dual"
-    >
-      <div
-        v-for="axis in axes"
-        :key="axis"
-        class="cal-field"
-      >
-        <small>{{ axis.toUpperCase() }}</small><span>{{ offsets[axis] }} mm</span>
-      </div>
-      <small>{{ ui.onPanel }}</small>
-    </div>
     <template
       v-if="page === 'height' || page === 'capacity' || page === 'dimensions'"
       #actions
@@ -219,7 +210,7 @@
   </calibration-frame>
 </template>
 <script lang="ts">
-import { Component, Watch } from 'vue-property-decorator'
+import { Component, Prop, Watch } from 'vue-property-decorator'
 import BedMeshPage from './BedMeshPage.vue'
 import {
   calibrationModel,
@@ -254,9 +245,21 @@ type Field = 'speed' | 'length' | 'count' | 'temperature'
 
 type Measurement = { row: number; side: number; label: string }
 
-@Component({ components: { CalibrationPad, CalibrationFrame, BedMeshPage, PanelDialog } })
+@Component({
+  components: {
+    XyzPage: () => import('./XyzPage.vue'),
+    CalibrationPad,
+    CalibrationFrame,
+    BedMeshPage,
+    PanelDialog
+  }
+})
 export default class CalibrationPage extends ControlMixin {
-  readonly axes = ['x', 'y', 'z']
+  @Prop(Boolean) readonly active!: boolean
+  @Watch('active')
+  leaveDual(active: boolean) {
+    if (!active && this.page === 'dual') this.close()
+  }
   readonly blocks = [7, 8, 9, 4, 5, 6, 1, 2, 3]
   readonly measureTabs = ['edges', 'diagonals'] as const
   measurementTab = 0
@@ -290,8 +293,6 @@ export default class CalibrationPage extends ControlMixin {
         return this.ui.skewTitle
       case 'pid':
         return this.ui.pidTitle
-      case 'dual':
-        return this.ui.dualTitle
       default:
         return this.page ? this.ui[this.page] : ''
     }
@@ -421,14 +422,6 @@ export default class CalibrationPage extends ControlMixin {
   }
   get offset() {
     return numberValue(this.variables.pb_bond)
-  }
-  get offsets() {
-    return Object.fromEntries(
-      this.axes.map(axis => [
-        axis,
-        numberValue(this.variables['t1_offset_' + axis])?.toFixed(3) ?? '—'
-      ])
-    )
   }
   get capacityFields() {
     return [
