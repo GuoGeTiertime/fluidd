@@ -102,9 +102,13 @@ export function panelObjects(
       ]
       if (feed === 'clock') selected[key].push('estimated_print_time')
     } else if (key === 'gcode_move') {
-      selected[key] = feed === 'adjust' ? null : ['gcode_position']
+      selected[key] =
+        feed === 'adjust'
+          ? ['gcode_position', 'speed_factor', 'extrude_factor']
+          : ['gcode_position']
     } else if (/^extruder\d*$|^heater_bed$|^heater_generic /.test(key)) {
       selected[key] = ['temperature', 'target', 'power', 'can_extrude']
+      if (feed === 'adjust' && key.startsWith('extruder')) selected[key].push('pressure_advance')
     } else if (/^mcu(?: |$)/.test(key)) {
       selected[key] = ['non_critical_disconnected']
     } else if (

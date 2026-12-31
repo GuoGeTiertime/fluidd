@@ -11,8 +11,13 @@
       'tt-landscape': landscape
     }"
   >
+    <print-settings
+      v-if="dialog === 'adjust'"
+      :wide="landscape"
+      @close="dialog = null"
+    />
     <screen-navigation
-      v-show="fixedNavigation || !panel || !deep"
+      v-show="dialog !== 'adjust' && (fixedNavigation || !panel || !deep)"
       :class="{ 'tt-nav-parked': fixedNavigation && !!panel && deep }"
       :inert="panel && deep ? '' : null"
       :aria-hidden="!!panel && deep"
@@ -222,7 +227,7 @@
       @accept="finishPrompt(true)"
     />
     <v-dialog
-      v-if="dialog && !away"
+      v-if="dialog === 'temperature' && temperatureFault"
       :value="true"
       :fullscreen="isMobileViewport"
       scrollable
@@ -231,7 +236,7 @@
     >
       <v-card>
         <v-card-title class="py-2">
-          {{ labels[dialog === 'files' ? 'file' : dialog] }}
+          {{ labels.temperature }}
           <v-spacer />
 
           <app-btn
@@ -247,10 +252,7 @@
           class="pa-0"
           :class="{ 'mb-15': isMobileViewport }"
         >
-          <div
-            v-if="dialog === 'temperature' && temperatureFault"
-            class="pa-4"
-          >
+          <div class="pa-4">
             <v-alert
               type="warning"
               text
@@ -263,13 +265,6 @@
               <v-icon left>$snowflake</v-icon>{{ $t('app.general.btn.heaters_off') }}
             </app-btn>
           </div>
-
-          <div
-            v-else
-            class="pa-5"
-          >
-            <speed-and-flow-adjust />
-          </div>
         </v-card-text>
       </v-card>
     </v-dialog>
@@ -278,7 +273,6 @@
 
 <script lang="ts">
 import { Component, Mixins, Provide, Watch } from 'vue-property-decorator'
-import SpeedAndFlowAdjust from '@/components/widgets/toolhead/SpeedAndFlowAdjust.vue'
 import BrowserMixin from '@/mixins/browser'
 import StateMixin from '@/mixins/state'
 import ToolheadMixin from '@/mixins/toolhead'
@@ -326,7 +320,7 @@ type Dialog =
     NetworkPage: () => import('./NetworkPage.vue'),
     SettingsPage: () => import('./SettingsPage.vue'),
     TemperaturePanel,
-    SpeedAndFlowAdjust
+    PrintSettings: () => import('./PrintSettings.vue')
   }
 })
 export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, BrowserMixin) {
@@ -352,7 +346,9 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
     return this.dialog === 'network'
   }
   get away() {
-    return !!this.panel || this.inSettings || this.inNetwork || this.inFiles
+    return (
+      !!this.panel || this.inSettings || this.inNetwork || this.inFiles || this.dialog === 'adjust'
+    )
   }
 
   get themeKey() {
@@ -643,7 +639,7 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
       case 'maintenance':
         return this.idle && !this.temperatureFault
       case 'adjust':
-        return this.printActive
+        return this.printActive && !this.temperatureFault
     }
   }
 
