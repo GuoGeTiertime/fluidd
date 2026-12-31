@@ -453,6 +453,9 @@
     <feed-operation
       v-if="operation && active && mode === 'materials'"
       :target="operation"
+      :material="bufferNotes[operation.tool]?.name || ''"
+      :cut="cutTicket"
+      @cut="rememberCut"
       @optics="$emit('optics', $event)"
       @close="operation = null"
     />
@@ -474,7 +477,7 @@ import type { MaterialField } from './controls'
 import DiagnosticsPage from './DiagnosticsPage.vue'
 import FeedOperation from './FeedOperation.vue'
 import FeedOverview from './FeedOverview.vue'
-import { bufferRows, channelLabel, storedSlots, viewedSlot } from './feeds'
+import { bufferRows, channelLabel, cutContext, storedSlots, viewedSlot } from './feeds'
 import type { SpoolNote } from './feeds'
 import spoolIcon from './icons/feed_spool.svg'
 import NozzleControls from './NozzleControls.vue'
@@ -519,6 +522,7 @@ export default class MaterialsPage extends ControlMixin {
 
   created() {
     if (this.mode === 'sensors') return
+    document.addEventListener('visibilitychange', this.visibility)
     this.refreshLocalSlots()
     if (this.initialTool != null && this.tools.includes(this.initialTool)) {
       this.selectTool(this.initialTool)
@@ -527,6 +531,41 @@ export default class MaterialsPage extends ControlMixin {
 
   @Prop({ type: Boolean, required: true }) readonly landscape!: boolean
   operation: { buffer: string; feeder: string; tool: number; name: string } | null = null
+  cutTicket = ''
+  private expireCut?: ReturnType<typeof setTimeout>
+  get cutKey() {
+    if (
+      !this.cutTicket ||
+      !this.active ||
+      this.mode !== 'materials' ||
+      !this.feedAllowed ||
+      document.hidden
+    ) {
+      return ''
+    }
+    return cutContext(this.buffer)
+  }
+  @Watch('printerKey')
+  resetPath() {
+    this.rememberCut('')
+    this.operation = null
+  }
+  @Watch('cutKey')
+  discardCut() {
+    if (this.cutTicket && this.cutKey !== this.cutTicket) this.rememberCut('')
+  }
+  rememberCut(ticket: string) {
+    clearTimeout(this.expireCut)
+    this.cutTicket = ticket
+    if (ticket) this.expireCut = setTimeout(() => this.rememberCut(''), 60000)
+  }
+  beforeDestroy() {
+    clearTimeout(this.expireCut)
+    document.removeEventListener('visibilitychange', this.visibility)
+  }
+  visibility() {
+    if (document.hidden) this.rememberCut('')
+  }
   readonly channelLabel = channelLabel
   readonly editorTabs = [
     { key: 'edit', label: 'materialInfo' },
@@ -860,10 +899,9 @@ export default class MaterialsPage extends ControlMixin {
       ) {
         return
       }
-      if (detail === 'route') {
+      if (detail === 'route' || detail === 'config') {
         this.operation = { buffer: key, feeder: name, tool: row.tool, name: row.name }
-      } else if (detail === 'edit') this.openEditor()
-      else this.detail = detail
+      } else this.openEditor()
     })
   }
   @Watch('detail')

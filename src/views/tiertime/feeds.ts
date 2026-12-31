@@ -85,6 +85,9 @@ export function bufferRows(printer: Record<string, unknown>) {
           tool: nozzle - 1,
           active,
           manual,
+          feedMode: String(values.feed_mode ?? ''),
+          filamentMode: String(values.filament_mode || values.feed_mode || ''),
+          lockedFeeder: String(values.locked_feeder || ''),
           channels,
           powered,
           outlet:
@@ -114,7 +117,32 @@ export type BufferRow = ReturnType<typeof bufferRows>[number]
 export function needsCut(row: BufferRow, channel: BufferRow['channels'][number]) {
   return row.outlet === true && sensorValue(channel.buffer) === true
 }
-export function routeCommand(row: BufferRow, name: string, action: RouteAction) {
+// A previous cut is relevant only to the same stopped, still-loaded path.
+export function cutContext(row?: BufferRow) {
+  if (
+    !row ||
+    !row.powered ||
+    row.mode !== 'disabled' ||
+    row.active ||
+    row.busy ||
+    row.locked ||
+    row.manual ||
+    row.error ||
+    row.jam ||
+    !row.outlet
+  ) {
+    return ''
+  }
+  if (row.channels.filter(c => sensorValue(c.buffer) === true).length !== 1) return ''
+  return JSON.stringify([
+    row.name,
+    row.key,
+    row.tool,
+    row.filamentMode,
+    row.channels.map(c => [c.name, c.state, c.buffer, c.inlet, c.error])
+  ])
+}
+export function routeCommand(row: BufferRow, name: string, action: RouteAction, cut = '') {
   const channel = row.channels.find(c => c.name === name)
   if (!row.powered || !identifier(row.name) || !identifier(name) || !channel || row.busy) return
   if (action === 'retract') {
@@ -128,7 +156,7 @@ export function routeCommand(row: BufferRow, name: string, action: RouteAction) 
       sensorValue(channel.buffer) == null ||
       sensorValue(channel.inlet) == null ||
       (!sensorValue(channel.buffer) && !sensorValue(channel.inlet)) ||
-      needsCut(row, channel)
+      (needsCut(row, channel) && (!cut || cut !== cutContext(row)))
     ) {
       return
     }

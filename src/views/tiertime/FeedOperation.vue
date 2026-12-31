@@ -1,12 +1,12 @@
 <template>
   <v-dialog
-    v-if="row && channel"
+    v-if="row && (system || channel)"
     :value="true"
     :transition="false"
     max-width="580"
     content-class="tt-feed-popup"
     :retain-focus="false"
-    :persistent="pending"
+    :persistent="pending || operating"
     @input="!$event && close()"
   >
     <section
@@ -20,13 +20,20 @@
         ><h2>{{ title }}</h2
         ><button
           type="button"
-          :disabled="pending"
+          :disabled="pending || operating"
           @click="close"
           >{{ words.close }}</button
         ></header
       >
       <div class="feed-ops">
-        <div class="feed-channel-state"
+        <div
+          v-if="system"
+          class="feed-buffer-state"
+          >{{ summary }}</div
+        >
+        <div
+          v-else-if="channel"
+          class="feed-channel-state"
           >{{ stateLabel }}<br />{{ words.buffer }}{{ presence(channel.buffer) }} · {{ words.inlet
           }}{{ presence(channel.inlet) }}</div
         >
@@ -37,7 +44,45 @@
             ><span>{{ words[point.label] }}</span><strong>{{ reading(point.sensor) }}</strong></div
           >
         </div>
-        <div class="feed-actions">
+        <div
+          v-if="system && !row.manual"
+          class="feed-actions feed-sources"
+        >
+          <button
+            v-for="(ch, i) in row.channels"
+            :key="ch.name"
+            type="button"
+            :data-source="ch.name"
+            :disabled="!sourceScript(ch.name)"
+            @click="selectSource(ch.name, i)"
+            >{{ channelTitle(i) }} · {{ ch.active && material ? material : words.notSet }}</button
+          >
+        </div>
+        <div
+          v-if="system"
+          class="feed-actions"
+        >
+          <button
+            :key="toggle"
+            type="button"
+            :data-buffer-action="toggle"
+            :disabled="!build(toggle)"
+            @click="control(toggle)"
+            >{{ words[toggle] }}</button
+          >
+          <button
+            v-if="showCut"
+            type="button"
+            data-buffer-action="cut"
+            :disabled="!build('cut')"
+            @click="control('cut')"
+            >{{ words.cut }}</button
+          >
+        </div>
+        <div
+          v-else
+          class="feed-actions"
+        >
           <button
             v-for="action in actions"
             :key="action"
@@ -54,13 +99,11 @@
   </v-dialog>
 </template>
 <script lang="ts">
-import { Component, Prop, Watch } from 'vue-property-decorator'
-import ControlMixin from './ControlMixin'
+import { Component, Watch } from 'vue-property-decorator'
+import BufferControl from './BufferControl'
 import { numberValue, record } from './controls'
-import locales from './feedLocales.json'
 import {
-  bufferRows,
-  channelLabel,
+  cutContext,
   needsCut,
   routeCommand,
   routeCommands,
@@ -69,34 +112,17 @@ import {
   type RouteAction
 } from './feeds'
 import { panelSession } from './panelSession'
-import { languageId } from './settingsLabels'
 
 const prefix = 'filament_light_sensor '
 @Component
-export default class FeedOperation extends ControlMixin {
-  @Prop({ type: Object, required: true }) readonly target!: {
-    buffer: string
-    feeder: string
-    tool: number
-    name: string
-  }
-  get words() {
-    return locales[languageId(this.$i18n.locale)]
-  }
-  get row() {
-    return bufferRows(this.machine).find(
-      row =>
-        row.key === this.target.buffer &&
-        row.name === this.target.name &&
-        row.tool === this.target.tool
-    )
-  }
+export default class FeedOperation extends BufferControl {
   get channel() {
     return this.row?.channels.find(c => c.name === this.target.feeder)
   }
   get title() {
+    if (this.system) return this.words.bufferName.replace('%1', String(this.target.tool + 1))
     return this.row && this.channel
-      ? this.words.channel + channelLabel(this.row.tool, this.row.channels.indexOf(this.channel))
+      ? this.channelTitle(this.row.channels.indexOf(this.channel))
       : '—'
   }
   get stateLabel() {
@@ -122,10 +148,19 @@ export default class FeedOperation extends ControlMixin {
   get points() {
     const row = this.row
     if (!row) return []
-    const state = panelSession.active ? panelSession.status.channels : this.machine
+    const state = this.channels
     const lights = Object.keys(state)
       .filter(key => key.startsWith(prefix))
       .map(key => ({ name: key.slice(prefix.length), reading: record(state[key]) }))
+    if (this.system) {
+      return [
+        {
+          key: 'runout',
+          label: 'outletLux' as const,
+          sensor: sensorFor(lights, row.name, 'runout')?.name
+        }
+      ]
+    }
     return (['buffer', 'inlet'] as const).map(key => ({
       key,
       label: key === 'buffer' ? ('bufferLux' as const) : ('inletLux' as const),
@@ -160,6 +195,7 @@ export default class FeedOperation extends ControlMixin {
     return [init ? 'prepare' : 'reset', 'selectSource', 'retract']
   }
   get reason() {
+    if (this.system) return this.systemReason
     const row = this.row
     const f = this.channel
     const w = this.words
@@ -200,22 +236,31 @@ export default class FeedOperation extends ControlMixin {
     ) {
       return
     }
-    return routeCommand(row, this.target.feeder, action)
+    return routeCommand(row, this.target.feeder, action, this.cut)
   }
-  run(action: RouteAction) {
-    return this.runChecked(
+  async run(action: RouteAction) {
+    const check = action === 'retract' && this.cut && this.cut === cutContext(this.row)
+    const result = await this.runChecked(
       () => this.script(action),
-      this.title + ' · ' + this.words[action] + '?\n' + this.ui.feedConfirm
+      this.title +
+        ' · ' +
+        this.words[action] +
+        '?\n' +
+        (check ? this.words.cutHint + '\n' : '') +
+        this.ui.feedConfirm
     )
+    if (result) this.$emit('cut', '')
   }
   @Watch('channel')
+  @Watch('row')
   checkTarget() {
-    if (!this.channel) this.exit()
+    if (!this.row || (!this.system && !this.channel)) this.exit()
   }
   close() {
-    if (!this.pending) this.exit()
+    if (!this.pending && !this.operating) this.exit()
   }
   exit() {
+    this.abortBuffer()
     this.cancelConfirmation()
     this.$emit('close')
   }
@@ -276,6 +321,9 @@ export default class FeedOperation extends ControlMixin {
     white-space: normal;
     touch-action: manipulation;
   }
+  .feed-buffer-state {
+    white-space: pre-line;
+  }
   .feed-ops {
     overflow: auto;
     overscroll-behavior: contain;
@@ -295,6 +343,9 @@ export default class FeedOperation extends ControlMixin {
   }
   .feed-illumination {
     gap: 12px;
+    > div:only-child {
+      grid-column: 1/-1;
+    }
     span {
       display: block;
       color: var(--muted);

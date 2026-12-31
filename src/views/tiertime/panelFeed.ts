@@ -128,7 +128,9 @@ export function panelObjects(
     } else if (filament && key.startsWith('filament_light_sensor ')) {
       if (readings) {
         const fields = ['filabuffer', 'filabuffer_role', 'filabuffer_feeder']
-        if (feed.lights.includes(key.slice('filament_light_sensor '.length))) fields.push('lux')
+        if (feed.lights.includes(key.slice('filament_light_sensor '.length))) {
+          fields.push('lux', 'filament_detected')
+        }
         selected[key] = fields
         continue
       }
