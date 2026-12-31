@@ -68,7 +68,11 @@
     "deleteFailed": "Löschen fehlgeschlagen",
     "notDeleted": "Die Datei wurde nicht gelöscht.",
     "uncertainDeletion": "Löschen Sie das Ergebnis nicht verfügbar",
-    "checkResult": "Erneut die Liste, um das Ergebnis zu überprüfen."
+    "checkResult": "Erneut die Liste, um das Ergebnis zu überprüfen.",
+    "pickAction": "Wählen Sie eine Aktion",
+    "calibrate": "Port kalibrieren",
+    "receiveFile": "Datei empfangen",
+    "cancel": "Abbrechen"
   },
   "en": {
     "local": "Local",
@@ -139,7 +143,11 @@
     "deleteFailed": "Delete failed",
     "notDeleted": "The file was not deleted.",
     "uncertainDeletion": "Delete result unavailable",
-    "checkResult": "Refresh the list to check the result."
+    "checkResult": "Refresh the list to check the result.",
+    "pickAction": "Select an action",
+    "calibrate": "Calibrate port",
+    "receiveFile": "Receive file",
+    "cancel": "Cancel"
   },
   "es": {
     "local": "Local",
@@ -210,7 +218,11 @@
     "deleteFailed": "Error al eliminar",
     "notDeleted": "El archivo no fue eliminado.",
     "uncertainDeletion": "Eliminar el resultado inaccesible",
-    "checkResult": "Revisa la lista para ver el resultado."
+    "checkResult": "Revisa la lista para ver el resultado.",
+    "pickAction": "Seleccione una acción",
+    "calibrate": "Calibrar puerto",
+    "receiveFile": "Recibir archivo",
+    "cancel": "Cancelar"
   },
   "fr": {
     "local": "Local",
@@ -281,7 +293,11 @@
     "deleteFailed": "Échec de la suppression",
     "notDeleted": "Le fichier n’a pas été supprimé.",
     "uncertainDeletion": "Supprimer le résultat inaccessible",
-    "checkResult": "Rénover la liste pour vérifier le résultat."
+    "checkResult": "Rénover la liste pour vérifier le résultat.",
+    "pickAction": "Choisir une action",
+    "calibrate": "Calibrer le port",
+    "receiveFile": "Recevoir le fichier",
+    "cancel": "Annuler"
   },
   "it": {
     "local": "Locale",
@@ -352,7 +368,11 @@
     "deleteFailed": "Eliminazione non riuscita",
     "notDeleted": "Il file non è stato cancellato.",
     "uncertainDeletion": "Rimuovere il risultato non disponibile",
-    "checkResult": "Ristrutturare la lista per controllare il risultato."
+    "checkResult": "Ristrutturare la lista per controllare il risultato.",
+    "pickAction": "Selezionare un’azione",
+    "calibrate": "Calibra porta",
+    "receiveFile": "Ricevi file",
+    "cancel": "Annulla"
   },
   "ja": {
     "local": "本体",
@@ -423,7 +443,11 @@
     "deleteFailed": "削除失敗",
     "notDeleted": "ファイルは削除されていません。",
     "uncertainDeletion": "削除結果 未利用",
-    "checkResult": "リストを更新して結果をチェックします。"
+    "checkResult": "リストを更新して結果をチェックします。",
+    "pickAction": "行動を選択",
+    "calibrate": "ポートをキャリブレーション",
+    "receiveFile": "ファイルを受信",
+    "cancel": "キャンセル"
   },
   "ko": {
     "local": "로컬",
@@ -494,7 +518,11 @@
     "deleteFailed": "삭제 실패",
     "notDeleted": "파일은 삭제되지 않았습니다.",
     "uncertainDeletion": "삭제 결과 미확인",
-    "checkResult": "결과를 확인하기 위해 목록을 새롭게 합니다."
+    "checkResult": "결과를 확인하기 위해 목록을 새롭게 합니다.",
+    "pickAction": "작업 선택",
+    "calibrate": "포트 캘리브레이션",
+    "receiveFile": "파일 수신",
+    "cancel": "취소"
   },
   "nl": {
     "local": "Lokaal",
@@ -565,7 +593,11 @@
     "deleteFailed": "Verwijderen mislukt",
     "notDeleted": "Het bestand is niet verwijderd.",
     "uncertainDeletion": "Verwijder resultaat ontoegankelijk",
-    "checkResult": "Vernieuw de lijst om het resultaat te controleren."
+    "checkResult": "Vernieuw de lijst om het resultaat te controleren.",
+    "pickAction": "Kies een actie",
+    "calibrate": "Kalibreer poort",
+    "receiveFile": "Ontvang bestand",
+    "cancel": "Annuleren"
   },
   "pl": {
     "local": "Lokalne",
@@ -636,7 +668,11 @@
     "deleteFailed": "Błąd usuwania",
     "notDeleted": "Archiwum nie zostało usunięte.",
     "uncertainDeletion": "Usunięcie wyników nie dostępnych",
-    "checkResult": "Odśwież listę, aby sprawdzić wynik."
+    "checkResult": "Odśwież listę, aby sprawdzić wynik.",
+    "pickAction": "Wybierz działanie",
+    "calibrate": "Kalibruj port",
+    "receiveFile": "Odbierz plik",
+    "cancel": "Anuluj"
   },
   "pt": {
     "local": "Local",
@@ -707,7 +743,11 @@
     "deleteFailed": "Falha ao eliminar",
     "notDeleted": "O arquivo não foi excluído.",
     "uncertainDeletion": "Eliminar o resultado não disponível",
-    "checkResult": "Revisão da lista para verificar o resultado."
+    "checkResult": "Revisão da lista para verificar o resultado.",
+    "pickAction": "Escolha uma ação",
+    "calibrate": "Calibrar Porta",
+    "receiveFile": "Receber Ficheiro",
+    "cancel": "Cancelar"
   },
   "ru": {
     "local": "Локально",
@@ -778,7 +818,11 @@
     "deleteFailed": "Ошибка удаления",
     "notDeleted": "Файл не был удален.",
     "uncertainDeletion": "Изъятие результата недоступно",
-    "checkResult": "Обновьте список, чтобы проверить результат."
+    "checkResult": "Обновьте список, чтобы проверить результат.",
+    "pickAction": "Выберите действие",
+    "calibrate": "Калибровать порт",
+    "receiveFile": "Получить файл",
+    "cancel": "Отмена"
   },
   "tr": {
     "local": "Yerel",
@@ -849,7 +893,11 @@
     "deleteFailed": "Silme başarısız",
     "notDeleted": "Dosya kaldırılmadı.",
     "uncertainDeletion": "Sonuçları silin, mevcut değil",
-    "checkResult": "Sonuçları kontrol etmek için listesini yenilemek."
+    "checkResult": "Sonuçları kontrol etmek için listesini yenilemek.",
+    "pickAction": "Bir eylemi seçin",
+    "calibrate": "Portu Kalibre Et",
+    "receiveFile": "Dosya Al",
+    "cancel": "İptal"
   },
   "zh-CN": {
     "local": "本地",
@@ -920,7 +968,11 @@
     "deleteFailed": "删除失败",
     "notDeleted": "文件未删除。",
     "uncertainDeletion": "删除结果异常",
-    "checkResult": "请刷新文件列表检查结果。"
+    "checkResult": "请刷新文件列表检查结果。",
+    "pickAction": "选择操作",
+    "calibrate": "校正端口",
+    "receiveFile": "接收文件",
+    "cancel": "取消"
   },
   "zh-HK": {
     "local": "本地",
@@ -991,6 +1043,10 @@
     "deleteFailed": "刪除失敗",
     "notDeleted": "文件未刪除。",
     "uncertainDeletion": "刪除結果異常",
-    "checkResult": "請刷新文件列表檢查結果。"
+    "checkResult": "請刷新文件列表檢查結果。",
+    "pickAction": "選擇操作",
+    "calibrate": "校正端口",
+    "receiveFile": "接收文件",
+    "cancel": "取消"
   }
 }

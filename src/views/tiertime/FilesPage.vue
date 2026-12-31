@@ -158,13 +158,24 @@
         >
       </div>
     </div>
-    <panel-dialog
+    <panel-choice
       v-if="port"
       :title="labels.port"
-      :message="labels.unavailable"
+      :wide="wide"
+      :message="labels.pickAction"
+      :options="[labels.calibrate, labels.receiveFile]"
+      :cancel="labels.cancel"
+      @choose="explainPort"
+      @close="closePort"
+    />
+    <panel-action-dialog
+      v-if="portAction !== null"
+      :wide="wide"
+      :title="labels.unavailable"
+      :message="portHint"
       :accept="labels.ok"
-      @close="port = false"
-      @accept="port = false"
+      @close="closePort"
+      @accept="closePort"
     />
   </section>
 </template>
@@ -183,11 +194,12 @@ import {
 } from './fileBrowser'
 import FileDetails from './FileDetails.vue'
 import fileIcon from './icons/file_black.svg'
-import PanelDialog from './PanelDialog.vue'
+import PanelActionDialog from './PanelActionDialog.vue'
+import PanelChoice from './PanelChoice.vue'
 import ScreenIcon from './ScreenIcon.vue'
 import SettingsAccess, { readOnly } from './settingsAccess'
 
-@Component({ components: { FileDetails, PanelDialog, ScreenIcon } })
+@Component({ components: { FileDetails, PanelActionDialog, PanelChoice, ScreenIcon } })
 export default class FilesPage extends SettingsAccess {
   @Prop(Boolean) readonly wide!: boolean
   readonly fileIcon = fileIcon
@@ -199,6 +211,23 @@ export default class FilesPage extends SettingsAccess {
   visible = !document.hidden
   selected = ''
   port = false
+  portAction: number | null = null
+  get portHint() {
+    const action = this.portAction === 0 ? this.labels.calibrate : this.labels.receiveFile
+    const explanation = this.$i18n.locale.startsWith('zh')
+      ? '网页未连接 USB 串口接收程序。请在 ScreenQML 中使用此功能。U 盘文件可在「U盘」中浏览。'
+      : 'The web panel has no USB serial receiver. Use ScreenQML for this operation. Open the USB tab to browse a flash drive.'
+    return action + '\n' + explanation
+  }
+  explainPort(index: number) {
+    this.port = false
+    this.portAction = index
+  }
+  closePort() {
+    this.port = false
+    this.portAction = null
+    if (this.dirty) this.reload()
+  }
   rows: (ReturnType<typeof describeFile> & { thumb: string; file: PrintFile })[] = []
   private revision = 0
   private loadRevision = 0
@@ -252,18 +281,19 @@ export default class FilesPage extends SettingsAccess {
     this.cancel()
     this.selected = ''
     this.port = false
+    this.portAction = null
     this.folders = bySource([])
     this.rows = []
     if (!this.session) return
     this.unsubscribe = this.$store.subscribeAction(({ type, payload }) => {
       if (type !== 'socket/notifyFilelistChanged' || payload?.item?.root !== 'gcodes') return
-      if (this.selected) {
+      if (this.selected || this.port || this.portAction !== null) {
         this.dirty = true
         return
       }
       window.clearTimeout(this.refresh)
       this.refresh = window.setTimeout(() => {
-        if (this.selected) this.dirty = true
+        if (this.selected || this.port || this.portAction !== null) this.dirty = true
         else this.reload()
       }, 220)
     })
