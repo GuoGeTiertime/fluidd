@@ -11,6 +11,15 @@
       'tt-landscape': landscape
     }"
   >
+    <print-result
+      v-if="result && !temperatureFault && !away"
+      :key="result.state"
+      :job="result"
+      :current="jobState"
+      :idle="idle"
+      :wide="landscape"
+      @close="result = null"
+    />
     <panel-waiting
       v-if="waitingForPrint"
       :title="homeDetail === 'pause' ? jobWords.pause : jobWords.resume"
@@ -348,6 +357,7 @@ import { panelLabels } from './panelLabels'
 import { isPanel, panelSession } from './panelSession'
 import { firstThermalIssue, nozzleNumber } from './printer'
 import { printLabels } from './printParameters'
+import { finishedPrint, type JobState } from './printResult'
 import PrintStatus from './PrintStatus.vue'
 import ScreenIcon from './ScreenIcon.vue'
 import ScreenNavigation from './ScreenNavigation.vue'
@@ -369,6 +379,7 @@ type Dialog =
     PrintStatus,
     ScreenIcon,
     ScreenNavigation,
+    PrintResult: () => import('./PrintResult.vue'),
     PanelWaiting: () => import('./PanelWaiting.vue'),
     DashboardDialog: () => import('./DashboardDialog.vue'),
     FilesPage: () => import('./FilesPage.vue'),
@@ -440,14 +451,33 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
     }
   }
 
+  result: JobState | null = null
+  get jobState(): JobState | null {
+    const stats = this.$typedState.printer.printer.print_stats
+    if (!this.available || !stats?.filename) return null
+    return {
+      state: stats.state,
+      file: stats.filename,
+      id: JSON.stringify([
+        this.$typedGetters['config/getTokenKeys'].userToken,
+        this.$typedState.socket.connectionId,
+        stats.filename
+      ])
+    }
+  }
+  @Watch('jobState')
+  showResult(next: JobState | null, previous: JobState | null) {
+    if (this.result && (this.result.id !== next?.id || this.result.state !== next.state)) {
+      this.result = null
+    }
+    if (!finishedPrint(next, previous) || this.prompt || this.temperatureFault) return
+    this.homeDetail = null
+    if (this.dialog === 'adjust') this.dialog = null
+    if (!this.away) this.result = next
+  }
   stopJob = ''
   get currentJob() {
-    if (!this.printActive || !this.available) return ''
-    return JSON.stringify([
-      this.$typedGetters['config/getTokenKeys'].userToken,
-      this.$typedState.socket.connectionId,
-      this.$typedState.printer.printer.print_stats?.filename
-    ])
+    return this.printActive ? (this.jobState?.id ?? '') : ''
   }
   get canStop() {
     return !!this.currentJob && !this.printPending
