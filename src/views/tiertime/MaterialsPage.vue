@@ -4,13 +4,13 @@
     :class="{ 'sensor-page': mode === 'sensors' }"
   >
     <div
-      v-if="mode === 'sensors' || (detail && !isEditor && !picking)"
+      v-if="mode === 'sensors' || detail === 'slots'"
       class="detail-header"
     >
       <div class="detail-heading">
         <small>{{ sensorWords.path }}</small>
-        <h1>{{ mode === 'sensors' ? sensorWords.sensors : detailTitle }}</h1>
-        <small v-if="detail">{{ detailLabel }}</small>
+        <h1>{{ mode === 'sensors' ? sensorWords.sensors : ui.record }}</h1>
+        <small v-if="detail">{{ recordLabel }}</small>
       </div>
       <button
         type="button"
@@ -56,6 +56,14 @@
         :local-temperatures="localTemperatures"
         @select="selectTool"
         @setup="openTemperature"
+      />
+      <nozzle-configuration
+        v-else-if="detail === 'config'"
+        :context="context"
+        :wide="landscape"
+        :name="displayName"
+        :configured="hasLocalRecord"
+        @close="closeDetail"
       />
       <material-choice
         v-else-if="picking"
@@ -329,70 +337,6 @@
           @close="newSlot = false"
         />
       </section>
-      <section
-        v-else
-        class="spool-detail"
-      >
-        <div class="detail-panel">
-          <template v-if="buffer">
-            <h3>{{ ui.buffer }} {{ bufferIndex + 1 }} · {{ ui.nozzle }} {{ tool + 1 }}</h3>
-            <div class="data-line"
-              >{{ ui.feedMode }}<strong>{{ buffer.manual ? ui.manual : ui.auto }}</strong></div
-            >
-            <div class="data-line"
-              >{{ ui.usedSource }}<strong>{{ buffer.active || '—' }}</strong></div
-            >
-            <div class="data-line"
-              >{{ ui.state }}<strong>{{ warning || feedStatus(buffer.mode) }}</strong></div
-            >
-            <button
-              v-for="(item, i) in buffer.channels"
-              :key="item.name"
-              type="button"
-              @click="openNode(buffer.key, item.name, 'route')"
-            >
-              {{ ui.route }} {{ channelLabel(bufferIndex, i) }} · {{ feedStatus(item.state) }}
-            </button>
-          </template>
-          <template v-else>
-            <h3>{{ ui.nozzle }} {{ tool + 1 }}</h3>
-            <div class="data-line">{{ ui.binding }}<strong>{{ activeRecord }}</strong></div>
-            <div class="data-line"
-              >{{ ui.diameter
-              }}<strong>{{ toolConfig(tool).nozzle_diameter ?? '—' }} mm</strong></div
-            >
-            <div class="data-line"
-              >{{ ui.minExtrude }}<strong>{{ minExtrusion(tool) }} °C</strong></div
-            >
-            <div class="data-line">{{ ui.maxTemp }}<strong>{{ maximum || '—' }} °C</strong></div>
-            <div
-              v-if="tools.length > 1"
-              class="data-line"
-              >{{ ui.singleMode }}<strong>{{ singleTool ? ui.on : ui.off }}</strong></div
-            >
-          </template>
-        </div>
-        <div class="detail-panel">
-          <h3>{{ buffer ? ui.bufferStatus : ui.nozzleSettings }}</h3>
-          <button
-            v-if="buffer"
-            type="button"
-            @click="$emit('view', 'sensors')"
-            >{{ ui.sensors }}</button
-          >
-          <button
-            type="button"
-            @click="detail = 'slots'"
-            >{{ ui.record }}</button
-          >
-          <button
-            type="button"
-            @click="$emit('view', 'nozzles')"
-            >{{ ui.nozzles }} · T{{ tool }}</button
-          >
-          <small>{{ ui.noSwitch }}</small>
-        </div>
-      </section>
     </template>
     <span
       v-else
@@ -423,11 +367,13 @@ import FeedModeGuide from './FeedModeGuide.vue'
 import type { ModeProgress } from './feedModes'
 import FeedOperation from './FeedOperation.vue'
 import FeedOverview from './FeedOverview.vue'
-import { bufferRows, channelLabel, cutContext, routeReady, storedSlots, viewedSlot } from './feeds'
+import { bufferRows, cutContext, routeReady, storedSlots, viewedSlot } from './feeds'
 import type { SpoolNote } from './feeds'
 import ManualLoading from './ManualLoading.vue'
 import MaterialChoice from './MaterialChoice.vue'
+import NozzleConfiguration from './NozzleConfiguration.vue'
 import NozzleControls from './NozzleControls.vue'
+import { nozzleFamily } from './nozzleMode'
 import NumberPad from './NumberPad.vue'
 import { panelSession } from './panelSession'
 import { languageId } from './settingsLabels'
@@ -441,6 +387,7 @@ type Detail = 'pickTool' | 'pickSlot' | 'slots' | 'edit' | 'config' | 'temperatu
   components: {
     DiagnosticsPage,
     NozzleControls,
+    NozzleConfiguration,
     NumberPad,
     FeedOverview,
     FeedModeGuide,
@@ -544,12 +491,11 @@ export default class MaterialsPage extends ControlMixin {
   }
   visibility() {
     if (document.hidden) {
-      if (this.isEditor || this.picking) this.closeDetail()
+      if (this.isEditor || this.picking || this.detail === 'config') this.closeDetail()
       this.rememberCut('')
       this.guide = null
     }
   }
-  readonly channelLabel = channelLabel
   get picking() {
     return this.detail === 'pickSlot' || this.detail === 'pickTool'
   }
@@ -578,23 +524,8 @@ export default class MaterialsPage extends ControlMixin {
   get isEditor() {
     return this.detail === 'edit' || this.detail === 'temperature' || this.detail === 'parameters'
   }
-  get activeRecord() {
-    const n = this.activeSlot(this.tool)
-    return n == null ? this.ui.unset : this.ui.spool + ' ' + (n + 1)
-  }
   get recordLabel() {
     return this.slot == null ? this.ui.unset : this.ui.spool + ' ' + (this.slot + 1)
-  }
-  get detailLabel() {
-    if (this.detail === 'config') {
-      return this.buffer
-        ? this.ui.buffer + ' ' + (this.bufferIndex + 1)
-        : this.ui.nozzle + ' ' + (this.tool + 1)
-    }
-    return this.recordLabel
-  }
-  get bufferIndex() {
-    return this.buffer ? this.allBuffers.indexOf(this.buffer) : -1
   }
   get allBuffers() {
     return bufferRows(this.machine).filter(row => this.tools.includes(row.tool))
@@ -671,11 +602,15 @@ export default class MaterialsPage extends ControlMixin {
     )
   }
   get canConfigure() {
-    if (!this.idle || !this.hasLocalRecord || this.buffered) return false
-    const config = this.machine.configfile.settings
-    return ['up300', 'up600'].some(model =>
-      ['single', 'dual'].every(
-        type => 'gcode_shell_command ' + model + 'select' + type + 'ex' in config
+    return (
+      this.idle &&
+      this.hasLocalRecord &&
+      !this.buffered &&
+      this.supports('RUN_SHELL_COMMAND') &&
+      !!nozzleFamily(
+        this.machine['gcode_macro VAR_MODEL'],
+        this.machine.configfile.settings,
+        this.tools
       )
     )
   }
@@ -720,14 +655,7 @@ export default class MaterialsPage extends ControlMixin {
       channels[0]
     )
   }
-  get warning() {
-    const b = this.buffer
-    return b
-      ? !b.powered
-        ? this.ui.off
-        : b.error || (b.jam ? this.ui.jam : b.runout ? this.ui.empty : '')
-      : ''
-  }
+
   get slot() {
     return viewedSlot(
       this.selectedSlot,
@@ -757,16 +685,7 @@ export default class MaterialsPage extends ControlMixin {
     if (this.slot != null) values.add(this.slot)
     return [...values].sort((a, b) => a - b)
   }
-  get detailTitle() {
-    switch (this.detail) {
-      case 'slots':
-        return this.ui.record
-      case 'config':
-        return this.buffered ? this.ui.bufferStatus : this.ui.nozzleSettings
-      default:
-        return this.ui.materialEditor
-    }
-  }
+
   get spool() {
     return this.tool === this.activeTool &&
       this.slot === this.activeSlot(this.tool) &&
@@ -918,7 +837,7 @@ export default class MaterialsPage extends ControlMixin {
   }
   @Watch('detail')
   reportDetail() {
-    this.$emit('guide', !!this.guide || this.isEditor || this.picking)
+    this.$emit('guide', !!this.guide || this.isEditor || this.picking || this.detail === 'config')
     this.$emit('nested', !!this.detail || !!this.guide)
     this.newSlot = false
     this.$el.scrollTop = 0

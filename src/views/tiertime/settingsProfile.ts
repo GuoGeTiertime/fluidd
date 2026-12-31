@@ -1,3 +1,4 @@
+import { isEqual } from 'lodash-es'
 import { record } from './controls'
 import { languages } from './settingsLabels'
 
@@ -71,6 +72,29 @@ export function readProfile(text: string): ScreenProfile {
     interval: settingInt(capture.intervalSeconds, 3600, 30),
     duration: settingInt(capture.durationMinutes, 10080, 720)
   })
+}
+
+// Verify all fields after upload, allowing the server to format or reorder the JSON.
+export function sameSettings(actual: string, expected: string) {
+  return isEqual(parseConfig(actual), parseConfig(expected))
+}
+
+// Only an explicitly confirmed nozzle change updates the native slot layout.
+// Individual filament records are kept, even when switching to one nozzle.
+export function patchNozzles(text: string, current: 'single' | 'dual', next: 'single' | 'dual') {
+  if (current === next) return
+  const data = parseConfig(text)
+  const group = data.filament_global
+  if (group !== undefined && !jsonObject(group)) return
+  const settings = record(group)
+  if (settings.extruder_type !== undefined && settings.extruder_type !== current) return
+  data.filament_global = {
+    ...settings,
+    extruder_type: next,
+    total_slots: next === 'dual' ? 4 : 1,
+    current_slot: 0
+  }
+  return JSON.stringify(data, null, 4) + '\n'
 }
 
 export function patchProfile(text: string, prior: ScreenProfile, change: Preference) {
