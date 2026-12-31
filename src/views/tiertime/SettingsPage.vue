@@ -165,11 +165,8 @@
 
     <text-pad
       v-if="rename"
-      :title="words.rename"
-      :hint="words.nameRules"
-      :pattern="allowedName"
+      :wide="landscape"
       :initial="name"
-      :limit="64"
       @close="rename = false"
       @apply="saveName"
     />

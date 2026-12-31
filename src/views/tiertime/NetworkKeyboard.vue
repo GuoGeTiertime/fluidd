@@ -8,11 +8,10 @@
   >
     <div class="net-line">
       <span
-        >{{ input.title
-        }}<template v-if="rows && input.hint"><br />{{ input.hint }}</template></span
+        >{{ input.title }}<template v-if="rows && hint"><br />{{ hint }}</template></span
       >
       <button
-        v-if="!rows"
+        v-if="!rows && !hideBack"
         type="button"
         class="net-back"
         @click="$emit('cancel')"
@@ -20,7 +19,11 @@
       >
     </div>
     <div class="net-key-input">
-      <span v-if="input.hint && !rows">{{ input.hint }}</span>
+      <span
+        v-if="hint && !rows"
+        :class="{ warn: !valid }"
+        >{{ hint }}</span
+      >
       <div class="net-line">
         <input
           ref="field"
@@ -34,6 +37,7 @@
           :aria-label="input.title"
           :placeholder="placeholder"
           :maxlength="input.max"
+          :aria-invalid="!valid"
           @input="edit"
           @keydown.enter.prevent="accept"
         />
@@ -139,6 +143,7 @@
       <button
         type="button"
         class="net-primary"
+        :disabled="!valid"
         @click="accept"
         >{{ words.confirm }}</button
       >
@@ -158,6 +163,9 @@ import ScreenIcon from './ScreenIcon.vue'
 export default class NetworkKeyboard extends Vue {
   @Prop({ required: true, type: Object }) readonly input!: Keyboard
   @Prop({ required: true, type: Object }) readonly words!: NetworkWords
+  @Prop(RegExp) readonly pattern?: RegExp
+  @Prop(String) readonly warning?: string
+  @Prop(Boolean) readonly hideBack!: boolean
   @Prop(Boolean) readonly rows!: boolean
   readonly shift = shift
   readonly erase = erase
@@ -168,6 +176,12 @@ export default class NetworkKeyboard extends Vue {
   second = false
   revealed = false
 
+  get valid() {
+    return !this.pattern || this.pattern.test(this.edited ? this.text : (this.input.value ?? ''))
+  }
+  get hint() {
+    return this.valid ? this.input.hint : this.warning
+  }
   get secret() {
     return this.input.mode === 'password'
   }
@@ -236,6 +250,7 @@ export default class NetworkKeyboard extends Vue {
     })
   }
   accept() {
+    if (!this.valid) return
     const result = this.edited ? this.text : (this.input.value ?? '')
     this.text = ''
     this.revealed = false

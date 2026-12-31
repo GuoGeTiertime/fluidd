@@ -14,6 +14,9 @@
         :input="input"
         :words="words"
         :rows="wide"
+        :pattern="pattern"
+        :warning="warning"
+        :hide-back="hideBack"
         @confirm="submit"
         @cancel="$emit('close')"
       />
@@ -28,6 +31,9 @@ import { networkLabels } from './networkLabels'
 import { isPanel } from './panelSession'
 @Component({ components: { NetworkKeyboard } })
 export default class MaterialKeyboard extends Vue {
+  @Prop(Boolean) readonly hideBack!: boolean
+  @Prop(RegExp) readonly pattern?: RegExp
+  @Prop(String) readonly warning?: string
   @Prop(String) readonly accept?: string
   @Prop(String) readonly title!: string
   @Prop(String) readonly initial!: string
@@ -90,6 +96,33 @@ export default class MaterialKeyboard extends Vue {
       width: min(180px, 33vw);
     }
   }
+  @media (max-width: 455px) and (orientation: portrait) {
+    .net-keyboard {
+      gap: 8px;
+      .net-keys {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .net-keys button {
+        min-height: 44px;
+        height: clamp(44px, 20dvh - 79px, 74px);
+      }
+      .net-utility {
+        flex-wrap: nowrap;
+        gap: 5px;
+        margin-top: 8px;
+      }
+      .net-utility button {
+        min-height: 52px;
+        flex: 1;
+        padding: 1px;
+        font-size: 15px;
+      }
+      .net-key-actions button {
+        min-height: 58px;
+      }
+    }
+  }
   @media (min-width: 456px) and (max-width: 519px) and (orientation: portrait) {
     .net-keyboard {
       gap: 12px;
@@ -116,6 +149,9 @@ export default class MaterialKeyboard extends Vue {
   }
   .net-key-actions button:last-child {
     margin-right: 0;
+  }
+  &:not(.material-wide) .net-keyboard > .net-line {
+    min-height: 64px;
   }
   &.material-device:not(.material-wide) .net-key-actions {
     margin-right: 16.667vw;
