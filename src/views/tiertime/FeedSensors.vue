@@ -12,7 +12,8 @@
           v-if="group.row"
           :data-calibrate="group.row.name"
           type="button"
-          disabled
+          :disabled="!canCalibrate(group.row)"
+          @click="openCalibration(group.row)"
           >{{ words.calibrate }}</button
         >
       </header>
@@ -40,6 +41,12 @@
         </div>
       </section>
     </section>
+    <light-calibration
+      v-if="calibration && watching"
+      :target="calibration"
+      :lights="lights"
+      @close="dismiss"
+    />
     <optical-card
       v-if="selection?.light"
       :key="selection.id"
@@ -67,12 +74,14 @@ import locales from './feedLocales.json'
 import type { BufferRow } from './feeds'
 import { sensorGroups, type Lamp, type Signal } from './feedSensors'
 import FeedSignal from './FeedSignal.vue'
+import { automaticLight, sensorTarget, type LightTarget } from './lightCalibration'
+import LightCalibration from './LightCalibration.vue'
 import OpticalCard from './OpticalCard.vue'
 import PanelDialog from './PanelDialog.vue'
 import { panelSession } from './panelSession'
 import { languageId } from './settingsLabels'
 
-@Component({ components: { FeedSignal, OpticalCard, PanelDialog } })
+@Component({ components: { FeedSignal, LightCalibration, OpticalCard, PanelDialog } })
 export default class FeedSensors extends ControlMixin {
   @Prop({ type: Array, required: true }) readonly buffers!: BufferRow[]
   @Prop({ type: Array, required: true }) readonly lights!: Lamp[]
@@ -80,6 +89,7 @@ export default class FeedSensors extends ControlMixin {
   hidden = document.hidden
   private dormant: ReturnType<typeof sensorGroups> = []
   selected = ''
+  calibration: LightTarget | null = null
   inspection: string[] = []
   readonly stream = panelSession.status
   get panelActive() {
@@ -114,14 +124,35 @@ export default class FeedSensors extends ControlMixin {
       : ''
   }
   isVisible(point: Signal) {
-    if (!this.watching || this.selected || !point.light) return false
+    if (!this.watching || this.selected || this.calibration || !point.light) return false
     return (
       !panelSession.active ||
       (this.visible.includes(point.id) &&
         panelSession.status.lightScope?.includes(point.id) === true)
     )
   }
+  canCalibrate(row: BufferRow) {
+    return (
+      this.watching &&
+      !this.calibration &&
+      !this.selected &&
+      this.feedAllowed &&
+      this.stream.ready &&
+      this.tools.includes(row.tool) &&
+      (!this.singleTool || row.tool === 0) &&
+      automaticLight(row) &&
+      !!sensorTarget(row, this.lights, this.words)
+    )
+  }
+  openCalibration(row: BufferRow) {
+    if (!this.canCalibrate(row)) return
+    const target = sensorTarget(row, this.lights, this.words)
+    if (!target) return
+    this.calibration = target
+    this.scope([])
+  }
   inspect(point: Signal) {
+    if (this.calibration) return
     if (!this.watching) return
     this.selected = point.id
     if (point.light && panelSession.active) {
@@ -136,12 +167,16 @@ export default class FeedSensors extends ControlMixin {
     else this.inspect(this.selection)
   }
   dismiss() {
+    this.calibration = null
     this.selected = ''
     this.scope(this.visible)
   }
   scope(names: string[]) {
     if (this.active && panelSession.active) {
-      this.$emit('scope', this.hidden ? 'main' : { lights: names, overview: true })
+      this.$emit(
+        'scope',
+        this.hidden ? 'main' : { lights: this.calibration ? [] : names, overview: true }
+      )
     }
   }
   @Watch('printerKey')
@@ -152,6 +187,7 @@ export default class FeedSensors extends ControlMixin {
     this.selected = ''
     this.visible = []
     if (!this.watching) {
+      this.calibration = null
       this.scope([])
       return
     }
@@ -190,7 +226,7 @@ export default class FeedSensors extends ControlMixin {
             return
           }
           this.visible = names
-          if (!this.selected) this.scope(names)
+          if (!this.selected && !this.calibration) this.scope(names)
         }, 240)
       },
       { root }
