@@ -16,7 +16,11 @@
     "sent": "Kommando send. Werte folgen Drucker Feedback.",
     "failed": "Die Befehlschaft konnte nicht eingereicht werden.",
     "ok": "OK",
-    "cancel": "Abbrechen"
+    "cancel": "Abbrechen",
+    "log": "Druckprotokoll",
+    "emptyLog": "Keine Log-Nachrichten",
+    "returnToPage": "Zurück zur aktuellen Seite",
+    "info": "Druckinfo"
   },
   "en": {
     "settings": "Print Settings",
@@ -35,7 +39,11 @@
     "sent": "Command sent. Values follow printer feedback.",
     "failed": "The command could not be submitted.",
     "ok": "OK",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "log": "Print log",
+    "emptyLog": "No log messages",
+    "returnToPage": "Back to current page",
+    "info": "Print information"
   },
   "es": {
     "settings": "Ajustes",
@@ -54,7 +62,11 @@
     "sent": "Comando enviado. Valores sigue el feedback de la impresora.",
     "failed": "El mandato no podía ser enviado.",
     "ok": "Aceptar",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "log": "Registro",
+    "emptyLog": "No hay mensajes de log",
+    "returnToPage": "Volver a la página actual",
+    "info": "Info de impresión"
   },
   "fr": {
     "settings": "Réglages",
@@ -73,7 +85,11 @@
     "sent": "Commande envoyée.Values suivi le feedback d'imprimante.",
     "failed": "Le commandement ne pouvait pas être soumis.",
     "ok": "OK",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "log": "Journal",
+    "emptyLog": "Pas de messages log",
+    "returnToPage": "Retour à la page actuelle",
+    "info": "Infos d’impression"
   },
   "it": {
     "settings": "Opzioni",
@@ -92,7 +108,11 @@
     "sent": "Commando inviato. valori seguono il feedback della stampante.",
     "failed": "Il comando non può essere presentato.",
     "ok": "OK",
-    "cancel": "Annulla"
+    "cancel": "Annulla",
+    "log": "Registro",
+    "emptyLog": "Nessun messaggio di log",
+    "returnToPage": "Torna alla pagina attuale",
+    "info": "Info stampa"
   },
   "ja": {
     "settings": "印刷設定",
@@ -111,7 +131,11 @@
     "sent": "コマンド送信 価値観 プリンターフィードバックをフォロー",
     "failed": "命令は提出できなかった。",
     "ok": "OK",
-    "cancel": "キャンセル"
+    "cancel": "キャンセル",
+    "log": "印刷ログ",
+    "emptyLog": "メッセージ 無 ログ",
+    "returnToPage": "現行ページへ戻る",
+    "info": "印刷情報"
   },
   "ko": {
     "settings": "출력 설정",
@@ -130,7 +154,11 @@
     "sent": "명령 보내기. 값은 인쇄기 반응을 따릅니다.",
     "failed": "명령은 제출할 수 없었다.",
     "ok": "확인",
-    "cancel": "취소"
+    "cancel": "취소",
+    "log": "출력 로그",
+    "emptyLog": "로그가 없습니다",
+    "returnToPage": "현재 페이지로 돌아가기",
+    "info": "출력 정보"
   },
   "nl": {
     "settings": "Printopties",
@@ -149,7 +177,11 @@
     "sent": "Command verzonden. waarden volgen printer feedback.",
     "failed": "De opdracht kon niet worden ingediend.",
     "ok": "OK",
-    "cancel": "Annuleren"
+    "cancel": "Annuleren",
+    "log": "Printlog",
+    "emptyLog": "Geen logberichten",
+    "returnToPage": "Terug naar de huidige pagina",
+    "info": "Printinfo"
   },
   "pl": {
     "settings": "Ustawienia",
@@ -168,7 +200,11 @@
     "sent": "Wymagania: Wymaga: Wytwarzanie opinii drukarki.",
     "failed": "Komendy nie można było złożyć.",
     "ok": "OK",
-    "cancel": "Anuluj"
+    "cancel": "Anuluj",
+    "log": "Dziennik",
+    "emptyLog": "Nie ma log wiadomości",
+    "returnToPage": "Powrót do aktualnej strony",
+    "info": "Info o druku"
   },
   "pt": {
     "settings": "Definições",
@@ -187,7 +223,11 @@
     "sent": "Comando enviado. Valores seguem feedback de impressora.",
     "failed": "O mandamento não podia ser apresentado.",
     "ok": "OK",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "log": "Registo",
+    "emptyLog": "Não registar mensagens",
+    "returnToPage": "Voltar para a página atual",
+    "info": "Info de impressão"
   },
   "ru": {
     "settings": "Параметры",
@@ -206,7 +246,11 @@
     "sent": "Команды отправляются. ценности следуют отзывам принтера.",
     "failed": "Приказ не мог быть представлен.",
     "ok": "OK",
-    "cancel": "Отмена"
+    "cancel": "Отмена",
+    "log": "Журнал",
+    "emptyLog": "Нет сообщений в лог",
+    "returnToPage": "Вернуться на текущую страницу",
+    "info": "О печати"
   },
   "tr": {
     "settings": "Baskı ayarı",
@@ -225,7 +269,11 @@
     "sent": "Not: Not: not: not : not : Not : not: Not : Not:not : not",
     "failed": "Komut gönderilemezdi.",
     "ok": "Tamam",
-    "cancel": "İptal"
+    "cancel": "İptal",
+    "log": "Baskı günlüğü",
+    "emptyLog": "Hiçbir mesaj kaydı",
+    "returnToPage": "Mevcut sayfaya geri dön",
+    "info": "Baskı bilgisi"
   },
   "zh-CN": {
     "settings": "打印参数",
@@ -244,7 +292,11 @@
     "sent": "命令已发送，数值以打印机回报为准。",
     "failed": "无法提交命令。",
     "ok": "确定",
-    "cancel": "取消"
+    "cancel": "取消",
+    "log": "打印日志",
+    "emptyLog": "暂无日志",
+    "returnToPage": "返回当前页面",
+    "info": "打印信息"
   },
   "zh-HK": {
     "settings": "列印參數",
@@ -263,6 +315,10 @@
     "sent": "命令已發送，數值以印表機回報為準。",
     "failed": "無法提交命令。",
     "ok": "確定",
-    "cancel": "取消"
+    "cancel": "取消",
+    "log": "打印日誌",
+    "emptyLog": "暫無日誌",
+    "returnToPage": "返回當前頁面",
+    "info": "打印信息"
   }
 }

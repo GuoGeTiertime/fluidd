@@ -1,0 +1,104 @@
+<template>
+  <div
+    class="dashboard-overlay"
+    @keydown.esc.prevent.stop="$emit('close')"
+  >
+    <section
+      ref="panel"
+      class="dashboard-dialog"
+      role="dialog"
+      :aria-label="title"
+      aria-modal="true"
+      tabindex="-1"
+    >
+      <h2>{{ title }}</h2>
+      <div
+        class="dashboard-scroll"
+        :class="{ 'dashboard-log': !!messages }"
+      >
+        <div
+          v-for="(line, i) in messages"
+          :key="i"
+          >{{ line }}</div
+        >
+        <slot />
+      </div>
+      <button
+        type="button"
+        class="dashboard-back"
+        @click="$emit('close')"
+        >{{ back }}</button
+      >
+    </section>
+  </div>
+</template>
+<script lang="ts">
+import { Component, Prop, Vue } from 'vue-property-decorator'
+
+@Component
+export default class DashboardDialog extends Vue {
+  @Prop({ type: String, required: true }) readonly title!: string
+  @Prop({ type: String, required: true }) readonly back!: string
+  @Prop(Array) readonly messages?: string[]
+  mounted() {
+    ;(this.$refs.panel as HTMLElement).focus({ preventScroll: true })
+  }
+}
+</script>
+<style scoped lang="scss">
+.dashboard-overlay {
+  grid-area: page;
+  min-height: 0;
+  min-width: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #030a11d9;
+}
+.dashboard-dialog {
+  width: min(500px, 100% - 32px);
+  max-height: calc(100% - 32px);
+  min-width: 0;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  padding: clamp(15px, 4cqw, 23px);
+  background: var(--surface);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-wrap: anywhere;
+  outline: none;
+  h2 {
+    font-size: clamp(22px, 4.67cqw, 28px);
+    line-height: 1.43;
+  }
+  .dashboard-scroll {
+    overflow: auto;
+    min-height: 0;
+    font-size: clamp(16px, 3.34cqw, 20px);
+    color: var(--muted);
+    line-height: 1.45;
+    white-space: pre-wrap;
+    &.dashboard-log {
+      height: 300px;
+    }
+    > div + div {
+      margin-top: 12px;
+    }
+  }
+  button {
+    border-radius: 12px;
+    background: var(--blue);
+    color: var(--on-blue);
+    font-size: clamp(17px, 3.67cqw, 22px);
+    font-weight: 700;
+    min-height: clamp(52px, 13.34cqh, 80px);
+    flex-shrink: 0;
+    &:active {
+      background: var(--blue-down, #4298e9);
+    }
+  }
+}
+</style>

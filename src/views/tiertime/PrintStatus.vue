@@ -77,7 +77,7 @@
       type="button"
       class="tt-job-notice"
       :title="message"
-      @click="temperatureAlert ? $emit('details') : $router.push({ name: 'console' })"
+      @click="temperatureAlert ? $emit('details') : $emit('log')"
     >
       {{ message }}
     </button>
@@ -108,6 +108,7 @@ export default class PrintStatus extends Mixins(StateMixin, FilesMixin) {
 
   @Prop({ type: Boolean, required: true }) readonly landscape!: boolean
 
+  @Prop({ type: String, default: '' }) readonly latest!: string
   readonly jobIcon = job
 
   @Prop({ type: Number })
@@ -146,7 +147,9 @@ export default class PrintStatus extends Mixins(StateMixin, FilesMixin) {
     if (this.temperatureAlert) {
       return this.landscape && !this.printActive ? this.labels.printBlocked : this.temperatureAlert
     }
-    return this.$typedState.printer.printer.display_status?.message
+    return (
+      (this.printActive && this.latest) || this.$typedState.printer.printer.display_status?.message
+    )
   }
 
   get filename() {

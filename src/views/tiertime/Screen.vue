@@ -11,6 +11,13 @@
       'tt-landscape': landscape
     }"
   >
+    <dashboard-dialog
+      v-if="showLog && !away"
+      :title="jobWords.log"
+      :back="jobWords.returnToPage"
+      :messages="messages.length ? messages : [jobWords.emptyLog]"
+      @close="showLog = false"
+    />
     <print-settings
       v-if="dialog === 'adjust'"
       :wide="landscape"
@@ -25,7 +32,7 @@
       :settings="inSettings"
       :network="inNetwork"
       :files="inFiles"
-      :blocked="inNetwork && navigationBlocked"
+      :blocked="showLog || (inNetwork && navigationBlocked)"
       :can-maintain="canOpen('maintenance')"
       @home="dialog = null"
       @manage="!panel && openDialog('maintenance')"
@@ -83,8 +90,8 @@
       v-show="!away || !sleepHome"
       class="tt-home"
       :class="{ 'tt-printing': printActive, 'tt-stowed': away }"
-      :inert="away ? '' : null"
-      :aria-hidden="away"
+      :inert="away || showLog ? '' : null"
+      :aria-hidden="away || showLog"
     >
       <header class="tt-header">
         <h1 :title="deviceName">{{ deviceName }}</h1>
@@ -115,6 +122,8 @@
           :landscape="landscape"
           :temperature-alert="temperatureAlert"
           :model="model"
+          :latest="messages[messages.length - 1] || ''"
+          @log="showLog = true"
           @details="openDialog('temperature')"
         />
         <temperature-panel
@@ -158,7 +167,7 @@
           <button
             type="button"
             class="tt-key"
-            @click="$router.push({ name: 'console' })"
+            @click="showLog = true"
           >
             <screen-icon :src="icons.log" />{{ labels.log }}
           </button>
@@ -289,12 +298,14 @@ import pause from './icons/pause.svg'
 import resume from './icons/resume.svg'
 import adjust from './icons/settings.svg'
 import stop from './icons/stop.svg'
+import { jobSample, appendMessages } from './jobMessages'
 import { screenLabels } from './labels'
 import Maintenance from './Maintenance.vue'
 import PanelDialog from './PanelDialog.vue'
 import { panelLabels } from './panelLabels'
 import { isPanel, panelSession } from './panelSession'
 import { firstThermalIssue, nozzleNumber } from './printer'
+import { printLabels } from './printParameters'
 import PrintStatus from './PrintStatus.vue'
 import ScreenIcon from './ScreenIcon.vue'
 import ScreenNavigation from './ScreenNavigation.vue'
@@ -316,6 +327,7 @@ type Dialog =
     PrintStatus,
     ScreenIcon,
     ScreenNavigation,
+    DashboardDialog: () => import('./DashboardDialog.vue'),
     FilesPage: () => import('./FilesPage.vue'),
     NetworkPage: () => import('./NetworkPage.vue'),
     SettingsPage: () => import('./SettingsPage.vue'),
@@ -333,6 +345,26 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
   networkVisited = false
   navigationBlocked = false
   scheme: Scheme = 'classic'
+
+  showLog = false
+  messages: string[] = []
+  get jobWords() {
+    return printLabels(this.$i18n.locale)
+  }
+  get sample() {
+    if (!this.printActive) return null
+    const printer = this.$typedState.printer.printer
+    return jobSample(printer.print_stats, printer.display_status?.message)
+  }
+  @Watch('sample', { immediate: true })
+  updateMessages(
+    next: ReturnType<typeof jobSample> | null,
+    previous?: ReturnType<typeof jobSample> | null
+  ) {
+    if (!next || next.file !== previous?.file) this.showLog = false
+    const updated = appendMessages(this.messages, next, previous)
+    if (updated !== this.messages) this.messages = updated
+  }
 
   get inSettings() {
     return this.dialog === 'settings'
