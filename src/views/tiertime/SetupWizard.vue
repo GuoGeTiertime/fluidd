@@ -29,8 +29,16 @@
       :key="step"
       class="setup-body"
     >
+      <setup-wifi
+        v-if="step === 2"
+        :active="!saving && !error"
+        :landscape="wide"
+        :locale="locale"
+        panel
+        @blocked="wifiBlocked = $event"
+      />
       <div
-        v-if="step === 1"
+        v-else-if="step === 1"
         ref="list"
         class="setup-languages"
       >
@@ -61,7 +69,7 @@
         class="setup-next primary-key"
         :disabled="locked"
         @click="advance(step + 1)"
-        >{{ step === 1 ? t.save : t.start }}</button
+        >{{ step === 1 ? t.save : step === 2 ? t.next : t.start }}</button
       >
     </footer>
     <panel-dialog
@@ -87,17 +95,18 @@ import { languageId, languages } from './settingsLabels'
 import { patchSetup, readProfile, type ScreenProfile } from './settingsProfile'
 import locales from './setupLocales.json'
 
-@Component({ components: { PanelDialog, ScreenIcon } })
+@Component({ components: { PanelDialog, ScreenIcon, SetupWifi: () => import('./SetupWifi.vue') } })
 export default class SetupWizard extends SettingsAccess {
   @Prop(Boolean) readonly wide!: boolean
   readonly printerIcon = printerIcon
   readonly languages = languages
   selected: string = ''
   get title() {
-    return this.step === 1 ? this.t.language : this.t.welcome
+    return this.step === 2 ? this.t.wifi : this.step === 1 ? this.t.language : this.t.welcome
   }
   profile: ScreenProfile | null = null
   saving = false
+  wifiBlocked = false
   error = ''
   private readonly lifetime = new AbortController()
   get step() {
@@ -110,7 +119,7 @@ export default class SetupWizard extends SettingsAccess {
     return locales[this.locale]
   }
   get locked() {
-    return !this.profile || this.saving || !!this.error || !this.canChange
+    return !this.profile || this.saving || !!this.error || this.wifiBlocked || !this.canChange
   }
   current(session: string) {
     return (
@@ -132,10 +141,11 @@ export default class SetupWizard extends SettingsAccess {
     this.lifetime.abort()
   }
   private show(profile: ScreenProfile) {
-    if (profile.setupStep !== 0 && profile.setupStep !== 1) {
+    if (profile.setupStep !== 0 && profile.setupStep !== 1 && profile.setupStep !== 2) {
       this.$emit('close')
       return
     }
+    this.wifiBlocked = false
     this.profile = profile
     this.selected = languages.find(([id]) => id === this.locale)?.[2] ?? 'en_US'
     this.$emit('open')
