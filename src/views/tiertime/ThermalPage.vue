@@ -99,110 +99,34 @@
         v-if="hasTimer"
         type="button"
         class="main-key"
-        :disabled="!idle && !running"
+        :disabled="!canOpen"
         @click="openTimer"
       >
-        {{ ui.timed }}{{ running ? ' · ' + remaining : '' }}
+        {{ ui.timed }}{{ active && running && !showTimer ? ' · ' + remaining : '' }}
       </button>
     </div>
-    <v-dialog
-      v-if="hasTimer && showTimer"
-      :value="true"
-      :max-width="landscape ? 720 : 500"
-      :retain-focus="!edit"
-      @input="closeTimer"
-    >
-      <section
-        class="tt-pad heat-timer"
-        :class="{ 'wide-timer': landscape }"
-      >
-        <h2>{{ ui.timed }}</h2>
-        <span class="muted">{{ running ? ui.remaining + ' · ' + remaining : ui.preheatHint }}</span>
-        <div class="timer-fields">
-          <template v-if="!running">
-            <button
-              v-for="fieldItem in temperatureFields"
-              :key="fieldItem.key"
-              type="button"
-              @click="edit = fieldItem.key"
-            >
-              {{ fieldItem.label }} · {{ targets[fieldItem.key] || ui.off
-              }}{{ targets[fieldItem.key] ? ' °C' : '' }}
-            </button>
-          </template>
-          <button
-            type="button"
-            @click="edit = 'duration'"
-            >{{ landscape ? ui.durationShort : ui.duration }} · {{ targets.duration }}</button
-          >
-        </div>
-        <span
-          v-if="running"
-          class="warn"
-          >{{ ui.restartTimer }}</span
-        >
-        <div class="timer-actions">
-          <button
-            v-if="running"
-            type="button"
-            class="danger-key"
-            :disabled="!canStop"
-            @click="stop"
-            >{{ ui.stopHeat }}</button
-          >
-          <button
-            type="button"
-            class="main-key"
-            :disabled="!timerCommand"
-            @click="start"
-            >{{ running ? ui.extendHeat : ui.startHeat }}</button
-          >
-          <button
-            type="button"
-            @click="closeTimer"
-            >{{ ui.back }}</button
-          >
-        </div>
-        <number-pad
-          v-if="field"
-          :title="field.label"
-          :min="field.min"
-          :max="field.max"
-          :initial="targets[field.key]"
-          :off="field.key !== 'duration'"
-          :wide="landscape"
-          :timer="field.key"
-          @apply="setField"
-          @close="edit = null"
-        />
-      </section>
-    </v-dialog>
+    <timed-preheat
+      v-if="active && hasTimer && showTimer"
+      :wide="landscape"
+      :running="running"
+      :remaining="running ? remaining : ''"
+      @close="closeTimer"
+    />
   </section>
 </template>
 <script lang="ts">
 import { Component, Prop, Watch } from 'vue-property-decorator'
 import type { Fan } from '@/store/printer/types'
 import ControlMixin from './ControlMixin'
-import {
-  cycleFan,
-  integer,
-  numberValue,
-  record,
-  roomKey,
-  timedPreheat,
-  timerState
-} from './controls'
+import { cycleFan, numberValue, record, timerState } from './controls'
 import HeatTile from './HeatTile.vue'
 import fanIcon from './icons/fan.svg'
-import NumberPad from './NumberPad.vue'
 import PanelPager from './PanelPager.vue'
 import { panelSession } from './panelSession'
 import { thermalGroups, visiblePage } from './thermalLayout'
+import TimedPreheat from './TimedPreheat.vue'
 
-type Field = 'bed' | 'chamber' | 'duration'
-type Limit = { key: Field; label: string; min: number; max: number }
-
-@Component({ components: { HeatTile, NumberPad, PanelPager } })
+@Component({ components: { HeatTile, TimedPreheat, PanelPager } })
 export default class ThermalPage extends ControlMixin {
   @Prop({ required: true, type: Boolean }) readonly fans!: boolean
   @Prop({ type: String, default: '' }) readonly initialKey!: string
@@ -212,7 +136,7 @@ export default class ThermalPage extends ControlMixin {
   keypad = false
   readonly readings: Record<string, number> = {}
   get visibleValues() {
-    if (!this.active || this.fans || this.keypad || this.edit) return
+    if (!this.active || this.fans || this.keypad || this.showTimer) return
     return this.visibleHeaters.map(item => [item.key, this.displayTemperature(item)] as const)
   }
   @Watch('visibleValues', { immediate: true })
@@ -279,7 +203,7 @@ export default class ThermalPage extends ControlMixin {
       this.observer.observe(this.$el)
     }
     if (this.preheat) {
-      if (this.hasTimer && this.idle) this.openTimer()
+      if (this.canOpen) this.openTimer()
       this.$emit('opened')
     }
   }
@@ -308,9 +232,6 @@ export default class ThermalPage extends ControlMixin {
   }
   readonly fanIcon = fanIcon
   showTimer = false
-  edit: Field | null = null
-  targets = { bed: 0, chamber: 0, duration: 120 }
-
   get outputs() {
     const outputs: Fan[] = this.$typedGetters['printer/getAllFans']
     return outputs
@@ -367,93 +288,26 @@ export default class ThermalPage extends ControlMixin {
     if (deadline === undefined || now === undefined) return '—'
     const seconds = Math.max(0, Math.ceil(deadline - now))
     return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
-      .map(n => String(n).padStart(2, '0'))
+      .map((n, i) => (i ? String(n).padStart(2, '0') : String(n)))
       .join(':')
   }
-  get bed() {
-    return this.heatRows.find(row => row.key === 'heater_bed')
-  }
-  get chamber() {
-    return this.heatRows.find(row => row.key === roomKey)
-  }
-  get temperatureFields() {
-    const fields: Limit[] = []
-    if (this.bed?.editable) {
-      fields.push({ key: 'bed', label: this.ui.bed, min: this.bed.min, max: this.bed.max })
-    }
-    if (this.chamber?.editable) {
-      fields.push({
-        key: 'chamber',
-        label: this.ui.printRoom,
-        min: this.chamber.min,
-        max: this.chamber.max
-      })
-    }
-    return fields
-  }
-  get field(): Limit | undefined {
-    return this.edit === 'duration'
-      ? { key: 'duration', label: this.ui.duration, min: 1, max: 1440 }
-      : this.temperatureFields.find(field => field.key === this.edit)
-  }
-  get timerCommand() {
-    const { bed, chamber, duration } = this.targets
-    if (
-      !this.idle ||
-      !this.hasTimer ||
-      !integer(duration, 1, 1440) ||
-      Number(this.timer.handoff_pending) === 1
-    ) {
-      return
-    }
-    if (this.running) {
-      return this.supports('EXTEND_PREHEAT')
-        ? 'EXTEND_PREHEAT DURATION=' + duration * 60
-        : undefined
-    }
-    return timedPreheat(this.bed, this.chamber, [bed, chamber], duration)
-  }
-  get canStop() {
-    return this.running && this.safe && !this.pending
+  get canOpen() {
+    return (
+      this.active &&
+      this.hasTimer &&
+      Number(this.timer.handoff_pending) !== 1 &&
+      (this.running ? this.safe && !this.pending : this.idle)
+    )
   }
   openTimer() {
-    this.targets = {
-      bed: this.bed?.editable ? Math.min(this.bed.max, Math.round(this.bed.target) || 60) : 0,
-      chamber: this.chamber?.editable ? this.chamber.initial : 0,
-      duration: 120
-    }
-    this.showTimer = true
+    if (this.canOpen) this.showTimer = true
   }
   @Watch('fans')
-  @Watch('printing')
+  @Watch('canOpen')
   @Watch('running')
   @Watch('printerKey')
   closeTimer() {
     this.showTimer = false
-    this.edit = null
-  }
-  setField(value: number) {
-    if (this.field) this.targets[this.field.key] = value
-    this.edit = null
-  }
-  start() {
-    const { bed, chamber, duration } = this.targets
-    const info = this.running
-      ? this.ui.extendHeat
-      : this.ui.startHeat +
-        ' · ' +
-        this.ui.bed +
-        ' ' +
-        bed +
-        ' °C / ' +
-        this.ui.chamber +
-        ' ' +
-        chamber +
-        ' °C'
-    this.runChecked(() => this.timerCommand, info + ' · ' + duration + ' ' + this.ui.minutes + '?')
-  }
-  stop() {
-    this.runChecked(() => (this.canStop ? 'STOP_PREHEAT' : undefined), this.ui.stopHeat + '?')
   }
   async off() {
     if (!this.live) return
@@ -561,48 +415,6 @@ export default class ThermalPage extends ControlMixin {
     grid-column: 1/-1;
   }
 }
-.heat-timer {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  h2 {
-    font-size: 28px;
-  }
-  .muted {
-    font-size: 18px;
-  }
-  .timer-fields,
-  .timer-actions {
-    display: grid;
-    gap: 16px;
-  }
-  button {
-    font-size: 22px;
-    min-height: 64px;
-    font-weight: 400;
-  }
-  .timer-actions button {
-    min-height: 80px;
-  }
-  .main-key {
-    font-weight: 600;
-  }
-  &.wide-timer {
-    .timer-fields {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
-    .timer-actions {
-      grid-auto-columns: minmax(0, 1fr);
-      grid-auto-flow: column;
-      gap: 12px;
-    }
-  }
-}
 @container (max-width:519px) or (max-height:540px) {
   .thermal-notice {
     font-size: 14px;
@@ -633,28 +445,6 @@ export default class ThermalPage extends ControlMixin {
     .thermal-actions .main-key:nth-child(2):last-child {
       grid-column: auto;
       font-size: 16px;
-    }
-  }
-}
-@media (max-width: 560px), (max-height: 630px) {
-  .heat-timer {
-    padding: 16px;
-    gap: 12px;
-    h2 {
-      font-size: 24px;
-    }
-    .muted {
-      font-size: 16px;
-    }
-    .timer-fields,
-    .timer-actions {
-      gap: 10px;
-    }
-    button,
-    .timer-actions button {
-      font-size: 17px;
-      padding: 6px;
-      min-height: 52px;
     }
   }
 }
