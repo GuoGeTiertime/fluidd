@@ -50,7 +50,7 @@
         v-for="key in keys"
         :key="key"
         type="button"
-        :disabled="key === '−' || (key === '.' && !decimal)"
+        :disabled="(key === '−' && min >= 0) || (key === '.' && !decimal)"
         @click="press(key)"
       >
         {{ key }}
@@ -96,7 +96,7 @@ export default class CalibrationPad extends Vue {
     return panelLabels(this.$i18n.locale)
   }
   created() {
-    this.raw = this.decimal && !this.initial ? '' : String(this.initial)
+    this.raw = this.decimal && !this.initial && this.min > 0 ? '' : String(this.initial)
   }
   mounted() {
     const input = this.$refs.input as HTMLInputElement
@@ -104,7 +104,8 @@ export default class CalibrationPad extends Vue {
   }
   get valid() {
     const pattern = this.decimal ? /^\d{1,4}(?:\.\d{1,3})?$/ : /^\d{1,6}$/
-    return pattern.test(this.raw) && Number(this.raw) >= this.min && Number(this.raw) <= this.max
+    const digits = this.min < 0 ? this.raw.replace(/^-/, '') : this.raw
+    return pattern.test(digits) && Number(this.raw) >= this.min && Number(this.raw) <= this.max
   }
   selectText() {
     const input = this.$refs.input as HTMLInputElement
@@ -116,12 +117,19 @@ export default class CalibrationPad extends Vue {
     this.replace = false
   }
   press(key: string) {
-    if (key === '−' || (key === '.' && !this.decimal)) return
+    if (key === '−') {
+      if (this.min >= 0) return
+      if (this.replace) this.raw = '-'
+      else this.raw = this.raw.startsWith('-') ? this.raw.slice(1) : '-' + this.raw
+      this.replace = false
+      return
+    }
+    if (key === '.' && !this.decimal) return
     let next = this.replace ? '' : this.raw
     if (key === '.') {
       if (next.includes('.')) return
-      next = (next || '0') + '.'
-    } else next = (next === '0' ? '' : next) + key
+      next = (next === '-' ? '-0' : next || '0') + '.'
+    } else next = (next === '-0' ? '-' : next === '0' ? '' : next) + key
     if (next.length <= (this.decimal ? 8 : 6)) this.raw = next
     this.replace = false
   }

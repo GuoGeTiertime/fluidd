@@ -12,6 +12,7 @@
       />
       <svg
         v-if="tip?.ok"
+        class="detection"
         :viewBox="'0 0 ' + tip.width + ' ' + tip.height"
         preserveAspectRatio="xMidYMid meet"
       >
@@ -31,12 +32,46 @@
           fill="#ff5722"
         />
       </svg>
-      <i
-        v-if="guides"
-        class="crosshair"
+      <svg
+        v-if="guides && frame"
+        class="guide-rings"
+        :viewBox="guideBox"
+        preserveAspectRatio="xMidYMid meet"
         aria-hidden="true"
-      ></i>
+      >
+        <g
+          :transform="guideOrigin"
+          fill="none"
+          stroke="#f44336"
+        >
+          <circle
+            v-for="r in [12, 31.32]"
+            :key="r"
+            :r="r"
+            opacity=".35"
+            stroke-width=".5"
+            vector-effect="non-scaling-stroke"
+          />
+          <circle
+            r="36"
+            stroke="#e53935"
+            stroke-width="1.5"
+            opacity=".85"
+            vector-effect="non-scaling-stroke"
+          />
+          <path
+            d="M-36 0H36M0-36V36M-25.46-25.46L25.46 25.46M-25.46 25.46L25.46-25.46"
+            opacity=".55"
+            vector-effect="non-scaling-stroke"
+          />
+        </g>
+      </svg>
     </div>
+    <i
+      v-if="guides"
+      class="crosshair"
+      aria-hidden="true"
+    ></i>
     <div class="xyz-select">
       <button
         type="button"
@@ -83,6 +118,13 @@ import locales from './xyzLocales.json'
 
 @Component
 export default class XyzCamera extends Vue {
+  get guideBox() {
+    return this.tip?.ok ? '0 0 ' + this.tip.width + ' ' + this.tip.height : '0 0 640 480'
+  }
+  get guideOrigin() {
+    const tip = this.tip
+    return tip?.ok ? 'translate(' + tip.x + ' ' + tip.y + ')' : 'translate(320 240)'
+  }
   @Prop({ type: String, required: true }) readonly url!: string
   @Prop({ type: String, required: true }) readonly label!: string
   @Prop({ type: String, required: true }) readonly status!: string

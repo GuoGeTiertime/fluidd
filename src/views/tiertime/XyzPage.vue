@@ -24,7 +24,7 @@
           type="button"
           :data-xyz="name"
           :aria-pressed="tab === name"
-          :disabled="busy || (name !== 'camera' && name !== 'jog' && name !== 'calibrate')"
+          :disabled="busy || name === 'reports'"
           @click="selectTab(name)"
           >{{ words[name] }}</button
         >
@@ -102,12 +102,36 @@
           >{{ words.radius }}</button
         >
       </div>
+      <div
+        v-else-if="tab === 'more'"
+        class="xyz-more"
+      >
+        <button
+          v-for="name in moreKeys"
+          :key="name"
+          type="button"
+          class="cal-field"
+          :data-more="name"
+          :disabled="name === 'detector' || name === 'rings' ? !operable : !canWrite"
+          @click="changeOption(name)"
+        >
+          <small>{{ words[name] }}</small>
+          <span>{{ moreLabels[name] }}</span>
+        </button>
+      </div>
     </div>
     <template
-      v-if="editStep"
+      v-if="editStep || write"
       #keypad
     >
+      <xyz-offset-pad
+        v-if="write"
+        :draft="write"
+        @save="saveOffsets"
+        @close="write = null"
+      />
       <calibration-pad
+        v-else
         :title="words.step"
         :initial="step"
         :min="0.01"
@@ -119,7 +143,7 @@
       />
     </template>
     <template
-      v-if="tab === 'camera' || tab === 'calibrate'"
+      v-if="tab === 'camera' || tab === 'calibrate' || tab === 'more'"
       #actions
     >
       <button
@@ -129,6 +153,14 @@
         :disabled="!canDetect"
         @click="detect()"
         >{{ words.once }}</button
+      >
+      <button
+        v-else-if="tab === 'more'"
+        class="xyz-action"
+        type="button"
+        :disabled="busy"
+        @click="selectTab('camera')"
+        >{{ words.returnCamera }}</button
       >
       <button
         v-else
@@ -150,9 +182,12 @@ import CalibrationPad from './CalibrationPad.vue'
 import XyzCamera from './XyzCamera.vue'
 import XyzController from './XyzController'
 import XyzJog from './XyzJog.vue'
+import XyzOffsetPad from './XyzOffsetPad.vue'
 import XyzScan from './XyzScan.vue'
 
-@Component({ components: { CalibrationFrame, CalibrationPad, XyzCamera, XyzJog, XyzScan } })
+@Component({
+  components: { CalibrationFrame, CalibrationPad, XyzCamera, XyzJog, XyzScan, XyzOffsetPad }
+})
 export default class XyzPage extends XyzController {}
 </script>
 
@@ -205,6 +240,14 @@ export default class XyzPage extends XyzController {}
       font-size: clamp(11px, 3cqw, 15px);
     }
   }
+}
+.xyz-more {
+  display: grid;
+  gap: var(--cal-gap);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.tt-portrait .xyz-more {
+  grid-template-columns: minmax(0, 1fr);
 }
 .xyz-calibrate {
   display: grid;

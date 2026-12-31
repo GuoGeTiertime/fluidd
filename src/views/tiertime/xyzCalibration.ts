@@ -62,11 +62,11 @@ export function checkedWrite(values: Values, variables: unknown) {
   return Object.entries(values).every(([key, n]) => numberValue(v[key]) === n)
 }
 
-export function motionReady(sample: unknown) {
+export function motionReady(sample: unknown, requireHome = true) {
   const v = record(sample)
   const job = record(v.print_stats).state
   return (
-    xyzHomed(v.toolhead) &&
+    (!requireHome || xyzHomed(v.toolhead)) &&
     ['Ready', 'Idle'].includes(String(record(v.idle_timeout).state)) &&
     ['standby', 'complete', 'cancelled'].includes(String(job)) &&
     record(v.virtual_sdcard).is_active === false

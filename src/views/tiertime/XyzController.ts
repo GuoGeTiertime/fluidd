@@ -28,6 +28,7 @@ import {
 } from './xyzCamera'
 import { xyzHomed } from './xyzJog'
 import locales from './xyzLocales.json'
+import { offsetDraft, offsetJob, type WriteMode, type OffsetDraft } from './xyzOffset'
 
 const tabs = ['camera', 'jog', 'calibrate', 'more', 'reports'] as const
 type Tab = (typeof tabs)[number]
@@ -39,6 +40,8 @@ export default class XyzController extends ControlMixin {
   tab: Tab = 'camera'
   cameraIndex = 0
   step = 1
+  write: OffsetDraft | null = null
+  readonly moreKeys = ['detector', 'rings', 'writeXY', 'writeZ'] as const
   editStep = false
   editScan = false
   scan: Scan | null = null
@@ -88,6 +91,7 @@ export default class XyzController extends ControlMixin {
     if (!allowed) {
       this.editStep = false
       this.editScan = false
+      this.write = null
       this.check?.abort()
     }
   }
@@ -141,6 +145,7 @@ export default class XyzController extends ControlMixin {
     this.clearOperation()
     this.editStep = false
     this.editScan = false
+    this.write = null
     this.scan = null
     this.epoch++
     this.tip = null
@@ -204,6 +209,51 @@ export default class XyzController extends ControlMixin {
   }
   get t1Label() {
     return this.words.offsets.replace('%1', this.xyLabel).replace('%2', this.zLabel)
+  }
+  get algorithmKey() {
+    return 'tt.xyz.algorithm.' + this.$typedGetters['config/getTokenKeys'].userToken
+  }
+  @Watch('algorithmKey', { immediate: true })
+  loadAlgorithm() {
+    this.algorithm = 'r16'
+    try {
+      if (localStorage.getItem(this.algorithmKey) === 'nozzle_find') this.algorithm = 'nozzle_find'
+    } catch {
+      // Keep a per-view default in a restricted browser.
+    }
+  }
+  get moreLabels() {
+    return {
+      detector: this.algorithm === 'r16' ? this.words.algoR16 : this.words.algoFind,
+      rings: this.guides ? this.words.enabled : this.words.disabled,
+      writeXY: this.xyLabel,
+      writeZ: this.zLabel
+    }
+  }
+  get canWrite() {
+    return this.operable && this.supports('SET_DUAL_TOOL_OFFSET') && this.supports('SAVE_VARIABLE')
+  }
+  changeOption(key: WriteMode | 'detector' | 'rings') {
+    if (!this.operable || this.tab !== 'more') return
+    this.message = ''
+    if (key === 'detector') {
+      this.algorithm = this.algorithm === 'r16' ? 'nozzle_find' : 'r16'
+      this.tip = null
+      try {
+        localStorage.setItem(this.algorithmKey, this.algorithm)
+      } catch {
+        // The active selection still applies for this session.
+      }
+    } else if (key === 'rings') {
+      this.guides = !this.guides
+    } else if (this.canWrite) {
+      this.write = offsetDraft(key, this.context.v, this.controllerInfo.dcx_solved_offset)
+    }
+  }
+  saveOffsets(input: OffsetDraft) {
+    if (!this.write || !this.canWrite || this.write.mode !== input.mode) return
+    this.write = null
+    return this.runAlignment(input.mode, input)
   }
   get canMeasure() {
     return (
@@ -301,7 +351,7 @@ export default class XyzController extends ControlMixin {
       if (this.epoch === epoch && this.running) this.progress(epoch)
     }, 1200)
   }
-  async readMotion(long: boolean) {
+  async readMotion(long: boolean, manual = false) {
     const fields: Record<string, string[] | null> = {
       toolhead: ['homed_axes', 'axis_minimum', 'axis_maximum', 'position'],
       gcode_move: ['gcode_position'],
@@ -313,11 +363,25 @@ export default class XyzController extends ControlMixin {
     if (long) fields.xyzcal_calib = ['busy', 'phase', 'message', 'error']
     const { status } = await SocketActions.printerObjectsQuery(fields, quiet)
     const host = record(record(status).xyzcal_calib)
-    if (!motionReady(status) || (long && host.busy !== false)) throw Error()
+    if (!motionReady(status, !manual) || (long && host.busy !== false)) throw Error()
     return calibrationContext(status, this.context.minZ, this.context.path, this.algorithm)
   }
-  async runAlignment(kind: Alignment) {
-    if (this.tab !== 'calibrate' || !this.allows(kind)) return
+  async runAlignment(kind: Alignment | WriteMode, input?: OffsetDraft) {
+    const manual = kind === 'writeZ' || kind === 'writeXY'
+    const tab = manual ? 'more' : 'calibrate'
+    if (
+      this.tab !== tab ||
+      (manual ? !this.canWrite || input?.mode !== kind : !this.allows(kind))
+    ) {
+      return
+    }
+    const build = (ctx: ReturnType<typeof calibrationContext>) => {
+      if (kind === 'writeZ' || kind === 'writeXY') {
+        return input && offsetJob(input, ctx.v, ctx.head, name => this.supports(name))
+      }
+      return this.build(kind, ctx)
+    }
+    const checkHost = manual && this.supports('XYZCAL_DCXZ')
     const view = this.viewKey
     const epoch = ++this.epoch
     const current = () => this.epoch === epoch && this.viewKey === view
@@ -326,30 +390,36 @@ export default class XyzController extends ControlMixin {
     let submitted = false
     try {
       // Do not ask the operator to confirm a throttled position sample.
-      const before = await this.readMotion(kind === 'center' || kind === 'auto' || kind === 'scan')
+      const before = await this.readMotion(
+        checkHost || kind === 'center' || kind === 'auto' || kind === 'scan',
+        manual
+      )
       if (!current()) return
-      const job = this.build(kind, before)
-      if (!job || !this.homed || !this.idle) throw Error()
+      const job = build(before)
+      if (!job || (!manual && !this.homed) || !this.idle) throw Error()
       this.busy = false
-      const hint = [job.detail, job.writes ? '' : this.ui.calibrationWarning]
+      const hint = [
+        job.detail,
+        job.writes && !job.script.includes('DUAL_TOOL_INIT') ? '' : this.ui.calibrationWarning
+      ]
         .filter(Boolean)
         .join('\n')
-      if (!(await this.approve(this.words[kind], hint)) || !current() || this.tab !== 'calibrate') {
+      if (!(await this.approve(this.words[kind], hint)) || !current() || this.tab !== tab) {
         return
       }
       this.busy = true
       this.tip = null
-      const state = await this.readMotion(!!job.long)
+      const state = await this.readMotion(checkHost || !!job.long, manual)
       if (!current()) return
       if (
         !this.idle ||
         !panelSession.status.ready ||
-        !this.homed ||
-        this.build(kind, state)?.script !== job.script
+        (!manual && !this.homed) ||
+        build(state)?.script !== job.script
       ) {
         throw Error()
       }
-      if (job.long) {
+      if (job.long && !manual) {
         this.controllerInfo = {}
         this.running = kind
         this.limit = setTimeout(
@@ -428,6 +498,9 @@ export default class XyzController extends ControlMixin {
       }
       if (!current()) return
       if (job.writes && !checkedWrite(job.writes, this.context.v)) throw Error()
+      if (kind === 'writeZ') {
+        this.controllerInfo = { ...this.controllerInfo, dcx_solved_offset: job.writes?.t1_offset_z }
+      }
       this.message = this.words.done
     } catch {
       if (current()) this.message = submitted ? this.words.uncertain : this.words.failed
