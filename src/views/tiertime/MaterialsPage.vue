@@ -381,54 +381,6 @@
         />
       </section>
       <section
-        v-else-if="detail === 'route' && buffer && selected"
-        class="spool-detail"
-      >
-        <div class="detail-panel">
-          <h3>{{ ui.channelStatus }} · {{ feedStatus(selected.state) }}</h3>
-          <div class="grid-pair">
-            <div
-              v-for="point in points"
-              :key="point.key"
-              class="sensing"
-              :class="sensorClass(selected[point.key])"
-            >
-              {{ ui[point.label] }}<strong>{{ sensor(selected[point.key]) }}</strong>
-            </div>
-          </div>
-          <small>{{ ui.deviceId }} · {{ buffer.name }} / {{ selected.name }}</small>
-          <small v-if="selected.total != null"
-            >{{ ui.totalLength }} · {{ selected.total.toFixed(1) }} mm</small
-          >
-        </div>
-        <div class="detail-panel">
-          <div class="row-line"
-            ><h3>{{ ui.routeActions }}</h3
-            ><button
-              type="button"
-              @click="detail = 'config'"
-              >{{ ui.viewBuffer }}</button
-            ></div
-          >
-          <div class="grid-pair">
-            <button
-              v-for="action in actions"
-              :key="action"
-              type="button"
-              :disabled="!routeScript(action)"
-              @click="runRoute(action)"
-              >{{ ui[action] }}</button
-            >
-          </div>
-          <button
-            type="button"
-            @click="openEditor"
-            >{{ ui.linkedSpool }} · {{ slot == null ? ui.notSet : displayName }}</button
-          >
-          <small>{{ warning || ui.noSwitch }}</small>
-        </div>
-      </section>
-      <section
         v-else
         class="spool-detail"
       >
@@ -498,6 +450,12 @@
       class="notice"
       >{{ ui.waiting }}</span
     >
+    <feed-operation
+      v-if="operation && active && mode === 'materials'"
+      :target="operation"
+      @optics="$emit('optics', $event)"
+      @close="operation = null"
+    />
   </div>
 </template>
 <script lang="ts">
@@ -514,18 +472,10 @@ import {
 } from './controls'
 import type { MaterialField } from './controls'
 import DiagnosticsPage from './DiagnosticsPage.vue'
+import FeedOperation from './FeedOperation.vue'
 import FeedOverview from './FeedOverview.vue'
-import {
-  bufferRows,
-  channelLabel,
-  sensorValue,
-  storedSlots,
-  viewedSlot,
-  routeActions,
-  routeCommand,
-  routeCommands
-} from './feeds'
-import type { RouteAction, SpoolNote } from './feeds'
+import { bufferRows, channelLabel, storedSlots, viewedSlot } from './feeds'
+import type { SpoolNote } from './feeds'
 import spoolIcon from './icons/feed_spool.svg'
 import NozzleControls from './NozzleControls.vue'
 import NumberPad from './NumberPad.vue'
@@ -533,11 +483,19 @@ import { panelSession } from './panelSession'
 import ScreenIcon from './ScreenIcon.vue'
 import TextPad from './TextPad.vue'
 
-type Detail = 'slots' | 'edit' | 'config' | 'temperature' | 'parameters' | 'route'
+type Detail = 'slots' | 'edit' | 'config' | 'temperature' | 'parameters'
 type Description = 'name' | 'kind' | 'color'
 
 @Component({
-  components: { DiagnosticsPage, NozzleControls, NumberPad, TextPad, FeedOverview, ScreenIcon }
+  components: {
+    DiagnosticsPage,
+    NozzleControls,
+    NumberPad,
+    TextPad,
+    FeedOverview,
+    FeedOperation,
+    ScreenIcon
+  }
 })
 export default class MaterialsPage extends ControlMixin {
   @Prop({ type: String, required: true }) readonly mode!: string
@@ -568,16 +526,12 @@ export default class MaterialsPage extends ControlMixin {
   }
 
   @Prop({ type: Boolean, required: true }) readonly landscape!: boolean
-  readonly actions = routeActions
+  operation: { buffer: string; feeder: string; tool: number; name: string } | null = null
   readonly channelLabel = channelLabel
   readonly editorTabs = [
     { key: 'edit', label: 'materialInfo' },
     { key: 'temperature', label: 'materialTemp' },
     { key: 'parameters', label: 'weights' }
-  ] as const
-  readonly points = [
-    { key: 'buffer', label: 'channelBuffer' },
-    { key: 'inlet', label: 'channelInlet' }
   ] as const
   readonly descriptions = [
     { key: 'kind', label: 'materialType' },
@@ -602,13 +556,6 @@ export default class MaterialsPage extends ControlMixin {
     return this.slot == null ? this.ui.unset : this.ui.spool + ' ' + (this.slot + 1)
   }
   get detailLabel() {
-    if (this.detail === 'route' && this.selected && this.buffer) {
-      return (
-        this.ui.route +
-        ' ' +
-        channelLabel(this.bufferIndex, this.buffer.channels.indexOf(this.selected))
-      )
-    }
     if (this.detail === 'config') {
       return this.buffer
         ? this.ui.buffer + ' ' + (this.bufferIndex + 1)
@@ -721,8 +668,6 @@ export default class MaterialsPage extends ControlMixin {
     switch (this.detail) {
       case 'slots':
         return this.ui.record
-      case 'route':
-        return this.ui.routeActions
       case 'config':
         return this.buffered ? this.ui.bufferStatus : this.ui.nozzleSettings
       default:
@@ -901,36 +846,6 @@ export default class MaterialsPage extends ControlMixin {
       this.recordLabel + ' · ' + this.ui[field] + ' ' + value + ' °C\n' + this.ui.confirmSave
     )
   }
-  sensor(value: unknown) {
-    if (value === true || value === 1) return this.ui.detected
-    if (value === false || value === 0) return this.ui.empty
-    return '—'
-  }
-  routeScript(action: RouteAction) {
-    if (
-      !this.feedAllowed ||
-      !this.buffer ||
-      !this.selected ||
-      !this.supports(routeCommands[action]) ||
-      (this.singleTool && this.tool !== 0)
-    ) {
-      return
-    }
-    return routeCommand(this.buffer, this.selected.name, action)
-  }
-  runRoute(action: RouteAction) {
-    if (!this.buffer || !this.selected) return
-    this.runChecked(
-      () => this.routeScript(action),
-      this.buffer.name +
-        ' / ' +
-        this.selected.name +
-        ' · ' +
-        this.ui[action] +
-        '?\n' +
-        this.ui.feedConfirm
-    )
-  }
   openNode(key: string, name: string, detail: 'route' | 'config' | 'edit') {
     const row = this.allBuffers.find(item => item.key === key)
     if (!row || this.pending || (name && !row.channels.some(item => item.name === name))) return
@@ -945,13 +860,11 @@ export default class MaterialsPage extends ControlMixin {
       ) {
         return
       }
-      if (detail === 'edit') this.openEditor()
+      if (detail === 'route') {
+        this.operation = { buffer: key, feeder: name, tool: row.tool, name: row.name }
+      } else if (detail === 'edit') this.openEditor()
       else this.detail = detail
     })
-  }
-  sensorClass(value: unknown) {
-    const state = sensorValue(value)
-    return state == null ? '' : state ? 'present' : 'absent'
   }
   @Watch('detail')
   reportDetail() {
@@ -1004,6 +917,7 @@ export default class MaterialsPage extends ControlMixin {
   @Watch('tool')
   @Watch('printerKey')
   closeDetail() {
+    this.operation = null
     this.editing = null
     this.newSlot = false
     this.amount = null
@@ -1367,25 +1281,6 @@ export default class MaterialsPage extends ControlMixin {
 .detail-footer button {
   min-width: 25%;
   max-width: 40%;
-}
-.sensing {
-  border-radius: 10px;
-  padding: 14px;
-  background: var(--surface);
-  display: grid;
-  gap: 12px;
-  font-size: 16px;
-  strong {
-    color: inherit;
-    font-size: 22px;
-  }
-  &.present {
-    background: #166a48;
-  }
-  &.absent {
-    background: #e1e6ec;
-    color: #172635;
-  }
 }
 .sensor-area {
   overflow: auto;

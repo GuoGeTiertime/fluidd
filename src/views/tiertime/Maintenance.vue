@@ -204,6 +204,7 @@
         :initial-tool="tool"
         :active="active && isMaterials && (!cache || !sensors)"
         @nested="nested = $event"
+        @optics="operationFeed = $event"
         @view="sub = $event"
         @note="$emit('note')"
       />
@@ -451,9 +452,10 @@ export default class Maintenance extends ControlMixin {
   retryFeed() {
     panelSession.retry()
   }
+  operationFeed: PanelFeed | null = null
   get feed(): PanelFeed {
     if (!this.active) return 'main'
-    if (this.isMaterials) return this.sensors ? 'filament' : 'main'
+    if (this.isMaterials) return this.sensors ? 'filament' : (this.operationFeed ?? 'main')
     if (this.current === 'thermal') {
       if (this.sub === 'fans') return 'fans'
       if (Number(record(this.machine[timerState]).active) === 1) return 'clock'

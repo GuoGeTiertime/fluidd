@@ -1,12 +1,12 @@
 import { feedLengths, hasBufferSystem, identifier, integer, numberValue, record } from './controls'
 import { nozzleNumber } from './printer'
 
-export type RouteAction = 'selectSource' | 'prepare' | 'reset'
-export const routeActions: RouteAction[] = ['selectSource', 'prepare', 'reset']
+export type RouteAction = 'selectSource' | 'prepare' | 'reset' | 'retract'
 export const routeCommands = {
   selectSource: 'FILA_BUFFER_SELECT_FEEDER',
   prepare: 'FILA_BUFFER_INIT_FILAMENT',
-  reset: 'FILA_BUFFER_RESET_FEEDER'
+  reset: 'FILA_BUFFER_RESET_FEEDER',
+  retract: 'FILA_BUFFER_RETRACT_FILAMENT'
 }
 
 export function sensorValue(value: unknown) {
@@ -72,7 +72,8 @@ export function bufferRows(printer: Record<string, unknown>) {
           inlet: source.inlet,
           buffer: source.buffer,
           moving: state === 'init' || state === 'retract' || !!source.is_feeding,
-          error: state === 'error' || !!source.errmsg,
+          error: state === 'error' || !!source.errmsg || !!source.error,
+          errorText: String(source.errmsg || source.error || ''),
           length: numberValue(source.cur_feed_len),
           total: numberValue(source.total_mm)
         }
@@ -110,10 +111,29 @@ export function bufferRows(printer: Record<string, unknown>) {
 
 export type BufferRow = ReturnType<typeof bufferRows>[number]
 
+export function needsCut(row: BufferRow, channel: BufferRow['channels'][number]) {
+  return row.outlet === true && sensorValue(channel.buffer) === true
+}
 export function routeCommand(row: BufferRow, name: string, action: RouteAction) {
   const channel = row.channels.find(c => c.name === name)
   if (!row.powered || !identifier(row.name) || !identifier(name) || !channel || row.busy) return
-  if (action === 'reset') {
+  if (action === 'retract') {
+    if (
+      row.manual ||
+      row.locked ||
+      row.jam ||
+      !['work', 'error', 'disabled'].includes(row.mode) ||
+      !['insert', 'ready', 'buffered', 'active', 'runout', 'error'].includes(channel.state) ||
+      row.outlet == null ||
+      sensorValue(channel.buffer) == null ||
+      sensorValue(channel.inlet) == null ||
+      (!sensorValue(channel.buffer) && !sensorValue(channel.inlet)) ||
+      needsCut(row, channel)
+    ) {
+      return
+    }
+    // The printer owns its configured retraction speed and travel limits.
+  } else if (action === 'reset') {
     if (!['work', 'error', 'disabled'].includes(row.mode) || !channel.error) return
   } else {
     if (

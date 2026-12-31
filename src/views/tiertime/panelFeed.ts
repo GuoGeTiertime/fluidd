@@ -21,7 +21,7 @@ type StreamStore = {
   typedGetters: { 'printer/getHeaters': Heater[] }
   typedDispatch: (name: 'socket/notifyStatusUpdate', status: Status) => unknown
 }
-type OpticalFeed = { lights: readonly string[] }
+type OpticalFeed = { lights: readonly string[]; readingsOnly?: boolean }
 const toolFeeds = [
   'panelDoors',
   'panelTemperatures',
@@ -80,6 +80,7 @@ export function panelObjects(
   const selected: Objects = {}
   const optics = typeof feed === 'object'
   const filament = optics || feed === 'filament'
+  const readings = optics && feed.readingsOnly
   for (const key of keys) {
     if (key === 'configfile') {
       selected[key] = initial
@@ -125,6 +126,12 @@ export function panelObjects(
     } else if (feed === 'fans' && (key === 'fan' || key.startsWith('fan_generic '))) {
       selected[key] = ['speed', 'max_power']
     } else if (filament && key.startsWith('filament_light_sensor ')) {
+      if (readings) {
+        const fields = ['filabuffer', 'filabuffer_role', 'filabuffer_feeder']
+        if (feed.lights.includes(key.slice('filament_light_sensor '.length))) fields.push('lux')
+        selected[key] = fields
+        continue
+      }
       // Retain interlocks and edit preconditions even when the sensor scrolls out of view.
       selected[key] = [
         'filament_detected',
@@ -138,7 +145,7 @@ export function panelObjects(
       if (!optics || feed.lights.includes(key.slice('filament_light_sensor '.length))) {
         selected[key].push('lux', 'lux_min', 'lux_max')
       }
-    } else if (filament && key.startsWith('feeder ')) {
+    } else if (filament && !readings && key.startsWith('feeder ')) {
       selected[key] = null
     } else if ((feed === 'doors' || wants('panelDoors')) && key === 'query_endstops') {
       selected[key] = ['last_query']
