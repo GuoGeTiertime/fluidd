@@ -31,7 +31,7 @@
           class="tool-select"
           :disabled="pending || singleTool"
           @click="nextTool"
-          >{{ landscape ? ui.nozzle : ui.viewNozzle }} T{{ tool }} ▾</button
+          >{{ landscape ? words.nozzle + tool + ' ▾' : words.view + tool + words.change }}</button
         >
         <div
           class="feed-notice"
@@ -39,17 +39,14 @@
         >
           {{
             problem(tool) ||
-            (macro ? ui.operationHint : ui.minExtrude + ' · ' + minExtrusion(tool) + ' °C')
+            (macro ? words.operationHint : ui.minExtrude + ' · ' + minExtrusion(tool) + ' °C')
           }}
-          <button
-            v-if="canSetup"
-            type="button"
-            @click="$emit('setup')"
-            >{{ ui.materialTemp }} ›</button
-          >
         </div>
       </div>
-      <div class="feed-steps">
+      <div
+        v-if="landscape || buffered || tools.length === 1"
+        class="feed-steps"
+      >
         <button
           v-for="step in lengths"
           :key="step"
@@ -63,29 +60,29 @@
       <div class="feed-actions">
         <template v-if="multiple">
           <button
-            v-for="(index, i) in tools"
+            v-for="(index, i) in extrusionTools"
             :key="index"
             type="button"
             :class="{ 'main-key': i === 0 }"
-            :disabled="!command(index, false)"
+            :disabled="!canRequest(index)"
             @click="move(index, false)"
-            >{{ ui.load }} {{ index + 1 }}</button
+            >{{ i ? words.extrude2 : words.extrude1 }}</button
           >
         </template>
         <template v-else>
           <button
             type="button"
             class="main-key"
-            :disabled="!command(tool, false)"
+            :disabled="!canRequest(tool)"
             @click="move(tool, false)"
-            >{{ ui.load }} T{{ tool }}</button
+            >{{ words.extrudeT }}{{ tool }}</button
           >
           <button
             v-if="!buffered"
             type="button"
             :disabled="!command(tool, true)"
             @click="move(tool, true)"
-            >{{ ui.unload }} T{{ tool }}</button
+            >{{ words.retractT }}{{ tool }}</button
           >
         </template>
       </div>
@@ -96,10 +93,13 @@
 import { Component, Prop, Watch } from 'vue-property-decorator'
 import ControlMixin from './ControlMixin'
 import { feedLengths, hardwareLimit, integer, numberValue, record, toolKey } from './controls'
-import { bufferRows, feedMacro, routeReady } from './feeds'
+import { bufferRows, feedMacro } from './feeds'
 import HeatTile from './HeatTile.vue'
 
+import nozzleLocales from './nozzleLocales.json'
+import { supplyIssue } from './nozzleSupply'
 import PanelPager from './PanelPager.vue'
+import { languageId } from './settingsLabels'
 import { visiblePage } from './thermalLayout'
 
 @Component({ components: { HeatTile, PanelPager } })
@@ -113,8 +113,17 @@ export default class NozzleControls extends ControlMixin {
   private resize?: ResizeObserver
   page = 0
   short = false
+  get words() {
+    return nozzleLocales[languageId(this.$i18n.locale)]
+  }
+  get paths() {
+    return bufferRows(this.machine)
+  }
+  get extrusionTools() {
+    return this.tools.filter(t => this.paths.some(row => row.tool === t))
+  }
   get multiple() {
-    return !this.landscape && this.buffered && this.tools.length === 2
+    return !this.landscape && this.buffered && this.extrusionTools.length === 2
   }
   get size() {
     return this.short ? 1 : 2
@@ -129,18 +138,24 @@ export default class NozzleControls extends ControlMixin {
       this.heatRows.filter(item => item.key === toolKey(index))
     )
   }
-  get canSetup() {
-    return this.feedAllowed && (this.macro || this.buffered) && !!this.problem(this.tool)
-  }
   mounted() {
     this.resize = new ResizeObserver(() => {
       this.short = this.$el.clientHeight < 360
     })
     this.resize.observe(this.$el)
+    document.addEventListener('visibilitychange', this.visibility)
     this.followTool()
   }
   beforeDestroy() {
+    document.removeEventListener('visibilitychange', this.visibility)
     this.resize?.disconnect()
+    this.setupPrompt?.abort()
+  }
+  visibility() {
+    if (document.hidden) {
+      this.setupPrompt?.abort()
+      this.cancelConfirmation()
+    }
   }
   @Watch('tool')
   @Watch('size')
@@ -175,27 +190,54 @@ export default class NozzleControls extends ControlMixin {
     return hardwareLimit(toolKey(tool), this.toolConfig(tool))
   }
   path(tool: number) {
-    return bufferRows(this.machine).find(row => row.tool === tool)
+    return this.paths.find(row => row.tool === tool)
+  }
+  manualConfirmed(tool: number) {
+    const row = this.path(tool)
+    const slot = this.activeSlot(tool)
+    if (!row?.manual || !integer(slot, 1000) || !this.materials.ready) return false
+    try {
+      return (
+        localStorage.getItem(this.noteNamespace + 'manual.' + row.name) === String(slot) &&
+        this.readLocalNote(slot).extrude === this.temperature(tool) &&
+        !Object.entries(this.materials.bindings).some(
+          ([key, id]) => key !== String(tool) && numberValue(id) === slot
+        )
+      )
+    } catch {
+      return false
+    }
   }
   problem(tool: number) {
-    if (!this.feedAllowed || !this.tools.includes(tool)) return this.ui.busy
+    const w = this.words
+    if (!this.live) return w.wait
+    if (this.pending) return w.pending
+    if (!this.feedAllowed || !this.tools.includes(tool)) return w.busy
     if (this.singleTool && tool !== 0) return this.ui.singleMode
-    if (
-      this.buffered &&
-      (!routeReady(bufferRows(this.machine), tool) || this.activeSlot(tool) === undefined)
-    ) {
-      return this.ui.bufferUnknown
+    if (this.buffered) {
+      const issue = supplyIssue(this.paths, tool, this.activeSlot(tool), this.manualConfirmed(tool))
+      if (issue) return w[issue]
     }
     if (this.macro) {
-      if (this.materials.supported && !this.materials.ready) return this.ui.waiting
+      if (this.materials.supported && !this.materials.ready) return w.sync
       if (!integer(this.temperature(tool), this.minExtrusion(tool), this.maximum(tool))) {
-        return this.ui.profileMissing
+        return w.temperature
       }
     } else {
       if (tool !== this.activeTool) return this.ui.useActive
       if (!this.extruderReady || this.extruderDisconnected) return this.ui.cold
     }
     return ''
+  }
+  canRequest(tool: number) {
+    if (!this.macro) return !!this.command(tool, false)
+    if (!this.supports('UI_EXTRUDE') || this.length > this.limit(tool)) return false
+    const w = this.words
+    const issue = this.problem(tool)
+    return (
+      !issue ||
+      [w.temperature, w.noSupply, w.manualEmpty, w.manualProfile, w.materialProfile].includes(issue)
+    )
   }
   command(tool: number, retract: boolean) {
     if (
@@ -231,27 +273,91 @@ export default class NozzleControls extends ControlMixin {
       '\nRESTORE_GCODE_STATE NAME=_tt_feed'
     )
   }
+  context(tool: number) {
+    const path = this.path(tool)
+    return JSON.stringify([
+      this.printerKey,
+      this.tool,
+      tool,
+      this.length,
+      this.activeSlot(tool),
+      path?.key,
+      path?.name,
+      path?.active,
+      path?.feedMode,
+      path?.filamentMode,
+      this.temperature(tool),
+      this.problem(tool)
+    ])
+  }
+  private setupPrompt?: AbortController
+  async explain(tool: number, message: string) {
+    if (this.setupPrompt || !this.canRequest(tool)) return
+    const w = this.words
+    const setup =
+      this.idle &&
+      (message === w.noSupply ||
+        (message === w.temperature && this.materials.ready && !this.path(tool)?.manual))
+    const snapshot = this.context(tool)
+    const gate = (this.setupPrompt = new AbortController())
+    const stop = this.$watch(
+      () => this.context(tool),
+      () => gate.abort()
+    )
+    try {
+      const accepted = await this.confirmPanel({
+        title: w.cannot,
+        message,
+        signal: gate.signal,
+        buttons: [...(setup ? [{ text: w.cancel, value: false }] : []), { text: w.ok, value: true }]
+      })
+      if (
+        accepted &&
+        setup &&
+        !gate.signal.aborted &&
+        !document.hidden &&
+        this.idle &&
+        this.context(tool) === snapshot &&
+        this.canRequest(tool)
+      ) {
+        this.$emit('setup', tool)
+      }
+    } finally {
+      stop()
+      this.setupPrompt = undefined
+    }
+  }
   move(tool: number, retract: boolean) {
-    const identity = () =>
-      JSON.stringify([
-        this.tool,
-        tool,
-        this.activeSlot(tool),
-        this.path(tool)?.name,
-        this.path(tool)?.active
-      ])
-    const previous = identity()
+    const problem = this.problem(tool)
+    if (problem) {
+      if (!retract) this.explain(tool, problem)
+      return
+    }
+    const previous = this.context(tool)
+    const w = this.words
+    const path = this.path(tool)
+    const route = path
+      ? path.name + ' / ' + (path.manual ? w.manualInlet : path.active)
+      : w.external
     const info =
-      (retract ? this.ui.unload : this.ui.load) +
-      ' T' +
+      'T' +
       tool +
       ' · ' +
+      route +
+      '\n' +
       this.length +
       ' mm' +
-      (this.macro ? ' · ' + this.temperature(tool) + ' °C' : '')
+      (this.macro ? ' · ' + w.materialTemp + this.temperature(tool) + ' °C' : '')
     this.runChecked(
-      () => (previous === identity() ? this.command(tool, retract) : undefined),
-      info + '\n' + this.ui.feedConfirm
+      () =>
+        !document.hidden && previous === this.context(tool)
+          ? this.command(tool, retract)
+          : undefined,
+      this.calibrationPrompt(
+        retract ? w.confirmRetract : w.confirmExtrude,
+        info,
+        retract ? w.retract : w.extrude
+      )
     )
   }
 }
@@ -262,7 +368,7 @@ export default class NozzleControls extends ControlMixin {
   min-height: 0;
   max-width: 1152px;
   display: grid;
-  grid-template-columns: minmax(0, min(40%, 400px)) minmax(0, 1fr);
+  grid-template-columns: minmax(0, min(calc(37.5% + 1px), 400px)) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   gap: var(--tile-gap);
   padding: var(--inset);
@@ -314,7 +420,7 @@ export default class NozzleControls extends ControlMixin {
   min-height: 80px;
 }
 .tool-select {
-  width: min(40%, 190px);
+  width: min(calc(32% + 10px), 224px);
   height: 64px;
   flex: none;
 }
@@ -322,18 +428,13 @@ export default class NozzleControls extends ControlMixin {
   flex: 1;
   font-size: 17px;
   overflow: auto;
-  max-height: 88px;
+  max-height: 100%;
+  align-self: flex-start;
+  line-height: 1.45;
+  word-break: break-all;
   scrollbar-width: thin;
   color: var(--amber);
   overflow-wrap: anywhere;
-  button {
-    display: inline-block;
-    font-size: 16px;
-    border: none;
-    color: var(--blue);
-    padding: 0 6px;
-    background: none;
-  }
 }
 .feed-actions,
 .feed-steps {
@@ -347,6 +448,21 @@ export default class NozzleControls extends ControlMixin {
 }
 .feed-actions {
   height: 96px;
+}
+.feed-controls .main-key {
+  font-weight: 600;
+}
+.tt-landscape .nozzle-controls {
+  .feed-actions,
+  .feed-steps {
+    gap: 8px;
+  }
+  .feed-line {
+    height: 80px;
+  }
+  .tool-select {
+    font-size: 18px;
+  }
 }
 .tt-landscape .feed-steps button[aria-pressed='true'] {
   background: var(--blue);
@@ -378,6 +494,10 @@ export default class NozzleControls extends ControlMixin {
     min-height: 48px;
   }
   .feed-notice {
+    align-self: stretch;
+    flex: none;
+    min-height: 48px;
+    max-height: 96px;
     font-size: 20px;
   }
   .tool-select {
@@ -387,10 +507,30 @@ export default class NozzleControls extends ControlMixin {
     order: 1;
   }
   .feed-actions {
+    gap: 16px;
     height: 80px;
   }
 }
+@container (min-width:520px) and (min-height:541px) {
+  .tt-portrait .nozzle-controls .nozzle-readings .nozzle-tiles :deep(button.temperature-key) {
+    padding: 16px 21px 13px;
+  }
+  .tt-landscape .nozzle-controls .nozzle-tiles:not(.dense) :deep(button.temperature-key) {
+    padding: 20px 13px 17px;
+    .reading-value {
+      font-weight: 600;
+    }
+  }
+}
 @container (max-width:519px) or (max-height:540px) {
+  .tt-landscape .nozzle-controls {
+    .feed-line {
+      height: 64px;
+    }
+    .tool-select {
+      font-size: 16px;
+    }
+  }
   .feed-controls button {
     font-size: 17px;
   }
@@ -418,6 +558,7 @@ export default class NozzleControls extends ControlMixin {
     }
     .feed-notice {
       font-size: 15px;
+      max-height: 68px;
     }
   }
 }

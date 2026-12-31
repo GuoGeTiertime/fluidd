@@ -860,10 +860,10 @@ export default class MaterialsPage extends ControlMixin {
     this.newSlot = false
     this.detail = 'slots'
   }
-  openTemperature() {
-    this.selectBuffer('')
+  openTemperature(tool: number) {
+    if (this.mode !== 'nozzles' || !this.tools.includes(tool) || !this.idle) return
+    this.selectTool(tool)
     this.$emit('view', 'materials')
-    const tool = this.tool
     this.$nextTick(() => {
       if (this.mode !== 'materials' || this.tool !== tool || !this.idle) return
       if (this.buffer && (!routeReady(this.allBuffers, tool) || this.activeSlot(tool) == null)) {

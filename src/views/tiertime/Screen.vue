@@ -406,7 +406,11 @@
       v-if="prompt"
       :title="prompt.title || ui.queryTitle"
       :message="prompt.message"
-      :cancel="prompt.buttons?.find(item => !item.value)?.text || ui.cancel"
+      :cancel="
+        prompt.buttons?.length === 1 && prompt.buttons[0].value
+          ? ''
+          : prompt.buttons?.find(item => !item.value)?.text || ui.cancel
+      "
       :accept="prompt.buttons?.find(item => item.value)?.text || ui.confirm"
       @close="finishPrompt(false)"
       @accept="finishPrompt(true)"
