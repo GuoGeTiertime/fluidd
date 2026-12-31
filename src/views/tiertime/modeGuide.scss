@@ -1,0 +1,151 @@
+.feed-mode-guide {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  padding: 12px 24px 24px;
+  gap: 12px;
+  overflow-wrap: anywhere;
+  font-size: 20px;
+  line-height: 29px;
+  button {
+    font-size: 22px;
+    line-height: 1.2;
+    min-height: 64px;
+    transition: none;
+    font-weight: 400;
+    white-space: normal;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex: none;
+    h1 {
+      font-size: 22px;
+      line-height: 34px;
+    }
+    small {
+      display: block;
+      font-size: 13px;
+      line-height: 18px;
+      margin-top: 2px;
+    }
+    button {
+      width: 112px;
+      flex: none;
+    }
+  }
+  .mode-scroll {
+    min-height: 0;
+    flex: 1;
+    overflow: auto;
+    scrollbar-width: thin;
+    padding-right: 12px;
+    overscroll-behavior: contain;
+    > * + * {
+      margin-top: 12px;
+    }
+    > button {
+      width: 100%;
+    }
+    .mode-cut {
+      width: 200px;
+    }
+  }
+  .mode-state,
+  .mode-notice {
+    font-size: 18px;
+    line-height: 27px;
+    color: var(--muted);
+    &.alarm {
+      color: var(--red);
+    }
+  }
+  .mode-field {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    flex-direction: column;
+    justify-content: center;
+    text-align: left;
+    gap: 2px;
+    padding: 7px 40px 7px 18px;
+    min-height: 80px;
+    line-height: 32px;
+    small {
+      font-size: 16px;
+      line-height: 23px;
+    }
+    &::after {
+      content: '>';
+      position: absolute;
+      right: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--blue);
+    }
+  }
+  footer {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex: none;
+    button {
+      width: 200px;
+    }
+    button.main-key {
+      flex: 1;
+      min-height: 80px;
+      font-weight: 600;
+    }
+  }
+}
+@container (min-width:520px) and (max-width:660px) {
+  .feed-mode-guide .mode-scroll button[data-trial='restore'] {
+    font-size: 20.5px;
+    padding-inline: 6px;
+  }
+}
+@container (max-width:519px) or (max-height:470px) {
+  .feed-mode-guide {
+    padding: 8px 12px 12px;
+    gap: 8px;
+    font-size: 17px;
+    line-height: 24px;
+    header h1 {
+      font-size: 20px;
+      line-height: 26px;
+    }
+    header button {
+      width: 88px;
+    }
+    button {
+      min-height: 50px;
+      font-size: 17px;
+    }
+    .mode-state,
+    .mode-notice {
+      font-size: 16px;
+      line-height: 21px;
+    }
+    .mode-scroll {
+      padding-right: 0;
+      > * + * {
+        margin-top: 8px;
+      }
+    }
+    .mode-field {
+      min-height: 64px;
+      line-height: 22px;
+    }
+    footer button {
+      width: 35%;
+    }
+    footer button.main-key {
+      min-height: 62px;
+    }
+  }
+}

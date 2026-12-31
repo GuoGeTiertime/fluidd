@@ -29,6 +29,15 @@
         @scope="$emit('scope', $event)"
       />
     </div>
+    <manual-loading
+      v-else-if="guide?.manual && active && mode === 'materials'"
+      :target="guide"
+      :wide="landscape"
+      :reserved="localSlots"
+      @saved="manualSaved"
+      @optics="$emit('optics', $event)"
+      @close="guide = null"
+    />
     <feed-mode-guide
       v-else-if="guide && active && mode === 'materials'"
       :target="guide"
@@ -499,6 +508,7 @@ import FeedOverview from './FeedOverview.vue'
 import { bufferRows, channelLabel, cutContext, storedSlots, viewedSlot } from './feeds'
 import type { SpoolNote } from './feeds'
 import spoolIcon from './icons/feed_spool.svg'
+import ManualLoading from './ManualLoading.vue'
 import NozzleControls from './NozzleControls.vue'
 import NumberPad from './NumberPad.vue'
 import { panelSession } from './panelSession'
@@ -517,6 +527,7 @@ type Description = 'name' | 'kind' | 'color'
     TextPad,
     FeedOverview,
     FeedModeGuide,
+    ManualLoading,
     FeedOperation,
     ScreenIcon
   }
@@ -555,7 +566,12 @@ export default class MaterialsPage extends ControlMixin {
 
   @Prop({ type: Boolean, required: true }) readonly landscape!: boolean
   operation: FeedTarget | null = null
-  guide: FeedTarget | null = null
+  guide: (FeedTarget & { manual?: true }) | null = null
+  manualSaved(slot: number) {
+    this.$set(this.notes, slot, this.readLocalNote(slot))
+    this.refreshLocalSlots()
+    this.$emit('note')
+  }
   progress: Record<string, ModeProgress> = {}
   openGuide() {
     if (!this.operation || this.operation.feeder || this.pending) return
@@ -948,6 +964,8 @@ export default class MaterialsPage extends ControlMixin {
       }
       if (detail === 'route' || detail === 'config') {
         this.operation = { buffer: key, feeder: name, tool: row.tool, name: row.name }
+      } else if (row.manual && this.buffer.manual && this.materials.supported) {
+        this.guide = { buffer: key, feeder: '', tool: row.tool, name: row.name, manual: true }
       } else this.openEditor()
     })
   }

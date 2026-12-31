@@ -230,7 +230,7 @@ export default class FeedOverview extends ControlMixin {
               error: false,
               inlet: undefined,
               buffer: undefined,
-              note: undefined
+              note: (this.activeSlot(row.tool) ?? -1) >= 1000 ? this.notes[row.tool] : undefined
             }
           ]
         : row.channels.slice(offset, offset + 2).map((channel, n) => ({
