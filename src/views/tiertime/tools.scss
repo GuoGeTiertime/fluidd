@@ -1,0 +1,558 @@
+// ScreenQML MaintTools, MaintStaticFrame and SensorStatusView. The local panel
+// reserves its independent emergency button outside this frame.
+.tt-maint.tt-calibration {
+  .diagnostics-hub {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    button {
+      position: relative;
+      justify-content: center;
+      border-radius: 12px;
+      border-color: var(--line);
+      height: 112px;
+      padding: 11px 55px 11px 11px;
+      gap: 4px;
+      &::after {
+        content: '›';
+        position: absolute;
+        right: 12px;
+        top: calc(50% - 14px);
+        width: 28px;
+        color: var(--muted);
+        text-align: center;
+        line-height: 28px;
+        font-size: 28px;
+      }
+    }
+    small {
+      width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+  .tool-frame {
+    --cal-bottom: 24px;
+    .cal-path > div {
+      min-width: 0;
+      padding-top: 2px;
+    }
+    .cal-path h1,
+    .cal-path small,
+    .tool-subtitle {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cal-path h1 {
+      line-height: 34px;
+    }
+    .cal-path small {
+      line-height: 18px;
+    }
+    .cal-footer > button {
+      width: min(320px, 100%);
+    }
+    &.tool-static {
+      .cal-path {
+        min-height: 88px;
+      }
+      .tool-subtitle {
+        flex: none;
+        height: 40px;
+        line-height: 24px;
+      }
+    }
+    .cal-report {
+      color: var(--muted);
+      line-height: 1.32;
+      font-size: 17px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      .tool-counters {
+        min-height: 12em;
+      }
+      .tool-counters > div + div,
+      > div + div {
+        margin-top: 1.32em;
+      }
+    }
+    &.sensor-frame .cal-viewport {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      gap: 16px;
+    }
+    .tool-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      flex: none;
+      button {
+        height: 64px;
+        font-size: 18px;
+        box-shadow: none;
+      }
+    }
+    .tool-panels {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+      contain: strict;
+    }
+    .tool-readings {
+      position: absolute;
+      inset: 0;
+      overflow: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      contain: layout paint;
+    }
+    .tool-limits {
+      height: 96px;
+      padding: 8px 12px 12px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: 24px 52px;
+      column-gap: 8px;
+      border-radius: 12px;
+      background: var(--panel);
+      margin-bottom: 12px;
+      > small {
+        grid-column: 1/-1;
+        margin-left: 4px;
+      }
+      > div {
+        background: var(--bar);
+        text-align: center;
+        color: var(--blue);
+        border-radius: 6px;
+        line-height: 24px;
+        small {
+          color: var(--text);
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+      }
+    }
+    .tool-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      button {
+        position: relative;
+        height: 96px;
+        display: block;
+        text-align: left;
+        padding: 0;
+        background: var(--panel);
+        border: 0;
+        contain: layout paint;
+        small,
+        span {
+          position: absolute;
+          left: 16px;
+          right: 16px;
+          overflow: hidden;
+          white-space: nowrap;
+          text-overflow: ellipsis;
+        }
+        small {
+          top: 10px;
+          right: 40px;
+          font-size: 18px;
+        }
+        span {
+          bottom: 8px;
+          line-height: 30px;
+          font-size: 24px;
+        }
+        &::after {
+          content: '›';
+          position: absolute;
+          top: 10px;
+          right: 12px;
+          color: var(--blue);
+          font-size: 22px;
+        }
+        &:active {
+          background: var(--raised);
+        }
+      }
+    }
+    .tool-feeders {
+      display: grid;
+      grid-template-columns: repeat(
+        auto-fit,
+        minmax(min(100%, max(140px, calc((100% - 12px) / 2))), 1fr)
+      );
+      gap: 12px;
+      > section {
+        background: var(--panel);
+        padding: 16px;
+        border-radius: 12px;
+      }
+      h3 {
+        font-size: 22px;
+        font-weight: 400;
+        height: 40px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      section > div {
+        display: grid;
+        grid-template-columns: 38% 1fr;
+        align-items: center;
+        height: 72px;
+        span {
+          text-align: right;
+          font-size: 22px;
+          overflow-wrap: anywhere;
+        }
+      }
+    }
+    .tare-probe {
+      width: 100%;
+      height: var(--cal-row);
+      margin-top: 12px;
+    }
+    .no-tool-data {
+      display: grid;
+      place-items: center;
+      height: 100%;
+      font-size: 20px;
+      text-align: center;
+    }
+    .sensor-pager {
+      display: grid;
+      width: min(520px, 100%);
+      gap: var(--cal-gap);
+      grid-template-columns: var(--cal-row) minmax(0, 1fr) var(--cal-row);
+      button {
+        height: var(--cal-row);
+      }
+      button:not(.main-key) {
+        font-size: 36px;
+      }
+    }
+    .tool-wide {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      .tool-grid {
+        flex: 1;
+        width: min(100%, 972px);
+        grid-auto-rows: minmax(80px, 1fr);
+        align-content: start;
+        button {
+          height: 100%;
+          max-height: 160px;
+          padding: 8px;
+          small,
+          span {
+            left: 10px;
+            right: 10px;
+            font-size: 18px;
+          }
+          small {
+            right: 28px;
+          }
+        }
+      }
+      .tt-pager,
+      .tare-probe {
+        flex: none;
+        height: 64px;
+      }
+      .tare-probe {
+        width: 224px;
+        align-self: flex-end;
+        margin: 0;
+      }
+    }
+    .smart-groups {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      height: 100%;
+      > div {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        > small {
+          height: 28px;
+          font-size: 18px;
+          flex: none;
+        }
+      }
+    }
+    .tool-setting {
+      position: relative;
+      flex: none;
+      width: 100%;
+      padding: 11px;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-start;
+      height: clamp(112px, calc((100% - 64px) / 3), 144px);
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: none;
+      &:active:not(:disabled) {
+        background: var(--raised);
+      }
+      small {
+        font-size: 20px;
+        line-height: 1.1;
+      }
+      span {
+        font-size: 24px;
+        line-height: 28px;
+      }
+      b,
+      .tool-toggle {
+        position: absolute;
+        right: 12px;
+        bottom: 12px;
+      }
+      b {
+        font-size: 28px;
+        font-weight: 400;
+        line-height: 30px;
+        color: var(--blue);
+      }
+      .tool-toggle {
+        height: 26px;
+        width: 48px;
+        border-radius: 14px;
+        background: var(--border);
+        &::before {
+          content: '';
+          position: absolute;
+          top: 3px;
+          left: 3px;
+          height: 20px;
+          width: 20px;
+          border-radius: 50%;
+          background: var(--text);
+        }
+        &.on {
+          background: var(--blue);
+          &::before {
+            left: auto;
+            right: 3px;
+            background: var(--on-blue);
+          }
+        }
+      }
+    }
+  }
+}
+.tt-maint.tt-calibration .tool-frame .tool-options {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  background: rgba(16, 25, 35, 0.91);
+  padding: var(--cal-inset);
+  gap: 12px;
+  h2 {
+    font-size: 28px;
+    font-weight: 400;
+  }
+  span {
+    font-size: 20px;
+    color: var(--amber);
+  }
+  > div {
+    flex: 1;
+    overflow: auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    button {
+      height: 64px;
+      flex: none;
+      width: min(600px, 100%);
+    }
+  }
+  > button {
+    height: var(--cal-row);
+    flex: none;
+  }
+  @media (orientation: landscape) {
+    > button {
+      align-self: flex-end;
+      width: 224px;
+    }
+  }
+}
+.tt-portrait .tt-maint.tt-calibration {
+  .diagnostics-hub {
+    grid-template-columns: minmax(0, 1fr);
+    button {
+      padding: 15px 59px 15px 15px;
+    }
+    button::after {
+      right: 16px;
+    }
+    span {
+      line-height: 30px;
+    }
+  }
+  .tool-frame {
+    .sensor-pager,
+    .cal-footer > button {
+      width: 100%;
+    }
+  }
+}
+.tt-portrait:not(.tt-local-panel) .tt-maint.tt-calibration .tool-frame:not(.tool-static) {
+  --cal-bottom: clamp(24px, calc(100cqh - 850px), 112px);
+}
+@container (min-width:809px) {
+  .tt-portrait .tt-maint.tt-calibration .tool-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    button {
+      height: 72px;
+    }
+  }
+}
+@container (max-width:519px) or (max-height:540px) {
+  .tt-device .tt-maint.tt-calibration {
+    .diagnostics-hub button {
+      height: 88px;
+      padding: 10px 34px 10px 12px;
+    }
+    .diagnostics-hub button::after {
+      right: 6px;
+    }
+    .tool-frame {
+      --cal-bottom: 12px;
+      .cal-path {
+        min-height: 78px;
+      }
+      .cal-path h1 {
+        font-size: 22px;
+        line-height: 28px;
+      }
+      &.tool-static .cal-path {
+        min-height: 68px;
+      }
+      &.tool-static .tool-subtitle {
+        height: 30px;
+        font-size: 14px;
+      }
+      &.sensor-frame .cal-viewport {
+        gap: 10px;
+      }
+      .tool-tabs button {
+        font-size: 15px;
+        height: 52px;
+      }
+      .tool-limits small {
+        font-size: 14px;
+      }
+      .tool-grid,
+      .tool-feeders,
+      .smart-groups {
+        gap: 8px;
+      }
+      .tool-grid button {
+        height: 82px;
+        small,
+        span {
+          left: 10px;
+        }
+        small {
+          font-size: 16px;
+          right: 22px;
+        }
+        span {
+          font-size: 19px;
+        }
+      }
+      .tool-feeders section {
+        padding: 8px;
+      }
+      .tool-feeders h3 {
+        font-size: 18px;
+      }
+      .tool-feeders section > div {
+        height: 60px;
+        small {
+          font-size: 14px;
+        }
+        span {
+          font-size: 16px;
+        }
+      }
+      .tool-setting {
+        padding: 8px;
+      }
+      .tool-setting small {
+        font-size: 16px;
+      }
+      .tool-setting span {
+        font-size: 18px;
+      }
+      .tool-setting .tool-toggle {
+        right: 6px;
+        bottom: 10px;
+        width: 38px;
+      }
+      .sensor-pager {
+        gap: 6px;
+      }
+      .sensor-pager button.main-key {
+        font-size: 16px;
+      }
+    }
+  }
+}
+
+.tt-local-panel .tt-maint.tt-calibration .tool-frame {
+  .tool-tabs button,
+  .sensor-pager button {
+    contain: layout paint;
+    font-weight: 500;
+    box-shadow: none;
+  }
+  .tool-tabs,
+  .sensor-pager,
+  .tool-subtitle,
+  .tool-readings {
+    transform: translateZ(0);
+    contain: layout paint;
+  }
+}
+
+.tt-device .tt-maint.tt-classic.tt-calibration.tt-tool-deck {
+  position: relative;
+  overflow: hidden;
+  pointer-events: none;
+  background: transparent;
+  z-index: 1;
+  .tt-tool-view {
+    position: absolute;
+    inset: 0;
+    background: var(--bg);
+    pointer-events: auto;
+    &.tt-parked {
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+}
+.tt-local-panel .tt-tool-view {
+  contain: strict;
+  transform: translateZ(0);
+  will-change: opacity;
+  backface-visibility: hidden;
+}
