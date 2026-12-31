@@ -1,0 +1,38 @@
+{
+  "NHTest-UP300.gcode": {
+    "size": 297085,
+    "sri": "sha256-kI/3qVnBElxtKnLln3yvUdyAd64SEN0t2Tp75nY4llE=",
+    "min": [45.35, 60.32, 0.16],
+    "max": [157.05, 180.02, 1.39]
+  },
+  "NHTest-UP310.gcode": {
+    "size": 297084,
+    "sri": "sha256-3i8DftXhEVoSINme+NlaqJCa9MZ4TzdEV45dMuE/5MU=",
+    "min": [95.35, 85.32, 0.16],
+    "max": [207.05, 205.02, 1.39]
+  },
+  "NHTest-UP400.gcode": {
+    "size": 297087,
+    "sri": "sha256-QvvSwg9F5Cydb9f7KVVBMjzQ15tmSrY/e7kkib94H+g=",
+    "min": [145.35, 110.32, 0.16],
+    "max": [257.05, 230.02, 1.39]
+  },
+  "NHTest-UP600.gcode": {
+    "size": 297088,
+    "sri": "sha256-hm4QIdOKilbiWvvGCp3jsX5yMmN+PpLUq4vralDrj+U=",
+    "min": [195.35, 135.32, 0.16],
+    "max": [307.05, 255.02, 1.39]
+  },
+  "NHTest-UPHT-1000.gcode": {
+    "size": 297063,
+    "sri": "sha256-KCnnZEevCvxxontx+n8n/uogY5UNqHAO0hsIVYYQ83k=",
+    "min": [135.35, 110.32, 0.16],
+    "max": [247.05, 230.02, 1.39]
+  },
+  "NHTest-UPHT-300.gcode": {
+    "size": 297056,
+    "sri": "sha256-rt3EliI0VeWl8OLWy+cFOXsSjtMoHCZqFj7wXR1KD78=",
+    "min": [95.35, 85.32, 0.16],
+    "max": [207.05, 205.02, 1.39]
+  }
+}

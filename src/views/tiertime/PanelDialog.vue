@@ -143,7 +143,10 @@ export default class PanelDialog extends Vue {
 }
 .tt-pad.tt-prompt.tt-confirm {
   grid-template-columns: minmax(0, 1fr);
-  padding: clamp(14px, 4vw, 23px);
+  padding: clamp(15px, 4vw, 24px);
+  border: none;
+  outline: 1px solid var(--border);
+  outline-offset: -1px;
   h2 {
     font-size: clamp(21px, 4.67vw, 28px);
     line-height: 1.42857;

@@ -48,7 +48,17 @@
     "saveError": "Fehler beim Speichern der Bett-Mesh: %1",
     "cancel": "Abbrechen",
     "meshTitle": "Bed Mesh Kalibrierung",
-    "askMesh": "Start der Bettenmasch Kalibrierung?"
+    "askMesh": "Start der Bettenmasch Kalibrierung?",
+    "heightTitle": "Düsenhöhe kalibrieren",
+    "adjust": "Anwendung der Höhe Anpassung ",
+    "apply": "Anwenden",
+    "printModel": "Kalibrierungsmodell drucken",
+    "printHeight": "Modell für Düsenhöhe drucken?",
+    "print": "Drucken",
+    "reading": "Lese Dateien…",
+    "notAvailable": "Startseite Unzugänglich",
+    "checkFile": "Überprüfen Sie die Druckerverbindung und versuchen Sie es erneut.",
+    "files": "Dateien"
   },
   "en": {
     "pid": "PID calibration",
@@ -99,7 +109,17 @@
     "saveError": "Failed to save bedmesh: %1",
     "cancel": "Cancel",
     "meshTitle": "Bed mesh calibration",
-    "askMesh": "Start bed mesh calibration?"
+    "askMesh": "Start bed mesh calibration?",
+    "heightTitle": "Calibrate nozzle height",
+    "adjust": "Apply height adjustment ",
+    "apply": "Apply",
+    "printModel": "Print calibration model",
+    "printHeight": "Print the nozzle-height calibration model?",
+    "print": "Print",
+    "reading": "Reading files…",
+    "notAvailable": "Print start unavailable",
+    "checkFile": "Check the printer connection and try again.",
+    "files": "Files"
   },
   "es": {
     "pid": "Calibración PID",
@@ -150,7 +170,17 @@
     "saveError": "Error al guardar malla de cama: %1",
     "cancel": "Cancelar",
     "meshTitle": "Cortesía de la calibración",
-    "askMesh": "¿Comienza la calibración de la cama?"
+    "askMesh": "¿Comienza la calibración de la cama?",
+    "heightTitle": "Calibrar altura de boquilla",
+    "adjust": "Adaptación de altura ",
+    "apply": "Aplicar",
+    "printModel": "Imprimir modelo de calibración",
+    "printHeight": "¿Imprimir el modelo de calibración de altura de boquilla?",
+    "print": "Imprimir",
+    "reading": "Leyendo archivos…",
+    "notAvailable": "Inicio Impresionado Inadecuado",
+    "checkFile": "Véase la conexión de la impresora y intenta de nuevo.",
+    "files": "Archivos"
   },
   "fr": {
     "pid": "Calibration PID",
@@ -201,7 +231,17 @@
     "saveError": "Échec de sauvegarde du maillage du plateau : %1",
     "cancel": "Annuler",
     "meshTitle": "Calibration de lit mesh",
-    "askMesh": "Commencer la calibration de la couche ?"
+    "askMesh": "Commencer la calibration de la couche ?",
+    "heightTitle": "Étalonner la hauteur de buse",
+    "adjust": "Adapter l’adaptation de hauteur ",
+    "apply": "Appliquer",
+    "printModel": "Imprimer le modèle de calibration",
+    "printHeight": "Imprimer le modèle de réglage de hauteur de buse ?",
+    "print": "Imprimer",
+    "reading": "Lecture des fichiers…",
+    "notAvailable": "La presse commence inaccessible",
+    "checkFile": "Vérifiez la connexion de l'imprimante et essayez de nouveau.",
+    "files": "Fichiers"
   },
   "it": {
     "pid": "Calibrazione PID",
@@ -252,7 +292,17 @@
     "saveError": "Impossibile salvare bedmesh: %1",
     "cancel": "Annulla",
     "meshTitle": "Calibrazione di letto",
-    "askMesh": "Inizia la calibrazione della messa di letto?"
+    "askMesh": "Inizia la calibrazione della messa di letto?",
+    "heightTitle": "Calibra altezza ugello",
+    "adjust": "Adeguare l’altezza ",
+    "apply": "Applica",
+    "printModel": "Stampa modello di calibrazione",
+    "printHeight": "Stampare il modello di calibrazione altezza ugello?",
+    "print": "Stampa",
+    "reading": "Lettura file…",
+    "notAvailable": "Inizia la stampa inutilizzata",
+    "checkFile": "Verifica la connessione stampante e prova di nuovo.",
+    "files": "File"
   },
   "ja": {
     "pid": "PIDキャリブレーション",
@@ -303,7 +353,17 @@
     "saveError": "ベッドメッシュの保存に失敗：%1",
     "cancel": "キャンセル",
     "meshTitle": "ベッドマッサージカリブレーション",
-    "askMesh": "ベッドマッサージカリブレーションを開始する?"
+    "askMesh": "ベッドマッサージカリブレーションを開始する?",
+    "heightTitle": "ノズル高さを校正",
+    "adjust": "高度調整の適用 ",
+    "apply": "適用",
+    "printModel": "キャリブレーションモデルを印刷",
+    "printHeight": "ノズル高さの校正モデルを印刷しますか？",
+    "print": "印刷",
+    "reading": "読込中…",
+    "notAvailable": "印刷開始不利用",
+    "checkFile": "プリンター接続をチェックして、また試してみてください。",
+    "files": "ファイル"
   },
   "ko": {
     "pid": "PID 캘리브레이션",
@@ -354,7 +414,17 @@
     "saveError": "베드메시 저장 실패: %1",
     "cancel": "취소",
     "meshTitle": "침대 벽돌 칼리브레이션",
-    "askMesh": "침대 마쉬 칼리브레이션 시작?"
+    "askMesh": "침대 마쉬 칼리브레이션 시작?",
+    "heightTitle": "노즐 높이 보정",
+    "adjust": "높이 조정에 적용 ",
+    "apply": "적용",
+    "printModel": "캘리브레이션 모델 인쇄",
+    "printHeight": "노즐 높이 보정 모델을 출력할까요?",
+    "print": "인쇄",
+    "reading": "파일 읽는 중…",
+    "notAvailable": "출판이 불가능한",
+    "checkFile": "프린터 연결을 확인하고 다시 시도하십시오.",
+    "files": "파일"
   },
   "nl": {
     "pid": "PID kalibratie",
@@ -405,7 +475,17 @@
     "saveError": "Kon bedmesh niet opslaan: %1",
     "cancel": "Annuleren",
     "meshTitle": "Bed Mesh Calibratie",
-    "askMesh": "Start je bedmessen kalibratie?"
+    "askMesh": "Start je bedmessen kalibratie?",
+    "heightTitle": "Spuitmondhoogte kalibreren",
+    "adjust": "- Voeg hoogte aanpassing toe ",
+    "apply": "Toepassen",
+    "printModel": "Print kalibratiemodel",
+    "printHeight": "Kalibratiemodel voor spuitmondhoogte printen?",
+    "print": "Printen",
+    "reading": "Bestanden lezen…",
+    "notAvailable": "Start niet beschikbaar",
+    "checkFile": "Controleer de printerverbinding en probeer het nogmaals.",
+    "files": "Bestanden"
   },
   "pl": {
     "pid": "Kalibracja PID",
@@ -456,7 +536,17 @@
     "saveError": "Nie udało się zapisać siatki stołu: %1",
     "cancel": "Anuluj",
     "meshTitle": "Łóżko kalibracja",
-    "askMesh": "Zacznij kalibrację łóżka?"
+    "askMesh": "Zacznij kalibrację łóżka?",
+    "heightTitle": "Kalibruj wysokość dyszy",
+    "adjust": "Zastosuj dostosowanie wysokości ",
+    "apply": "Zastosuj",
+    "printModel": "Wydrukuj model kalibracyjny",
+    "printHeight": "Wydrukować model kalibracji wysokości dyszy?",
+    "print": "Drukuj",
+    "reading": "Odczyt plików…",
+    "notAvailable": "Przeczytaj nie dostępny",
+    "checkFile": "Sprawdź połączenie drukarki i spróbuj ponownie.",
+    "files": "Pliki"
   },
   "pt": {
     "pid": "Calibração PID",
@@ -507,7 +597,17 @@
     "saveError": "Falha ao salvar malha da mesa: %1",
     "cancel": "Cancelar",
     "meshTitle": "Calibração de cama",
-    "askMesh": "Começa a calibração de cama?"
+    "askMesh": "Começa a calibração de cama?",
+    "heightTitle": "Calibrar altura do bico",
+    "adjust": "Aplica ajuste de altura ",
+    "apply": "Aplicar",
+    "printModel": "Imprimir modelo de calibração",
+    "printHeight": "Imprimir o modelo de calibração da altura do bico?",
+    "print": "Imprimir",
+    "reading": "A ler ficheiros…",
+    "notAvailable": "Impressão não está disponível",
+    "checkFile": "Verifique a conexão de impressora e tente novamente.",
+    "files": "Ficheiros"
   },
   "ru": {
     "pid": "Калибровка PID",
@@ -558,7 +658,17 @@
     "saveError": "Не удалось сохранить сетку стола: %1",
     "cancel": "Отмена",
     "meshTitle": "Клетка калибрация",
-    "askMesh": "Начинаем калибрировать кровать?"
+    "askMesh": "Начинаем калибрировать кровать?",
+    "heightTitle": "Калибровка высоты сопла",
+    "adjust": "Применение высоты корректировки ",
+    "apply": "Применить",
+    "printModel": "Распечатать калибровочную модель",
+    "printHeight": "Напечатать модель калибровки высоты сопла?",
+    "print": "Печать",
+    "reading": "Чтение файлов…",
+    "notAvailable": "Отпечаток не доступен",
+    "checkFile": "Проверьте связь принтера и попробуйте снова.",
+    "files": "Файлы"
   },
   "tr": {
     "pid": "PID kalibrasyonu",
@@ -609,7 +719,17 @@
     "saveError": "Tablo mesh kaydedilemedi: %1",
     "cancel": "İptal",
     "meshTitle": "Yatak kalibrasyonu",
-    "askMesh": "Yatak mesh kalibrasyonu başlatır mı?"
+    "askMesh": "Yatak mesh kalibrasyonu başlatır mı?",
+    "heightTitle": "Nozul yüksekliğini kalibre et",
+    "adjust": "Yükseklik ayarlaması uygulayın ",
+    "apply": "Uygula",
+    "printModel": "Kalibrasyon modelini yazdır",
+    "printHeight": "Nozul yüksekliği kalibrasyon modeli basılsın mı?",
+    "print": "Yazdır",
+    "reading": "Dosyalar okunuyor…",
+    "notAvailable": "Baskı başlangıç mevcut değil",
+    "checkFile": "Yazıcı bağlantısını kontrol edin ve tekrar deneyin.",
+    "files": "Dosyalar"
   },
   "zh-CN": {
     "pid": "PID 校准",
@@ -660,7 +780,17 @@
     "saveError": "保存热床网格失败：%1",
     "cancel": "取消",
     "meshTitle": "热床网格校准",
-    "askMesh": "开始热床网格校准？"
+    "askMesh": "开始热床网格校准？",
+    "heightTitle": "校准喷头高度",
+    "adjust": "应用高度调整 ",
+    "apply": "应用",
+    "printModel": "打印校准模型",
+    "printHeight": "打印喷头高度校准模型？",
+    "print": "打印",
+    "reading": "正在读取文件",
+    "notAvailable": "无法开始打印",
+    "checkFile": "请检查设备连接后重试。",
+    "files": "文件"
   },
   "zh-HK": {
     "pid": "PID 校準",
@@ -711,6 +841,16 @@
     "saveError": "儲存熱床網格失敗：%1",
     "cancel": "取消",
     "meshTitle": "熱床網格校準",
-    "askMesh": "開始熱床網格校準？"
+    "askMesh": "開始熱床網格校準？",
+    "heightTitle": "校準噴頭高度",
+    "adjust": "應用高度調整 ",
+    "apply": "套用",
+    "printModel": "列印校準模型",
+    "printHeight": "列印噴頭高度校準模型？",
+    "print": "列印",
+    "reading": "正在讀取文件",
+    "notAvailable": "無法開始打印",
+    "checkFile": "請檢查設備連接後重試。",
+    "files": "文件"
   }
 }

@@ -195,6 +195,8 @@
       :heater="panel ? heaterKey : ''"
       :tool="panel === 'materials' ? selectedTool : null"
       @note="noteRevision++"
+      @model-files="openDialog('files')"
+      @submit-model="launchPrint($event, true)"
       @deep="deep = $event"
       @exit="dialog = null"
     />
@@ -688,9 +690,10 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
     this.homeDetail = null
     this.selectMaterial()
   }
-  launchPrint(file: string) {
+  launchPrint(file: string, calibration = false) {
+    const allowed = calibration ? this.dialog === 'maintenance' && this.deep : this.inFiles
     if (
-      !this.inFiles ||
+      !allowed ||
       !this.idle ||
       this.temperatureFault ||
       this.startPending ||

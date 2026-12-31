@@ -125,6 +125,8 @@
               :landscape="landscape"
               :active="active && current === 'calibration' && !showTools"
               @deep="showDetail"
+              @model-files="$emit('model-files')"
+              @submit-model="$emit('submit-model', $event)"
             />
             <div
               v-if="showTools || cache"

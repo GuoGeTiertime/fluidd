@@ -192,14 +192,21 @@
     /></template>
     <panel-dialog
       v-if="unchanged"
+      variant="confirm"
       :title="ui.height"
       :message="ui.noAdjust"
-      :accept="ui.confirm"
+      :accept="calibrationWords.ok"
       @accept="unchanged = false"
       @close="unchanged = false"
     />
+    <calibration-print
+      v-if="modelDialog && page === 'height' && active"
+      @close="modelDialog = false"
+      @files="$emit('model-files')"
+      @start="$emit('submit-model', $event)"
+    />
     <panel-dialog
-      v-if="modelDialog"
+      v-else-if="modelDialog && page === 'dimensions'"
       :title="ui.printCalibration"
       :message="modelFile ? modelFile + '\n' + ui.modelSelect : ui.checkModel"
       :cancel="ui.cancel"
@@ -248,6 +255,7 @@ type Measurement = { row: number; side: number; label: string }
 @Component({
   components: {
     XyzPage: () => import('./XyzPage.vue'),
+    CalibrationPrint: () => import('./CalibrationPrint.vue'),
     CalibrationPad,
     CalibrationFrame,
     BedMeshPage,
@@ -261,6 +269,7 @@ export default class CalibrationPage extends CalibrationControl {
   leaveDual(active: boolean) {
     if (!active) {
       this.measurement = null
+      this.modelDialog = false
       this.editing = null
       if (this.page === 'dual' || this.page === 'mesh') this.close()
     }
@@ -568,9 +577,9 @@ export default class CalibrationPage extends CalibrationControl {
     this.runChecked(
       build,
       this.calibrationPrompt(
-        this.ui.height,
-        'N' + block + ' · ' + ((block - 5) / 100).toFixed(2) + ' mm\n' + this.ui.safetyConfirm,
-        this.ui.apply
+        this.calibrationWords.heightTitle,
+        this.calibrationWords.adjust + ((block - 5) / 100).toFixed(2) + ' mm?',
+        this.calibrationWords.apply
       )
     )
   }

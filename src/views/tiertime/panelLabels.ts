@@ -109,6 +109,18 @@ const messages = {
     '请等待热床降温至基准温度附近。',
     'Let the bed cool to near the selected temperature.'
   ],
+  modelLimits: [
+    '请检查喷嘴 T0、喷嘴和耗材直径、温度上限、运动范围和打印宏。',
+    'Check T0, nozzle and filament diameters, temperature limits, travel and print macros.'
+  ],
+  modelMissing: [
+    '本机或历史记录里没有匹配的原厂模型。请先核对文件和机型。',
+    'No matching factory model in Local or History. Check the file and printer model.'
+  ],
+  modelMismatch: [
+    '未能核实原厂文件的内容或版本。请检查连接和文件。',
+    'Could not verify this factory file. Check the connection and file version.'
+  ],
   modelSelect: [
     '请在打印文件中选择与本机匹配的模型。若列表中没有该文件，请先上传。',
     'Select the matching model in Jobs. Upload it first if it is missing.'
