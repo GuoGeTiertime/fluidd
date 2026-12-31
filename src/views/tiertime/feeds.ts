@@ -1,0 +1,243 @@
+import { feedLengths, hasBufferSystem, identifier, integer, numberValue, record } from './controls'
+import { nozzleNumber } from './printer'
+
+export type RouteAction = 'selectSource' | 'prepare' | 'reset'
+export const routeActions: RouteAction[] = ['selectSource', 'prepare', 'reset']
+export const routeCommands = {
+  selectSource: 'FILA_BUFFER_SELECT_FEEDER',
+  prepare: 'FILA_BUFFER_INIT_FILAMENT',
+  reset: 'FILA_BUFFER_RESET_FEEDER'
+}
+
+export function sensorValue(value: unknown) {
+  if (value === true || value === 1) return true
+  if (value === false || value === 0) return false
+  return undefined
+}
+
+export function channelLabel(group: number, channel: number) {
+  return (
+    group +
+    1 +
+    '-' +
+    (channel >= 0 && channel < 26 ? String.fromCharCode(65 + channel) : String(channel + 1))
+  )
+}
+
+export function sensorFor<T extends { reading: unknown }>(
+  lights: T[],
+  buffer: string,
+  role: 'runout' | 'buffer' | 'inlet',
+  feeder?: string
+) {
+  // Feeder names are only unique within their buffer. Never guess from object names.
+  const matches = lights.filter(item => {
+    const point = record(item.reading)
+    return (
+      point.filabuffer === buffer &&
+      point.filabuffer_role === role &&
+      (role === 'runout' || point.filabuffer_feeder === feeder)
+    )
+  })
+  return matches.length === 1 ? matches[0] : undefined
+}
+
+export function bufferRows(printer: Record<string, unknown>) {
+  if (!hasBufferSystem(printer)) return []
+  const manager = record(printer.filabuffer)
+  const entries =
+    manager.buffers != null
+      ? Object.entries(record(manager.buffers))
+      : Object.entries(printer).filter(([name]) => name.startsWith('filabuffer '))
+  const power = printer['output_pin POWER_AFS']
+  const powered = power == null || Number(record(power).value) > 0
+  return entries
+    .sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }))
+    .flatMap(([key, data]) => {
+      const values = record(data)
+      const nozzle = nozzleNumber(String(values.extruder ?? ''))
+      if (!nozzle) return []
+      const name = typeof values.name === 'string' ? values.name : key.replace(/^filabuffer /, '')
+      const feeders = record(values.feeders)
+      const active = String(values.active_feeder ?? '')
+      const manual = values.feed_mode === 'manual'
+      const status = record(values.buffer_state)
+      const channels = Object.entries(feeders).map(([channel, row]) => {
+        const source = record(row)
+        const state = String(source.state ?? '')
+        return {
+          name: channel,
+          state,
+          active: channel === active,
+          inlet: source.inlet,
+          buffer: source.buffer,
+          moving: state === 'init' || state === 'retract' || !!source.is_feeding,
+          error: state === 'error' || !!source.errmsg,
+          length: numberValue(source.cur_feed_len),
+          total: numberValue(source.total_mm)
+        }
+      })
+      return [
+        {
+          key,
+          name,
+          tool: nozzle - 1,
+          active,
+          manual,
+          channels,
+          powered,
+          outlet:
+            typeof values.runout === 'boolean' && !values.locked_feeder
+              ? !values.runout
+              : undefined,
+          indicators: {
+            jam: sensorValue(status.jam),
+            low: sensorValue(status.low),
+            full: sensorValue(status.full)
+          },
+          mode: String(values.mode ?? ''),
+          locked: !!values.locked_feeder,
+          runout: values.runout === true,
+          jam: !!status.jam,
+          low: !!status.low,
+          full: !!status.full,
+          error: typeof values.error === 'string' ? values.error : '',
+          busy: channels.some(channel => channel.moving)
+        }
+      ]
+    })
+}
+
+export type BufferRow = ReturnType<typeof bufferRows>[number]
+
+export function routeCommand(row: BufferRow, name: string, action: RouteAction) {
+  const channel = row.channels.find(c => c.name === name)
+  if (!row.powered || !identifier(row.name) || !identifier(name) || !channel || row.busy) return
+  if (action === 'reset') {
+    if (!['work', 'error', 'disabled'].includes(row.mode) || !channel.error) return
+  } else {
+    if (
+      row.manual ||
+      row.locked ||
+      row.mode !== 'work' ||
+      row.jam ||
+      row.error ||
+      channel.error ||
+      channel.active
+    ) {
+      return
+    }
+    if (action === 'prepare') {
+      if (
+        !['insert', 'ready'].includes(channel.state) ||
+        Number(channel.inlet) !== 1 ||
+        (channel.buffer !== false && channel.buffer !== 0)
+      ) {
+        return
+      }
+    } else if (action === 'selectSource') {
+      if (
+        channel.state !== 'buffered' &&
+        (channel.state !== 'ready' ||
+          row.channels.some(c => c.state === 'buffered' || c.state === 'active'))
+      ) {
+        return
+      }
+    } else return
+  }
+  return routeCommands[action] + ' BUFFER=' + row.name + ' FEEDER=' + channel.name
+}
+
+export function routeReady(rows: BufferRow[], tool: number) {
+  const routes = rows.filter(row => row.tool === tool)
+  if (routes.length !== 1) return false
+  const row = routes[0]
+  // ScreenQML manual spool confirmations live on the touchscreen, never infer them here.
+  return (
+    row.mode === 'work' &&
+    row.powered &&
+    !row.manual &&
+    !row.busy &&
+    !row.error &&
+    !row.jam &&
+    !row.runout &&
+    row.channels.some(c => c.active && c.state === 'active' && !c.error)
+  )
+}
+
+export function feedMacro(
+  tool: number,
+  temperature: number,
+  length: number,
+  retract: boolean,
+  min: number,
+  max: number
+) {
+  if (!integer(tool) || !integer(temperature, min, max) || !feedLengths.includes(length)) return
+  return (
+    (retract ? 'UI_WITHDRAW' : 'UI_EXTRUDE') +
+    ' N=' +
+    tool +
+    ' TEMP=' +
+    temperature +
+    ' SPEED=5 LEN=' +
+    length +
+    (retract ? ' COOL=0' : ' CLEAN=0')
+  )
+}
+
+export interface SpoolNote {
+  kind?: string
+  capacity?: number
+  name?: string
+  color?: string
+  weight?: number
+  extrude?: number
+}
+
+// A single print server can serve different printers with the same model number.
+export function modelNamespace(base: string, name: unknown) {
+  return typeof name === 'string' && name.trim()
+    ? base + 'model.' + encodeURIComponent(name.trim()) + '.'
+    : base
+}
+
+// List browser-only records too. Match the complete printer namespace before parsing the slot.
+export function storedSlots(namespace: string, keys: string[]) {
+  return keys.flatMap(key => {
+    if (!key.startsWith(namespace)) return []
+    const id = key.slice(namespace.length)
+    return /^(?:0|[1-9]\d*)$/.test(id) && integer(Number(id)) ? [Number(id)] : []
+  })
+}
+
+export function readNote(value: string | null): SpoolNote {
+  try {
+    const note = record(JSON.parse(value || '{}'))
+    return {
+      kind: typeof note.kind === 'string' ? note.kind.slice(0, 32) : undefined,
+      capacity: integer(note.capacity, 1, 99999) ? note.capacity : undefined,
+      name: typeof note.name === 'string' ? note.name.slice(0, 42) : undefined,
+      color:
+        typeof note.color === 'string' && /^#[0-9a-f]{6}$/i.test(note.color)
+          ? note.color
+          : undefined,
+      weight: integer(note.weight, 0, 99999) ? note.weight : undefined,
+      extrude: integer(note.extrude, 1, 500) ? note.extrude : undefined
+    }
+  } catch {
+    return {}
+  }
+}
+
+export function viewedSlot(
+  selectedSlot: number | null,
+  activeSlot: number | undefined,
+  buffered: boolean,
+  isActive?: boolean
+) {
+  // The touchscreen may override its channel-to-spool mapping locally.
+  // A non-active channel must never inherit the temperature of the live binding.
+  if (selectedSlot !== null) return selectedSlot
+  return buffered && !isActive ? undefined : activeSlot
+}
