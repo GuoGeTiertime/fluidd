@@ -13,7 +13,8 @@
     "unknown": "Ergebnis nicht bestätigt",
     "offline": "Gerätverbindung verloren wurde. Lesen Sie den Gerätzustand vor dem Rücktritt.",
     "error": "Fehler",
-    "ok": "OK"
+    "ok": "OK",
+    "askResonance": "Resonanzkalibrierung"
   },
   "en": {
     "pid": "PID calibration",
@@ -29,7 +30,8 @@
     "unknown": "Result not confirmed",
     "offline": "Device connection was lost. Read the device state before retrying.",
     "error": "Error",
-    "ok": "OK"
+    "ok": "OK",
+    "askResonance": "Resonance calibration"
   },
   "es": {
     "pid": "Calibración PID",
@@ -45,7 +47,8 @@
     "unknown": "Resultado no confirmado",
     "offline": "La conexión de dispositivo se perdió.Leer el estado del dispositivo antes de retirarse.",
     "error": "Error",
-    "ok": "Aceptar"
+    "ok": "Aceptar",
+    "askResonance": "Calibración de Resonancia"
   },
   "fr": {
     "pid": "Calibration PID",
@@ -61,7 +64,8 @@
     "unknown": "Résultat non confirmé",
     "offline": "La connexion de l'appareil a été perdue. Lire l'état de l’appareillage avant de se retirer.",
     "error": "Erreur",
-    "ok": "OK"
+    "ok": "OK",
+    "askResonance": "Calibration des résonances"
   },
   "it": {
     "pid": "Calibrazione PID",
@@ -77,7 +81,8 @@
     "unknown": "Risultati non confermati",
     "offline": "La connessione del dispositivo è stata persa. Leggi lo stato del dispositivo prima di ritirarsi.",
     "error": "Errore",
-    "ok": "OK"
+    "ok": "OK",
+    "askResonance": "Calibrazione della risonanza"
   },
   "ja": {
     "pid": "PIDキャリブレーション",
@@ -93,7 +98,8 @@
     "unknown": "結果が確認されていない",
     "offline": "デバイス接続が失われた 退職前にデバイスの状態を読み取る。",
     "error": "エラー",
-    "ok": "OK"
+    "ok": "OK",
+    "askResonance": "共振キャリブレーション"
   },
   "ko": {
     "pid": "PID 캘리브레이션",
@@ -109,7 +115,8 @@
     "unknown": "결과는 확인되지 않음",
     "offline": "장치 연결이 손실되었습니다.기기 상태를 읽기 전에 회복.",
     "error": "오류",
-    "ok": "확인"
+    "ok": "확인",
+    "askResonance": "공진 캘리브레이션"
   },
   "nl": {
     "pid": "PID kalibratie",
@@ -125,7 +132,8 @@
     "unknown": "Resultaten niet bevestigd",
     "offline": "De toestelverbinding is verloren. lees de toestelstatus voordat u teruggaat.",
     "error": "Fout",
-    "ok": "OK"
+    "ok": "OK",
+    "askResonance": "Resonantiekalibratie"
   },
   "pl": {
     "pid": "Kalibracja PID",
@@ -141,7 +149,8 @@
     "unknown": "Wynik nie potwierdzony",
     "offline": "Połączenie urządzeń zostało utracone. przeczytaj stan urządzenia przed wycofaniem.",
     "error": "Błąd",
-    "ok": "OK"
+    "ok": "OK",
+    "askResonance": "Kalibracja rezonansu"
   },
   "pt": {
     "pid": "Calibração PID",
@@ -157,7 +166,8 @@
     "unknown": "Resultados não confirmados",
     "offline": "A conexão de dispositivo foi perdida. leia o estado do dispositivo antes de retrair.",
     "error": "Erro",
-    "ok": "OK"
+    "ok": "OK",
+    "askResonance": "Calibração de Ressonância"
   },
   "ru": {
     "pid": "Калибровка PID",
@@ -173,7 +183,8 @@
     "unknown": "Результат не подтвержден",
     "offline": "Приборная связь потеряна.Прочитайте состояние устройства до выхода на пенсию.",
     "error": "Ошибка",
-    "ok": "OK"
+    "ok": "OK",
+    "askResonance": "Калибровка резонанса"
   },
   "tr": {
     "pid": "PID kalibrasyonu",
@@ -189,7 +200,8 @@
     "unknown": "Sonuçlar doğrulanmadı",
     "offline": "Cihaz bağlantısı kayboldu. geri çekilmeden önce cihazın durumunu okuyun.",
     "error": "Hata",
-    "ok": "Tamam"
+    "ok": "Tamam",
+    "askResonance": "Rezonans Kalibrasyonu"
   },
   "zh-CN": {
     "pid": "PID 校准",
@@ -205,7 +217,8 @@
     "unknown": "结果未获确认",
     "offline": "设备连接已断开，请读取设备状态后再重试。",
     "error": "错误",
-    "ok": "确定"
+    "ok": "确定",
+    "askResonance": "共振校准"
   },
   "zh-HK": {
     "pid": "PID 校準",
@@ -221,6 +234,7 @@
     "unknown": "結果未獲確認",
     "offline": "設備連接已斷開，請讀取設備狀態後再重試。",
     "error": "錯誤",
-    "ok": "確定"
+    "ok": "確定",
+    "askResonance": "共振校準"
   }
 }

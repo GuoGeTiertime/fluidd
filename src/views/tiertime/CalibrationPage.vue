@@ -511,7 +511,7 @@ export default class CalibrationPage extends CalibrationControl {
       this.runChecked(
         () => (!this.page && this.enabled('resonance') ? 'UI_SHAPER_CALIBRATE' : undefined),
         this.calibrationPrompt(
-          this.ui.resonance,
+          this.calibrationWords.askResonance,
           this.ui.resonancePrompt + '\n' + this.ui.calibrationWarning
         ),
         false,

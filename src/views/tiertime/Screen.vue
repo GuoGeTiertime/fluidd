@@ -430,6 +430,7 @@
     </div>
     <panel-dialog
       v-if="prompt"
+      variant="confirm"
       :title="prompt.title || ui.queryTitle"
       :message="prompt.message"
       :cancel="
@@ -1322,5 +1323,16 @@ html.tt-panel-document .v-dialog__content {
 }
 html.tt-panel-document .v-dialog:not(.v-dialog--fullscreen) {
   max-height: calc(100% - 32px);
+}
+.tt-confirm-panel.v-dialog {
+  border-radius: 20px;
+  box-shadow: none;
+}
+/* At smaller portrait heights keep the reserved space for emergency stop. */
+@media (min-height: 960px), (min-width: 760px) and (orientation: landscape) {
+  html.tt-panel-document .tt-confirm-panel.v-dialog {
+    position: relative;
+    top: clamp(32px, 4.3vh, 44px);
+  }
 }
 </style>

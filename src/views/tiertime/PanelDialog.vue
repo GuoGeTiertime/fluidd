@@ -2,14 +2,19 @@
   <v-dialog
     :value="true"
     :max-width="variant ? 500 : width"
-    :overlay-color="variant ? '#101923' : undefined"
+    :content-class="variant === 'confirm' ? 'tt-confirm-panel' : ''"
+    :overlay-color="variant === 'confirm' ? '#000' : variant ? '#101923' : undefined"
     :transition="false"
-    :overlay-opacity="variant ? 0.9 : 0.5"
+    :overlay-opacity="variant && variant !== 'confirm' ? 0.9 : 0.5"
     @input="!$event && $emit('close')"
   >
     <section
       class="tt-pad tt-prompt"
-      :class="{ 'tt-operation': variant, 'tt-sensor-state': sensorState }"
+      :class="{
+        'tt-operation': variant,
+        'tt-sensor-state': sensorState,
+        'tt-confirm': variant === 'confirm'
+      }"
       role="alertdialog"
       aria-modal="true"
       :aria-label="title"
@@ -48,7 +53,7 @@ export default class PanelDialog extends Vue {
   @Prop({ type: Number, default: 480 }) readonly width!: number
   @Prop(Boolean) readonly sensorState!: boolean
   @Prop(Boolean) readonly disabled!: boolean
-  @Prop({ type: String, default: '' }) readonly variant!: '' | 'reading' | 'operation'
+  @Prop({ type: String, default: '' }) readonly variant!: '' | 'reading' | 'operation' | 'confirm'
 }
 </script>
 <style scoped lang="scss">
@@ -133,6 +138,38 @@ export default class PanelDialog extends Vue {
     p,
     footer button {
       font-size: 16px;
+    }
+  }
+}
+.tt-pad.tt-prompt.tt-confirm {
+  grid-template-columns: minmax(0, 1fr);
+  padding: clamp(14px, 4vw, 23px);
+  h2 {
+    font-size: clamp(21px, 4.67vw, 28px);
+    line-height: 1.42857;
+    max-height: 80px;
+    overflow: auto;
+    letter-spacing: -0.025em;
+  }
+  p {
+    font-size: clamp(16px, 3.34vw, 20px);
+    line-height: 2.03;
+    word-break: break-all;
+    max-height: clamp(48px, 100dvh - 316px, 180px);
+    overscroll-behavior: contain;
+  }
+  footer button {
+    font-size: clamp(17px, 3.67vw, 22px);
+    min-height: clamp(56px, 13.34dvh, 80px);
+    height: auto;
+    border-radius: 12px;
+  }
+  @media (orientation: portrait) and (min-height: 648px) {
+    h2 {
+      max-height: 120px;
+    }
+    p {
+      max-height: clamp(80px, 100dvh - 484px, 420px);
     }
   }
 }
