@@ -16,9 +16,13 @@
     "confidence": "%1  Konf. %2%3%4%5%6",
     "ok": "OK",
     "cancel": "Abbrechen",
+    "step": "Jog-Schritt",
+    "stepUnits": "Schritte zu Jog (mm)",
+    "home": "Referenz",
     "notHomed": "XYZ nicht gehomed",
     "xyz": "XYZ  %1 ,  %2 ,  %3",
-    "failed": "Ergebnis nicht bestätigt"
+    "failed": "Ergebnis nicht bestätigt",
+    "custom": "Custom Schritt"
   },
   "en": {
     "title": "Dual-nozzle XYZ calibration",
@@ -37,9 +41,13 @@
     "confidence": "%1  conf %2%3%4%5%6",
     "ok": "OK",
     "cancel": "Cancel",
+    "step": "Jog step",
+    "stepUnits": "Jog step (mm)",
+    "home": "Home",
     "notHomed": "XYZ not homed",
     "xyz": "XYZ %1, %2, %3",
-    "failed": "Result not confirmed"
+    "failed": "Result not confirmed",
+    "custom": "Custom step"
   },
   "es": {
     "title": "Calibración XYZ de dos boquillas",
@@ -58,9 +66,13 @@
     "confidence": "%1  confianza %2%3%4%5%6",
     "ok": "Aceptar",
     "cancel": "Cancelar",
+    "step": "Paso jog",
+    "stepUnits": "El paso de la marcha (mm)",
+    "home": "Origen",
     "notHomed": "XYZ sin home",
     "xyz": "XYZ %1, %2, %3",
-    "failed": "Resultado no confirmado"
+    "failed": "Resultado no confirmado",
+    "custom": "Paso personalizado"
   },
   "fr": {
     "title": "Étalonnage XYZ double buse",
@@ -79,9 +91,13 @@
     "confidence": "%1  confiance %2%3%4%5%6",
     "ok": "OK",
     "cancel": "Annuler",
+    "step": "Pas jog",
+    "stepUnits": "Le pas de la marche (mm)",
+    "home": "Origine",
     "notHomed": "XYZ non homé",
     "xyz": "XYZ %1, %2, %3",
-    "failed": "Résultat non confirmé"
+    "failed": "Résultat non confirmé",
+    "custom": "Pas de personnalisation"
   },
   "it": {
     "title": "Calibrazione XYZ doppio ugello",
@@ -100,9 +116,13 @@
     "confidence": "%1  affidabilità %2%3%4%5%6",
     "ok": "OK",
     "cancel": "Annulla",
+    "step": "Passo jog",
+    "stepUnits": "Passaggio di Jog (mm)",
+    "home": "Origine",
     "notHomed": "XYZ non in home",
     "xyz": "XYZ %1, %2, %3",
-    "failed": "Risultati non confermati"
+    "failed": "Risultati non confermati",
+    "custom": "Passo personalizzato"
   },
   "ja": {
     "title": "デュアルノズル XYZ 校正",
@@ -121,9 +141,13 @@
     "confidence": "%1  信頼度 %2%3%4%5%6",
     "ok": "OK",
     "cancel": "キャンセル",
+    "step": "ジョグステップ",
+    "stepUnits": "ステップ(ミリ)",
+    "home": "原点復帰",
     "notHomed": "XYZ未ホーミング",
     "xyz": "XYZ %1, %2, %3",
-    "failed": "結果が確認されていない"
+    "failed": "結果が確認されていない",
+    "custom": "個別ステップ"
   },
   "ko": {
     "title": "듀얼 노즐 XYZ 보정",
@@ -142,9 +166,13 @@
     "confidence": "%1  신뢰도 %2%3%4%5%6",
     "ok": "확인",
     "cancel": "취소",
+    "step": "조그 스텝",
+    "stepUnits": "이동 간격(mm)",
+    "home": "원점",
     "notHomed": "XYZ 미홈",
     "xyz": "XYZ %1, %2, %3",
-    "failed": "결과는 확인되지 않음"
+    "failed": "결과는 확인되지 않음",
+    "custom": "Custom 단계"
   },
   "nl": {
     "title": "XYZ-kalibratie dubbele spuitmond",
@@ -163,9 +191,13 @@
     "confidence": "%1  zekerheid %2%3%4%5%6",
     "ok": "OK",
     "cancel": "Annuleren",
+    "step": "Jog-stap",
+    "stepUnits": "De stap van de stap (mm)",
+    "home": "Nulpunt",
     "notHomed": "XYZ niet gehomed",
     "xyz": "XYZ %1, %2, %3",
-    "failed": "Resultaten niet bevestigd"
+    "failed": "Resultaten niet bevestigd",
+    "custom": "Custom stappen"
   },
   "pl": {
     "title": "Kalibracja XYZ dwóch dysz",
@@ -184,9 +216,13 @@
     "confidence": "%1  pewność %2%3%4%5%6",
     "ok": "OK",
     "cancel": "Anuluj",
+    "step": "Krok jog",
+    "stepUnits": "Krok w kroku (mm)",
+    "home": "Bazuj",
     "notHomed": "XYZ bez home",
     "xyz": "XYZ %1, %2, %3",
-    "failed": "Wynik nie potwierdzony"
+    "failed": "Wynik nie potwierdzony",
+    "custom": "Kobieta krok"
   },
   "pt": {
     "title": "Calibração XYZ de dois bicos",
@@ -205,9 +241,13 @@
     "confidence": "%1  confiança %2%3%4%5%6",
     "ok": "OK",
     "cancel": "Cancelar",
+    "step": "Passo jog",
+    "stepUnits": "Ação de Jogo (mm)",
+    "home": "Origem",
     "notHomed": "XYZ sem home",
     "xyz": "XYZ %1, %2, %3",
-    "failed": "Resultados não confirmados"
+    "failed": "Resultados não confirmados",
+    "custom": "Passo personalizado"
   },
   "ru": {
     "title": "Калибровка XYZ двух сопел",
@@ -226,9 +266,13 @@
     "confidence": "%1  увер. %2%3%4%5%6",
     "ok": "OK",
     "cancel": "Отмена",
+    "step": "Шаг jog",
+    "stepUnits": "Игг шаг (мм)",
+    "home": "В ноль",
     "notHomed": "XYZ не в home",
     "xyz": "XYZ %1, %2, %3",
-    "failed": "Результат не подтвержден"
+    "failed": "Результат не подтвержден",
+    "custom": "Кстатичный шаг"
   },
   "tr": {
     "title": "Çift nozul XYZ kalibrasyonu",
@@ -247,9 +291,13 @@
     "confidence": "%1  güven %2%3%4%5%6",
     "ok": "Tamam",
     "cancel": "İptal",
+    "step": "Jog adımı",
+    "stepUnits": "Yürüyen adım (mm)",
+    "home": "Sıfırla",
     "notHomed": "XYZ home değil",
     "xyz": "XYZ %1, %2, %3",
-    "failed": "Sonuçlar doğrulanmadı"
+    "failed": "Sonuçlar doğrulanmadı",
+    "custom": "Özel adım"
   },
   "zh-CN": {
     "title": "双喷头 XYZ 校准",
@@ -268,9 +316,13 @@
     "confidence": "%1  置信度 %2%3%4%5%6",
     "ok": "确定",
     "cancel": "取消",
+    "step": "点动步进",
+    "stepUnits": "点动步长 (mm)",
+    "home": "归零",
     "notHomed": "XYZ 未回零",
     "xyz": "XYZ %1, %2, %3",
-    "failed": "结果未获确认"
+    "failed": "结果未获确认",
+    "custom": "自定义步长"
   },
   "zh-HK": {
     "title": "雙噴頭 XYZ 校準",
@@ -289,8 +341,12 @@
     "confidence": "%1  置信度 %2%3%4%5%6",
     "ok": "確定",
     "cancel": "取消",
+    "step": "點動步進",
+    "stepUnits": "點動步長 (mm)",
+    "home": "歸零",
     "notHomed": "XYZ 未回零",
     "xyz": "XYZ %1, %2, %3",
-    "failed": "結果未獲確認"
+    "failed": "結果未獲確認",
+    "custom": "自定義步長"
   }
 }

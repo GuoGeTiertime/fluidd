@@ -277,7 +277,12 @@ export function directions(turn: unknown, tiertime: boolean) {
 }
 
 export function jogDistance(direction: string, step: number, fine: boolean, toolhead: unknown) {
-  if (!/^[XYZ][+-]$/.test(direction) || !motionSteps.includes(step)) return
+  if (!motionSteps.includes(step)) return
+  return boundedJog(direction, step / (fine ? 10 : 1), toolhead)
+}
+
+export function boundedJog(direction: string, step: number, toolhead: unknown) {
+  if (!/^[XYZ][+-]$/.test(direction) || !Number.isFinite(step) || step <= 0) return
   const head = record(toolhead)
   const homed = String(head.homed_axes || '')
   const axis = direction[0] as Axis
@@ -287,7 +292,7 @@ export function jogDistance(direction: string, step: number, fine: boolean, tool
   const current = at(head.position)
   const min = at(head.axis_minimum)
   const max = at(head.axis_maximum)
-  const distance = (step / (fine ? 10 : 1)) * (direction.endsWith('-') ? -1 : 1)
+  const distance = step * (direction.endsWith('-') ? -1 : 1)
   if (
     current === undefined ||
     min === undefined ||

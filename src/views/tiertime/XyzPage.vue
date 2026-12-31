@@ -13,7 +13,7 @@
           type="button"
           :data-xyz="name"
           :aria-pressed="tab === name"
-          :disabled="name !== 'camera'"
+          :disabled="busy || (name !== 'camera' && name !== 'jog')"
           @click="tab = name"
           >{{ words[name] }}</button
         >
@@ -33,8 +33,34 @@
         @step="stepCamera"
         @unavailable="tip = null"
       />
+      <xyz-jog
+        v-else-if="tab === 'jog'"
+        :step="step"
+        :enabled="operable"
+        @step="step = $event"
+        @edit="editStep = true"
+        @moving="tip = null"
+      />
     </div>
-    <template #actions>
+    <template
+      v-if="editStep"
+      #keypad
+    >
+      <calibration-pad
+        :title="words.step"
+        :initial="step"
+        :min="0.01"
+        :max="50"
+        unit="mm"
+        decimal
+        @apply="changeStep"
+        @close="editStep = false"
+      />
+    </template>
+    <template
+      v-if="tab === 'camera'"
+      #actions
+    >
       <button
         class="xyz-action"
         type="button"
@@ -50,6 +76,7 @@
 import { Component, Watch } from 'vue-property-decorator'
 import { SocketActions } from '@/api/socketActions'
 import CalibrationFrame from './CalibrationFrame.vue'
+import CalibrationPad from './CalibrationPad.vue'
 import ControlMixin from './ControlMixin'
 import { record } from './controls'
 import { panelSession } from './panelSession'
@@ -62,17 +89,21 @@ import {
   type Detection
 } from './xyzCamera'
 import XyzCamera from './XyzCamera.vue'
+import { xyzHomed } from './xyzJog'
+import XyzJog from './XyzJog.vue'
 import locales from './xyzLocales.json'
 
 const tabs = ['camera', 'jog', 'calibrate', 'more', 'reports'] as const
 type Tab = (typeof tabs)[number]
 const quiet = { suppressError: true }
 
-@Component({ components: { CalibrationFrame, XyzCamera } })
+@Component({ components: { CalibrationFrame, CalibrationPad, XyzCamera, XyzJog } })
 export default class XyzPage extends ControlMixin {
   readonly tabs = tabs
   tab: Tab = 'camera'
   cameraIndex = 0
+  step = 1
+  editStep = false
   zoom = 1
   guides = true
   algorithm: Algorithm = 'r16'
@@ -99,8 +130,24 @@ export default class XyzPage extends ControlMixin {
     return cam.name + ' (' + (this.cameras.indexOf(cam) + 1) + '/' + this.cameras.length + ')'
   }
   get homed() {
-    const axes = this.machine.toolhead?.homed_axes ?? ''
-    return ['x', 'y', 'z'].every(a => axes.includes(a))
+    return xyzHomed(this.machine.toolhead)
+  }
+  changeStep(value: number) {
+    if (
+      this.editStep &&
+      this.operable &&
+      this.homed &&
+      Number.isFinite(value) &&
+      value >= 0.01 &&
+      value <= 50
+    ) {
+      this.step = Math.round(value * 100) / 100
+    }
+    this.editStep = false
+  }
+  @Watch('operable')
+  closeJogInput(allowed: boolean) {
+    if (!allowed) this.editStep = false
   }
   get operable() {
     return (
@@ -143,6 +190,7 @@ export default class XyzPage extends ControlMixin {
   }
   @Watch('viewKey')
   discard() {
+    this.editStep = false
     this.epoch++
     this.tip = null
     this.message = ''

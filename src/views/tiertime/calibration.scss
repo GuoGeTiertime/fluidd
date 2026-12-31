@@ -544,3 +544,12 @@
     padding-bottom: 0;
   }
 }
+
+@media (min-width: 800px) and (min-height: 590px) {
+  .tt-device.tt-local-panel.tt-landscape.tt-deep:has(.xyz-jog):not(:has(.xyz-page .cal-pad)) {
+    padding-bottom: 0;
+    .xyz-page .cal-viewport {
+      margin-bottom: 40px;
+    }
+  }
+}
