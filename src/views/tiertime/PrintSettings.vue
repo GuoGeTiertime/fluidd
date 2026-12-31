@@ -40,14 +40,15 @@
       </button>
     </div>
     <div role="status">{{ failed ? words.ended : message }}</div>
-    <number-pad
+    <panel-number
       v-if="editor"
       :title="editor.title"
       :initial="editor.value"
       :min="editor.id === 'pressure' ? 0 : 10"
       :max="editor.id === 'pressure' ? 0.2 : 200"
       :decimals="editor.id === 'pressure' ? 2 : 0"
-      :unit="editor.id === 'pressure' ? '' : '%'"
+      :message="editor.id === 'pressure' ? tool : filename"
+      :wide="wide"
       @apply="submit"
       @close="editor = null"
     />
@@ -58,7 +59,7 @@
 import { Component, Prop, Watch } from 'vue-property-decorator'
 import { SocketActions } from '@/api/socketActions'
 import ControlMixin from './ControlMixin'
-import NumberPad from './NumberPad.vue'
+import PanelNumber from './PanelNumber.vue'
 import { panelSession } from './panelSession'
 import { parameterCommand, printLabels, reading, type Parameter } from './printParameters'
 
@@ -75,7 +76,7 @@ interface Editor {
   context: string
 }
 
-@Component({ components: { NumberPad } })
+@Component({ components: { PanelNumber } })
 export default class PrintSettings extends ControlMixin {
   @Prop(Boolean) readonly wide!: boolean
   message = ''

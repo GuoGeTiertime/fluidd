@@ -1,0 +1,86 @@
+{
+  "de": {
+    "range": "Range zu: ",
+    "backspace": "Rücktaste",
+    "cancel": "Abbrechen",
+    "ok": "OK"
+  },
+  "en": {
+    "range": "Range: ",
+    "backspace": "Backspace",
+    "cancel": "Cancel",
+    "ok": "OK"
+  },
+  "es": {
+    "range": "Rango de: ",
+    "backspace": "Borrar",
+    "cancel": "Cancelar",
+    "ok": "Aceptar"
+  },
+  "fr": {
+    "range": "Range: ",
+    "backspace": "Retour",
+    "cancel": "Annuler",
+    "ok": "OK"
+  },
+  "it": {
+    "range": "Rango di: ",
+    "backspace": "Indietro",
+    "cancel": "Annulla",
+    "ok": "OK"
+  },
+  "ja": {
+    "range": "範囲: ",
+    "backspace": "後退",
+    "cancel": "キャンセル",
+    "ok": "OK"
+  },
+  "ko": {
+    "range": "범위: ",
+    "backspace": "지우기",
+    "cancel": "취소",
+    "ok": "확인"
+  },
+  "nl": {
+    "range": "Range van: ",
+    "backspace": "Terug",
+    "cancel": "Annuleren",
+    "ok": "OK"
+  },
+  "pl": {
+    "range": "Range w zakresie: ",
+    "backspace": "Cofnij",
+    "cancel": "Anuluj",
+    "ok": "OK"
+  },
+  "pt": {
+    "range": "Range em: ",
+    "backspace": "Apagar",
+    "cancel": "Cancelar",
+    "ok": "OK"
+  },
+  "ru": {
+    "range": "Ранг: ",
+    "backspace": "Стереть",
+    "cancel": "Отмена",
+    "ok": "OK"
+  },
+  "tr": {
+    "range": "Range için: ",
+    "backspace": "Sil",
+    "cancel": "İptal",
+    "ok": "Tamam"
+  },
+  "zh-CN": {
+    "range": "范围：",
+    "backspace": "退格",
+    "cancel": "取消",
+    "ok": "确定"
+  },
+  "zh-HK": {
+    "range": "範圍：",
+    "backspace": "退格",
+    "cancel": "取消",
+    "ok": "確定"
+  }
+}
