@@ -187,6 +187,6 @@ export default class ScreenNavigation extends Vue {
   font-size: clamp(11px, 1.29cqw, 14px);
 }
 .tt-portrait .tt-nav:lang(en) .tt-tabs button {
-  font-size: clamp(10px, 2.7cqw, 16px);
+  font-size: clamp(10px, 2.42cqw, 14px);
 }
 </style>

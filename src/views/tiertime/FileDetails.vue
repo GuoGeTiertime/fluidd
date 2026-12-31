@@ -289,10 +289,9 @@ export default class FileDetails extends Vue {
         }
         this.$emit('close', true)
       } else if (printable(file.path)) {
-        const result = await SocketActions.printerPrintStart(file.path, fileOptions)
-        if (revision !== this.revision) return
-        if (result === 'ok') this.$emit('started')
-        else this.failure(l.noPrint, l.checkPrinter)
+        // The dashboard owns the request until actual print_stats feedback arrives.
+        this.busy = false
+        this.$emit('submit-print', file.path)
       }
     } catch {
       if (revision === this.revision) {

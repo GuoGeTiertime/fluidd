@@ -70,9 +70,10 @@
       v-else-if="homeDetail === 'status' && !away"
       :title="jobWords.status"
       :back="jobWords.returnToPage"
-      :action="retryAction"
-      @action="retryConnection"
-      @close="homeDetail = null"
+      :compact-action="startRequest?.phase === 'unknownStart'"
+      :action="retryAction || (startRequest?.phase === 'unknownStart' ? jobWords.checkStatus : '')"
+      @action="retryAction ? retryConnection() : checkPrintStart()"
+      @close="dismissStatus"
       >{{ statusDetails }}</dashboard-dialog
     >
     <dashboard-dialog
@@ -94,7 +95,7 @@
       "
       @close="homeDetail = null"
       ><template v-if="homeDetail === 'filename'">{{
-        $typedState.printer.printer.print_stats?.filename || '—'
+        startRequest?.file || $typedState.printer.printer.print_stats?.filename || '—'
       }}</template></dashboard-dialog
     >
     <print-settings
@@ -114,6 +115,7 @@
       :files="inFiles"
       :blocked="
         heaterWarning ||
+        preparing ||
         !!restartTarget ||
         restartError ||
         !!homeDetail ||
@@ -130,7 +132,8 @@
     <files-page
       v-if="inFiles"
       :wide="landscape"
-      @started="dialog = null"
+      :launch-pending="startPending"
+      @submit-print="launchPrint"
     />
     <maintenance
       v-if="panel || retainMenu"
@@ -190,7 +193,11 @@
       v-else-if="available && (!away || (localPanel && !printActive))"
       v-show="!away || !sleepHome"
       class="tt-home"
-      :class="{ 'tt-printing': printActive, 'tt-stowed': away }"
+      :class="{
+        'tt-printing': jobVisible,
+        'tt-stowed': away,
+        'has-notice': jobVisible && !!taskMessage
+      }"
       :inert="away || heaterWarning || !!homeDetail || !!result ? '' : null"
       :aria-hidden="away || heaterWarning || !!homeDetail || !!result"
     >
@@ -205,7 +212,7 @@
             stalled
               ? labels.stale
               : available
-                ? printActive && !landscape
+                ? jobVisible && !landscape
                   ? jobWords.printerOnline
                   : labels.online
                 : labels.offline
@@ -227,12 +234,14 @@
       <div class="tt-content">
         <print-status
           :available="available"
-          :print-active="printActive"
+          :print-active="jobVisible"
           :landscape="landscape"
           :temperature-alert="temperatureAlert"
           :feed-fault="feedFault"
           :model="model"
           :latest="taskMessage"
+          :start-notice="startNotice"
+          :pending-file="preparing && startRequest ? startRequest.file : ''"
           @fault="homeDetail = 'feed'"
           @log="homeDetail = 'log'"
           @filename="homeDetail = 'filename'"
@@ -243,7 +252,7 @@
           :active="!away"
           :available="available"
           :landscape="landscape"
-          :print-active="printActive"
+          :print-active="jobVisible"
           :can-feed="canFeed"
           :feed-fault="feedFault"
           @fault="homeDetail = 'feed'"
@@ -251,22 +260,30 @@
           @material="selectMaterial"
         />
         <button
-          v-if="printActive && !landscape && taskMessage"
+          v-if="jobVisible && !landscape && taskMessage"
           type="button"
           class="tt-task-notice"
-          :class="{ 'task-fault': temperatureFault || !!feedFault }"
-          @click="homeDetail = temperatureFault ? 'status' : feedFault ? 'feed' : 'log'"
+          :class="{
+            'task-fault': temperatureFault || !!feedFault || !!startNotice,
+            'task-starting': preparing
+          }"
+          @click="
+            homeDetail = temperatureFault || startNotice ? 'status' : feedFault ? 'feed' : 'log'
+          "
           ><span aria-hidden="true">ⓘ</span
           ><span>{{ jobWords.info }} · {{ taskMessage }}</span></button
         >
       </div>
 
       <div class="tt-actions">
-        <template v-if="printActive">
+        <template v-if="jobVisible">
           <button
             type="button"
             class="tt-key tt-main"
-            :disabled="!available || printPending || (printerPaused && temperatureFault)"
+            :class="{ 'starting-pause': preparing }"
+            :disabled="
+              !available || preparing || printPending || (printerPaused && temperatureFault)
+            "
             @click="printerPaused && feedFault ? (homeDetail = 'feed') : togglePrint()"
           >
             <screen-icon
@@ -277,7 +294,13 @@
                     ? icons.resume
                     : icons.pause
               "
-            />{{ printerPaused && feedFault ? jobWords.viewFault : pauseLabel }}
+            />{{
+              preparing && !landscape
+                ? jobWords.startingPause
+                : printerPaused && feedFault
+                  ? jobWords.viewFault
+                  : pauseLabel
+            }}
           </button>
           <button
             type="button"
@@ -387,7 +410,6 @@
 import { Component, Mixins, Provide, Watch } from 'vue-property-decorator'
 import { SocketActions } from '@/api/socketActions'
 import BrowserMixin from '@/mixins/browser'
-import StateMixin from '@/mixins/state'
 import ToolheadMixin from '@/mixins/toolhead'
 import type { ConfirmOptions } from '@/plugins/confirm'
 import { readScheme, saveScheme, type Scheme } from './colorScheme'
@@ -414,6 +436,7 @@ import { isPanel, panelSession } from './panelSession'
 import { firstThermalIssue } from './printer'
 import { printLabels } from './printParameters'
 import { finishedPrint, type JobState } from './printResult'
+import PrintStartMixin from './PrintStartMixin'
 import PrintStatus from './PrintStatus.vue'
 import ScreenIcon from './ScreenIcon.vue'
 import ScreenNavigation from './ScreenNavigation.vue'
@@ -446,7 +469,7 @@ type Dialog =
     PrintSettings: () => import('./PrintSettings.vue')
   }
 })
-export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, BrowserMixin) {
+export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixin, BrowserMixin) {
   dialog: Dialog | null = null
   readonly icons = {
     file,
@@ -603,8 +626,39 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
     this.homeDetail = null
     this.selectMaterial()
   }
+  launchPrint(file: string) {
+    if (
+      !this.inFiles ||
+      !this.idle ||
+      this.temperatureFault ||
+      this.startPending ||
+      !this.startSession ||
+      document.hidden
+    ) {
+      return
+    }
+    this.dialog = null
+    this.submitPrint(file)
+  }
+
+  get startNotice() {
+    return this.startRequest ? this.jobWords[this.startRequest.phase] : ''
+  }
+  get jobVisible() {
+    return this.printActive || this.preparing
+  }
+  dismissStatus() {
+    this.homeDetail = null
+    if (this.startRequest && !this.startPending) this.releaseStart()
+  }
   get taskMessage() {
-    return this.temperatureAlert || this.feedFault || this.messages[this.messages.length - 1] || ''
+    return (
+      this.temperatureAlert ||
+      this.startNotice ||
+      this.feedFault ||
+      this.messages[this.messages.length - 1] ||
+      ''
+    )
   }
   get jobWords() {
     return printLabels(this.$i18n.locale)
@@ -928,7 +982,11 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
 
   get idle() {
     return (
-      this.available && !this.printActive && !this.printerBusy && this.printerState !== 'loading'
+      this.available &&
+      !this.printActive &&
+      !this.startPending &&
+      !this.printerBusy &&
+      this.printerState !== 'loading'
     )
   }
 
@@ -962,6 +1020,7 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
           words
         )
       : []
+    if (this.startRequest) lines.push(this.startNotice + '\n' + this.startRequest.file)
     if (stats?.state === 'error') {
       lines.push([words.lastFailed, stats.filename, stats.message].filter(Boolean).join('\n'))
     }
@@ -1042,6 +1101,9 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
   }
 
   canOpen(dialog: Dialog) {
+    if (this.startPending && dialog !== 'files') {
+      return dialog === 'temperature' && this.temperatureFault
+    }
     if (dialog === 'network') return this.socketReady || this.localPanel
     if (dialog === 'settings' || dialog === 'files') return this.socketReady
     if (!this.available) return false

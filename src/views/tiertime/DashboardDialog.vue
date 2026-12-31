@@ -27,6 +27,7 @@
         v-if="action"
         type="button"
         class="dashboard-action"
+        :class="{ compact: compactAction }"
         :disabled="disabled"
         @click="$emit('action')"
         >{{ action }}</button
@@ -58,6 +59,7 @@ export default class DashboardDialog extends Vue {
   @Prop({ type: String, default: '' }) readonly danger!: string
   @Prop({ type: String, default: '' }) readonly action!: string
   @Prop(Boolean) readonly disabled!: boolean
+  @Prop(Boolean) readonly compactAction!: boolean
   @Prop(Array) readonly messages?: string[]
   mounted() {
     ;(this.$refs.panel as HTMLElement).focus({ preventScroll: true })
@@ -119,6 +121,9 @@ export default class DashboardDialog extends Vue {
     min-height: clamp(52px, 13.34cqh, 80px);
     flex-shrink: 0;
     &.dashboard-action {
+      &.compact {
+        min-height: 64px;
+      }
       background: var(--surface);
       color: var(--text);
       border: 1px solid var(--border);

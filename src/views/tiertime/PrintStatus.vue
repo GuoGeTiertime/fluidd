@@ -16,7 +16,10 @@
           ><strong
             role="status"
             :class="{ 'task-alert': taskAlert }"
-            >{{ taskAlert || (printerPaused ? words.paused : words.printing) }}</strong
+            >{{
+              taskAlert ||
+              (pendingFile ? words.preparing : printerPaused ? words.paused : words.printing)
+            }}</strong
           >
           <small v-if="printerPaused && !landscape">{{ words.checkResume }}</small></span
         >
@@ -72,7 +75,9 @@
           class="badge"
           >{{ warning ? labels.attention : labels.readyPrint }}</span
         >
-        <h2 role="status">{{ landscape && temperatureAlert ? temperatureAlert : title }}</h2>
+        <h2 role="status">{{
+          landscape && (temperatureAlert || startNotice) ? temperatureAlert || startNotice : title
+        }}</h2>
         <div
           class="message"
           :title="message || filename"
@@ -99,8 +104,9 @@
       v-if="printActive && landscape && message"
       type="button"
       class="tt-job-notice"
+      :class="{ 'start-notice': !!startNotice }"
       :title="message"
-      @click="$emit(temperatureAlert ? 'details' : feedFault ? 'fault' : 'log')"
+      @click="$emit(temperatureAlert || startNotice ? 'details' : feedFault ? 'fault' : 'log')"
     >
       <span>ⓘ {{ words.info }} · {{ message }}</span>
     </button>
@@ -127,6 +133,8 @@ export default class PrintStatus extends Mixins(StateMixin, FilesMixin) {
 
   @Prop({ type: String, required: true })
   readonly temperatureAlert!: string
+  @Prop({ type: String, default: '' }) readonly startNotice!: string
+  @Prop({ type: String, default: '' }) readonly pendingFile!: string
   @Prop({ type: String, default: '' }) readonly feedFault!: string
 
   @Prop({ type: Boolean, required: true })
@@ -149,12 +157,15 @@ export default class PrintStatus extends Mixins(StateMixin, FilesMixin) {
 
   get taskAlert() {
     return this.landscape
-      ? this.temperatureAlert || (this.feedFault ? this.words.feedAttention : '')
+      ? this.temperatureAlert ||
+          this.startNotice ||
+          (this.feedFault ? this.words.feedAttention : '')
       : ''
   }
   get warning() {
     return (
       !this.available ||
+      !!this.startNotice ||
       !!this.feedFault ||
       !!this.temperatureAlert ||
       this.stats?.state === 'error'
@@ -180,6 +191,7 @@ export default class PrintStatus extends Mixins(StateMixin, FilesMixin) {
 
   get message() {
     if (!this.available) return this.klippyReady ? '' : this.klippyStateMessage
+    if (this.startNotice && !this.temperatureAlert) return this.startNotice
     if (this.stats?.state === 'error') return this.stats.message
     if (this.temperatureAlert) {
       return this.landscape && !this.printActive ? this.labels.printBlocked : this.temperatureAlert
@@ -191,6 +203,7 @@ export default class PrintStatus extends Mixins(StateMixin, FilesMixin) {
   }
 
   get filename() {
+    if (this.pendingFile) return this.pendingFile
     return this.available && this.stats?.state !== 'standby' ? this.stats?.filename : undefined
   }
 
@@ -201,6 +214,7 @@ export default class PrintStatus extends Mixins(StateMixin, FilesMixin) {
   }
 
   get thumbnail() {
+    if (this.pendingFile) return
     const file = this.$typedGetters['printer/getPrinterFile']
     if (this.filename && file?.thumbnails) {
       return this.getThumbUrl(file, 'gcodes', file.path, true, file.modified)
@@ -211,6 +225,7 @@ export default class PrintStatus extends Mixins(StateMixin, FilesMixin) {
     return printLabels(this.$i18n.locale)
   }
   get layerText() {
+    if (this.pendingFile) return '— / —'
     const info = this.stats?.info
     if (info && (info.total_layer ?? 0) > 0 && info.current_layer != null) {
       return info.current_layer + ' / ' + info.total_layer
@@ -220,19 +235,25 @@ export default class PrintStatus extends Mixins(StateMixin, FilesMixin) {
     return (layer ?? '—') + ' / ' + (count || '—')
   }
   get elapsed() {
-    return this.words.elapsed.replace('%1', taskClock(this.stats?.total_duration))
+    return this.words.elapsed.replace(
+      '%1',
+      taskClock(this.pendingFile ? 0 : this.stats?.total_duration)
+    )
   }
   get progress() {
+    if (this.pendingFile) return 0
     const amount = this.$typedState.printer.printer.virtual_sdcard?.progress
     return typeof amount === 'number' && Number.isFinite(amount)
       ? Math.min(100, Math.max(0, amount * 100))
       : 0
   }
   get remaining() {
+    if (this.pendingFile) return this.words.calculating
     const file = this.$typedGetters['printer/getPrinterFile']
     return remainingClock(file?.estimated_time, this.progress) ?? this.words.calculating
   }
   get used() {
+    if (this.pendingFile) return '—'
     const mm = this.stats?.filament_used
     return mm != null && Number.isFinite(mm) ? (mm / 1000).toFixed(1) + ' m' : '—'
   }
@@ -430,6 +451,17 @@ export default class PrintStatus extends Mixins(StateMixin, FilesMixin) {
     font-size: 15px;
   }
   .tt-job-notice {
+    &.start-notice {
+      color: var(--text);
+    }
+    &.start-notice span {
+      font-size: 16px;
+      white-space: normal;
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
     margin-top: auto;
     min-height: 64px;
     text-align: center;

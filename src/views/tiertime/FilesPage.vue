@@ -10,7 +10,7 @@
         v-if="wide"
         type="button"
         class="receive"
-        :disabled="!canChange"
+        :disabled="!writable"
         @click="port = true"
         >{{ labels.wideReceive }}</button
       >
@@ -46,12 +46,12 @@
       >
         <span
           >{{ files.length }}{{ labels.count
-          }}<template v-if="!canChange"><br />{{ labels.browse }}</template></span
+          }}<template v-if="!writable"><br />{{ labels.browse }}</template></span
         >
         <button
           class="receive"
           type="button"
-          :disabled="!canChange"
+          :disabled="!writable"
           @click="port = true"
           >{{ labels.receive }}</button
         >
@@ -146,10 +146,10 @@
           :entry="detail"
           :wide="wide"
           :source="source"
-          :permitted="canChange"
+          :permitted="writable"
           :session="session"
           @close="leaveDetails"
-          @started="$emit('started')"
+          @submit-print="$emit('submit-print', $event)"
         />
         <aside
           v-else-if="wide"
@@ -202,6 +202,10 @@ import SettingsAccess, { readOnly } from './settingsAccess'
 @Component({ components: { FileDetails, PanelActionDialog, PanelChoice, ScreenIcon } })
 export default class FilesPage extends SettingsAccess {
   @Prop(Boolean) readonly wide!: boolean
+  @Prop(Boolean) readonly launchPending!: boolean
+  get writable() {
+    return !this.launchPending && this.canChange
+  }
   readonly fileIcon = fileIcon
   folders = bySource([])
   source = 0

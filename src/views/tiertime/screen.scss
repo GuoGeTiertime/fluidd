@@ -414,6 +414,10 @@
     width: 24px;
     height: 24px;
   }
+  .tt-actions .tt-key.starting-pause {
+    font-size: clamp(14px, 2.68cqw, 16px);
+    padding: 0 6px;
+  }
   .tt-task-notice {
     flex: none;
     display: flex;
@@ -431,10 +435,34 @@
       background: var(--warn-bg, #463821);
       color: var(--amber);
     }
+    &.task-starting {
+      font-size: clamp(14px, 2.68cqw, 16px);
+      color: var(--text);
+      span:last-child {
+        white-space: normal;
+        line-height: 1.3;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+      }
+    }
     span:last-child {
       white-space: nowrap;
       text-overflow: ellipsis;
       overflow: hidden;
+    }
+  }
+}
+// ScreenQML scrolls the last row below the fold when a job notice is present.
+// Keep both rows visible on the 600 × 1024 panel, while retaining free scrolling
+// for small screens and printers with additional heater rows.
+@media (max-height: 1079px) {
+  .tt-device.tt-local-panel.tt-portrait .tt-home.tt-printing.has-notice {
+    padding-bottom: 6px;
+    .tt-actions {
+      grid-template-rows: 64px 64px;
+      margin-top: 0;
+      row-gap: 8px;
     }
   }
 }
