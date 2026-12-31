@@ -46,13 +46,41 @@
           >{{ labels.change }}</button
         >
         <button
-          v-else
+          v-else-if="!trial"
           type="button"
           data-mode="legacy"
           :disabled="!canSwitch"
           @click="choose(row.manual ? 'auto' : 'manual')"
           >{{ row.manual ? labels.useAuto : labels.useManual }}</button
         >
+        <button
+          v-for="item in trialChannels"
+          :key="item.name"
+          type="button"
+          class="mode-field"
+          :data-trial="item.name"
+          :disabled="!canUse || row.jam || !supports('FILA_BUFFER_STOP')"
+          @click="toggleTrial(item.name)"
+        >
+          <small>{{ channelTitle(item.index) }}</small><span>{{ labels.transparent_buffer }}</span>
+        </button>
+        <template v-if="trial">
+          <button
+            type="button"
+            data-trial="restore"
+            :disabled="!canUse"
+            @click="toggleTrial('')"
+            >{{ labels.restore }}{{ trialLabel }}</button
+          >
+          <button
+            v-if="!trialActive"
+            type="button"
+            data-trial="reapply"
+            :disabled="!canUse || row.jam"
+            @click="toggleTrial(trial.feeder)"
+            >{{ labels.reapply }}</button
+          >
+        </template>
       </template>
       <template v-else>
         <template v-if="needEmpty">
@@ -139,9 +167,19 @@ import {
   type ModeOption
 } from './feedModes'
 import { cutContext, needsCut, routeCommand, type BufferRow } from './feeds'
+import {
+  sameTrial,
+  snapshotTrial,
+  trialReady,
+  trialScript,
+  trialSensors,
+  type LightTrial
+} from './lightTrial'
 import MaterialChoice from './MaterialChoice.vue'
+import { lightPrefix } from './optical'
 import { panelSession } from './panelSession'
 import { languageId } from './settingsLabels'
+import { readTrial, persistTrial } from './trialStorage'
 
 const quiet = { suppressError: true }
 @Component({ components: { MaterialChoice } })
@@ -151,6 +189,140 @@ export default class FeedModeGuide extends BufferControl {
   private disposed = false
   private gate?: AbortController
   private readonly optics: string[] = []
+  trial: LightTrial | null = null
+  loadedTrial = false
+  get legacyTrial() {
+    return (
+      this.row?.feedMode === 'auto' &&
+      !this.row.nativeModes &&
+      this.supports('SET_FILAMENT_LIGHT_SENSOR')
+    )
+  }
+  get trialChannels() {
+    if (!this.legacyTrial || !this.row || !this.loadedTrial || this.trial) return []
+    const row = this.row
+    return row.channels.flatMap((c, i) =>
+      trialSensors(row, c.name, this.channels) ? [{ name: c.name, index: i }] : []
+    )
+  }
+  get trialActive() {
+    return !!(this.trial && this.row && trialReady(this.trial, this.row, this.channels))
+  }
+  get trialLabel() {
+    const index = this.row?.channels.findIndex(c => c.name === this.trial?.feeder) ?? -1
+    return index < 0 ? '' : ' · ' + this.channelTitle(index)
+  }
+  async loadTrial() {
+    const source = this.source
+    this.loadedTrial = false
+    this.trial = null
+    if (!this.legacyTrial) return
+    try {
+      const trial = await readTrial(this.target.name)
+      if (this.disposed || !this.live || source !== this.source) return
+      this.trial = trial
+      this.loadedTrial = true
+      if (trial && this.progress) this.reset()
+    } catch {
+      if (!this.disposed) this.notice = this.labels.unavailable
+    }
+  }
+  async toggleTrial(feeder: string) {
+    if (
+      !this.canUse ||
+      !this.row ||
+      !this.loadedTrial ||
+      !this.legacyTrial ||
+      this.step ||
+      !this.supports('FILA_BUFFER_STOP')
+    ) {
+      return
+    }
+    const w = this.labels
+    const existing = this.trial
+    const restore = !feeder
+    const channel = feeder || existing?.feeder
+    if (!channel || (!restore && this.row.jam) || (existing && channel !== existing.feeder)) return
+    const names = trialSensors(this.row, channel, this.channels)
+    if (!names) return
+    const title = restore ? w.restore : existing ? w.reapply : w.testTitle
+    const index = this.row.channels.findIndex(c => c.name === channel)
+    if (
+      !(await this.askMode(
+        title,
+        this.channelTitle(index) + '\n' + (restore ? w.restoreHint : w.testHint),
+        title
+      ))
+    ) {
+      return
+    }
+    const source = this.source
+    const current = () => this.valid() && this.source === source && this.legacyTrial
+    this.notice = ''
+    this.operating = true
+    try {
+      if (!sameTrial(existing, await readTrial(this.target.name)) || !current()) throw Error()
+      const first = await this.refresh(names)
+      if (!current() || feedIdentity(first.row) !== source) throw Error()
+      if (first.row.mode !== 'disabled' || first.row.active || first.row.busy) {
+        await this.sendMode('FILA_BUFFER_STOP BUFFER=' + first.row.name)
+      }
+      const stopped = await this.refresh(names)
+      if (!current() || feedIdentity(stopped.row) !== source) throw Error()
+      const trial = existing ?? snapshotTrial(stopped.row, channel, stopped.status)
+      if (!trial) {
+        this.notice = w.originals
+        return
+      }
+      const command = trialScript(trial, stopped.row, stopped.status, restore)
+      if (!command) {
+        this.notice = restore ? w.restoreFailed : w.clearOthers
+        return
+      }
+      if (!existing) {
+        if ((await readTrial(this.target.name)) || !current()) throw Error()
+        await persistTrial(trial)
+      }
+      if (!current() || !sameTrial(trial, await readTrial(trial.buffer)) || !current()) {
+        throw Error()
+      }
+      this.trial = trial
+      const fresh = await this.refresh(names)
+      if (
+        !current() ||
+        feedIdentity(fresh.row) !== source ||
+        !this.row ||
+        trialScript(trial, this.row, this.channels, restore) !== command ||
+        trialScript(trial, fresh.row, fresh.status, restore) !== command
+      ) {
+        throw Error()
+      }
+      await this.sendMode(command)
+      if (!current()) return
+      const actual = await this.refresh(names)
+      if (
+        !current() ||
+        actual.row.mode !== 'disabled' ||
+        actual.row.active ||
+        !trialReady(trial, actual.row, actual.status, restore)
+      ) {
+        this.notice = restore ? w.restoreFailed : w.trialPending
+        return
+      }
+      if (restore) {
+        if (!sameTrial(trial, await readTrial(trial.buffer)) || !current()) throw Error()
+        await persistTrial(trial, true)
+        if (!current() || (await readTrial(trial.buffer))) throw Error()
+        this.trial = null
+      }
+      this.notice = restore ? w.restored : w.applied
+    } catch {
+      this.notice = restore ? w.restoreFailed : w.unavailable
+      if (current()) await this.loadTrial()
+    } finally {
+      this.operating = false
+    }
+  }
   get labels() {
     return locales[languageId(this.$i18n.locale)]
   }
@@ -191,6 +363,7 @@ export default class FeedModeGuide extends BufferControl {
   get canSwitch() {
     return (
       this.canUse &&
+      (!this.legacyTrial || (this.loadedTrial && !this.trial)) &&
       this.supported &&
       (this.row?.mode === 'disabled' || this.supports('FILA_BUFFER_STOP'))
     )
@@ -224,6 +397,7 @@ export default class FeedModeGuide extends BufferControl {
     const row = this.row
     const w = this.labels
     if (!row) return ''
+    if (this.trial) return w.transparent_buffer
     if (!this.step) {
       const idx = row.channels.findIndex(c => c.name === row.lockedFeeder)
       const mode = row.filamentMode
@@ -245,7 +419,7 @@ export default class FeedModeGuide extends BufferControl {
     const row = this.row
     if (!row) return ''
     if (row.jam) return this.labels.jam
-    if (row.filamentMode === 'transparent_buffer') return this.labels.opticsOff
+    if (this.trial || row.filamentMode === 'transparent_buffer') return this.labels.opticsOff
     return (
       this.words.outlet +
       ' · ' +
@@ -269,6 +443,7 @@ export default class FeedModeGuide extends BufferControl {
   mounted() {
     if (panelSession.active) this.$emit('optics', { lights: this.optics, overview: true })
     if (!this.source) this.close()
+    else this.loadTrial()
   }
   @Watch('source')
   changed() {
@@ -276,6 +451,7 @@ export default class FeedModeGuide extends BufferControl {
     this.choosing = false
     if (this.progress && !this.step) this.reset()
     if (!this.row) this.close()
+    else this.loadTrial()
   }
   @Watch('live')
   @Watch('printing')
@@ -322,7 +498,7 @@ export default class FeedModeGuide extends BufferControl {
       panelSession.status.ready
     )
   }
-  async refresh() {
+  async refresh(lights: string[] = []) {
     const power = 'output_pin POWER_AFS'
     const fields: Record<string, string[] | null> = {
       toolhead: ['homed_axes'],
@@ -331,6 +507,7 @@ export default class FeedModeGuide extends BufferControl {
       idle_timeout: ['state'],
       [this.machine.filabuffer ? 'filabuffer' : this.target.buffer]: null
     }
+    for (const name of lights) fields[lightPrefix + name] = null
     if (this.machine[power]) fields[power] = ['value']
     if (this.machine[materialState]) fields[materialState] = null
     if (this.machine.save_variables) fields.save_variables = ['variables']
@@ -402,6 +579,7 @@ export default class FeedModeGuide extends BufferControl {
     this.operating = true
     this.notice = ''
     try {
+      if (this.legacyTrial && (await readTrial(this.target.name))) throw Error()
       const { row } = await this.refresh()
       if (this.command !== script || switchScript(row, target) !== script || !this.supported) {
         throw Error()
@@ -651,6 +829,12 @@ export default class FeedModeGuide extends BufferControl {
       min-height: 80px;
       font-weight: 600;
     }
+  }
+}
+@container (min-width:520px) and (max-width:660px) {
+  .feed-mode-guide .mode-scroll button[data-trial='restore'] {
+    font-size: 20.5px;
+    padding-inline: 6px;
   }
 }
 @container (max-width:519px) or (max-height:470px) {

@@ -96,6 +96,7 @@ import ControlMixin from './ControlMixin'
 import { record } from './controls'
 import locales from './feedLocales.json'
 import type { Signal } from './feedSensors'
+import { forcedLight } from './lightTrial'
 import {
   canAdjustLight,
   confirmedLight,
@@ -115,6 +116,7 @@ import {
 import PanelNumber from './PanelNumber.vue'
 import { panelSession } from './panelSession'
 import { languageId } from './settingsLabels'
+import { readTrial } from './trialStorage'
 
 const quiet = { suppressError: true }
 @Component({ components: { PanelNumber } })
@@ -172,6 +174,7 @@ export default class OpticalCard extends ControlMixin {
     const row = this.row
     return !!(
       this.original &&
+      !forcedLight(this.sensor) &&
       !this.stale &&
       row &&
       this.feedAllowed &&
@@ -305,6 +308,16 @@ export default class OpticalCard extends ControlMixin {
     this.writing = true
     this.message = this.words.waitForDevice
     try {
+      if (
+        before.feedMode === 'auto' &&
+        !before.nativeModes &&
+        this.canRestart &&
+        (await readTrial(before.name))
+      ) {
+        this.message = this.words.stopToEdit
+        return
+      }
+      if (!current()) return
       const fresh = record((await SocketActions.printerObjectsQuery(fields, quiet)).status)
       const sensor = record(fresh[key])
       const check = linkedBuffer(fresh, sensor)

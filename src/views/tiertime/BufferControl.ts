@@ -14,8 +14,11 @@ import ControlMixin from './ControlMixin'
 import { record } from './controls'
 import locales from './feedLocales.json'
 import { channelLabel, cutContext, needsCut, routeCommand } from './feeds'
+import { trialReady } from './lightTrial'
+import { lightPrefix } from './optical'
 import { panelSession } from './panelSession'
 import { languageId } from './settingsLabels'
+import { readTrial } from './trialStorage'
 
 const quiet = { suppressError: true }
 
@@ -166,6 +169,14 @@ export default class BufferControl extends ControlMixin {
     if (action === 'cut') {
       fields[this.frontName] = ['filament_detected', 'filabuffer', 'filabuffer_role']
     }
+    const trial =
+      action === 'start' &&
+      this.row?.feedMode === 'auto' &&
+      !this.row.nativeModes &&
+      this.supports('SET_FILAMENT_LIGHT_SENSOR')
+        ? await readTrial(this.target.name)
+        : null
+    if (trial) for (const point of trial.points) fields[lightPrefix + point.name] = null
     const { status } = await SocketActions.printerObjectsQuery(fields, quiet)
     const sample = record(status)
     const row = targetRow(sample, this.target)
@@ -173,6 +184,7 @@ export default class BufferControl extends ControlMixin {
       !row ||
       !row.powered ||
       !feedIdle(sample) ||
+      (trial && row.mode === 'disabled' && !trialReady(trial, row, sample)) ||
       (fields[power] && Number(record(sample[power]).value) !== 1)
     ) {
       throw Error()

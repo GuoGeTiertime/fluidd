@@ -76,6 +76,7 @@ import { sensorGroups, type Lamp, type Signal } from './feedSensors'
 import FeedSignal from './FeedSignal.vue'
 import { automaticLight, sensorTarget, type LightTarget } from './lightCalibration'
 import LightCalibration from './LightCalibration.vue'
+import { forcedLight } from './lightTrial'
 import OpticalCard from './OpticalCard.vue'
 import PanelDialog from './PanelDialog.vue'
 import { panelSession } from './panelSession'
@@ -141,6 +142,7 @@ export default class FeedSensors extends ControlMixin {
       this.tools.includes(row.tool) &&
       (!this.singleTool || row.tool === 0) &&
       automaticLight(row) &&
+      !this.lights.some(l => l.reading.filabuffer === row.name && forcedLight(l.reading)) &&
       !!sensorTarget(row, this.lights, this.words)
     )
   }

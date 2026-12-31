@@ -98,6 +98,7 @@ import translations from './lightCalLocales.json'
 import { lightPrefix, lightRevision } from './optical'
 import { panelSession } from './panelSession'
 import { languageId } from './settingsLabels'
+import { readTrial } from './trialStorage'
 
 type Phase = 'start' | 'sample' | 'review' | 'sensitivity' | 'complete' | 'invalid'
 const quiet = { suppressError: true }
@@ -387,6 +388,14 @@ export default class LightCalibration extends ControlMixin {
     }
     if (after) fields.save_variables = ['variables']
     for (const { name } of this.target.points) fields[lightPrefix + name] = null
+    if (
+      this.row?.feedMode === 'auto' &&
+      !this.row.nativeModes &&
+      (await readTrial(this.target.name))
+    ) {
+      throw Error()
+    }
+    if (this.cancelled || document.hidden) throw Error()
     const status = record((await SocketActions.printerObjectsQuery(fields, quiet)).status)
     const row = bufferRows(status).find(
       b => b.key === this.target.key && b.name === this.target.name && b.tool === this.target.tool
