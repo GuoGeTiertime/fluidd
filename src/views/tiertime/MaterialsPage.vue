@@ -72,11 +72,11 @@
         class="external-wide"
       >
         <header>
-          <h2>{{ ui.feed }}</h2>
-          <small>{{ buffered ? ui.feedLoading : ui.viewSafe }}</small>
+          <h2>{{ words.feedTitle }}</h2>
+          <small>{{ buffered ? words.pending : words.viewHint }}</small>
         </header>
         <div class="tool-row">
-          <span>{{ ui.view }}</span>
+          <span>{{ words.view }}</span>
           <button
             v-for="index in tools"
             :key="index"
@@ -86,67 +86,66 @@
             :data-tool="index"
             :disabled="pending"
             @click="selectTool(index)"
-            >{{ ui.nozzle }} {{ index + 1 }}</button
+            >{{ toolText(index) }}</button
           >
-          <span class="source-type">{{ buffered ? ui.waiting : ui.external }}</span>
+          <span class="source-type">{{ buffered ? words.pending : words.external }}</span>
           <button
             type="button"
+            :disabled="pending || !slots.length"
             @click="detail = 'slots'"
-            >{{ ui.choose }}</button
+            >{{ words.chooseRecord }}</button
           >
         </div>
         <div class="external-panels">
           <article class="record-panel">
-            <h3>{{ ui.nozzle }} {{ tool + 1 }} · {{ buffered ? ui.waiting : ui.external }}</h3>
+            <h3>{{ toolText(tool) }} · {{ buffered ? words.waitingData : words.external }}</h3>
             <button
               type="button"
               class="external-card"
               @click="detail = 'slots'"
             >
-              <strong>{{ ui.nozzle }} {{ tool + 1 }}</strong>
+              <strong>{{ toolText(tool) }}</strong>
               <span class="spool-name"
-                ><i
-                  v-if="note.color"
-                  :style="{ background: note.color }"
-                />{{ hasRecord ? displayName : ui.noMaterial }}</span
+                ><i :style="{ background: swatch }" />{{
+                  hasRecord ? displayName : words.empty
+                }}</span
               >
               <span>{{ weight }}</span>
-              <small>{{ buffered ? ui.feedLoading : ui.manualHint }}</small>
+              <small>{{ buffered ? words.feedTopology : words.externalHint }}</small>
             </button>
-            <small>{{ ui.sourceHint }}</small>
+            <small>{{ words.blueHint }}</small>
           </article>
           <article class="record-operations">
             <div class="summary">
-              <span>{{ ui.selected }} · {{ recordLabel }}</span>
-              <h3>{{ hasRecord ? displayName : ui.unnamed }}</h3>
-              <small
-                >{{ ui.externalSource }} · {{ ui.nozzle }} {{ tool + 1 }} /
-                {{ activeRecord }}</small
-              >
+              <span>{{ words.viewing }}{{ context }}</span>
+              <h3>{{ hasRecord ? displayName : words.empty }}</h3>
             </div>
             <div class="record-actions">
               <button
                 type="button"
                 :disabled="slot == null || pending"
                 @click="openEditor"
-                >{{ ui.edit }}</button
+                >{{ words.editRecord }}</button
               >
               <button
                 type="button"
                 class="main-key"
-                @click="detail = 'slots'"
-                >{{ ui.record }}</button
+                :disabled="slot == null || pending"
+                @click="openEditor"
+                @contextmenu.prevent="detail = 'slots'"
+                >{{ words.spoolRecord }}</button
               >
               <button
                 type="button"
+                :disabled="!canConfigure"
                 @click="detail = 'config'"
-                >{{ ui.nozzleSettings }}</button
+                >{{ words.nozzleShort }}</button
               >
               <button
                 type="button"
                 :disabled="slot == null || pending"
                 @click="detail = 'temperature'"
-                >{{ ui.materialTemp }}</button
+                >{{ words.materialTemps }}</button
               >
             </div>
           </article>
@@ -157,46 +156,63 @@
         class="ordinary-spool"
       >
         <div class="tool-row">
+          <template v-if="slots.length <= 2">
+            <button
+              v-for="n in slots"
+              :key="n"
+              type="button"
+              :data-record="n"
+              :aria-pressed="slot === n"
+              :class="{
+                'main-key': slot === n,
+                long: slots.length === 2 && slotText(n).length > 20
+              }"
+              :disabled="pending"
+              @click="viewRecord(n)"
+              @contextmenu.prevent="detail = 'slots'"
+              >{{ slotText(n) }}</button
+            >
+          </template>
           <button
-            v-for="index in tools"
-            :key="index"
+            v-else
             type="button"
-            :data-tool="index"
-            :aria-pressed="tool === index"
-            :class="{ 'main-key': tool === index }"
-            @click="selectTool(index)"
+            :disabled="pending"
+            @click="detail = 'slots'"
+            >{{ context }}</button
           >
-            {{ index === tool ? recordLabel : ui.nozzle + ' ' + (index + 1) }}
-          </button>
         </div>
         <div class="ordinary-summary">
           <div class="ordinary-title"
-            ><span :style="{ background: note.color || '#40505e' }" /><div
-              ><h2>{{ displayName }}</h2><small>{{ recordLabel }}</small></div
+            ><span :style="{ background: swatch }" /><div
+              ><h2>{{ hasRecord ? displayName : words.notSet }}</h2
+              ><small>{{ context }}</small></div
             ></div
           >
-          <div class="stock">{{ ui.remaining }} {{ weight }}</div>
+          <div class="stock">{{ words.remaining }}{{ weight }}</div>
           <div class="weight-track"><span :style="{ width: percent + '%' }" /></div>
-          <span>{{ ui.extrude }} · {{ temperatureText('extrude') }}</span>
-          <small>{{ buffered ? ui.feedLoading : ui.external + ' · ' + ui.noSwitch }}</small>
+          <span class="material-summary">{{ summary }}</span>
+          <small>{{ buffered ? words.noStatus : words.recordHint }}</small>
         </div>
         <button
           type="button"
           class="main-key"
           :disabled="slot == null || pending"
           @click="openEditor"
-          >{{ hasRecord ? ui.edit : ui.configureMaterial }}</button
+          >{{ hasRecord ? words.editRecord : words.configure }}</button
         >
         <div class="record-actions">
           <button
             type="button"
-            @click="detail = 'slots'"
-            >{{ ui.spoolActions }}</button
+            :disabled="pending"
+            @click="openEditor"
+            @contextmenu.prevent="detail = 'slots'"
+            >{{ words.actions }}</button
           >
           <button
             type="button"
+            :disabled="!canConfigure"
             @click="detail = 'config'"
-            >{{ ui.nozzleSettings }}</button
+            >{{ words.nozzleConfig }}</button
           >
         </div>
       </section>
@@ -393,6 +409,7 @@ import { panelSession } from './panelSession'
 import { languageId } from './settingsLabels'
 import { routeSlot, slotBusy } from './spoolEditor'
 import SpoolEditor from './SpoolEditor.vue'
+import spoolLocales from './spoolLocales.json'
 
 type Detail = 'slots' | 'edit' | 'config' | 'temperature' | 'parameters'
 
@@ -565,8 +582,56 @@ export default class MaterialsPage extends ControlMixin {
   get hasLocalRecord() {
     return Object.values(this.note).some(v => v !== undefined && v !== '')
   }
+  get words() {
+    return spoolLocales[languageId(this.$i18n.locale)]
+  }
   get hasRecord() {
-    return this.hasLocalRecord || !!this.spool || this.temperatureValue('extrude') != null
+    return this.hasLocalRecord || !!this.spool
+  }
+  get swatch() {
+    return this.hasRecord ? this.note.color || '#0971ce' : '#40505e'
+  }
+  get context() {
+    return (
+      this.toolText(this.tool) +
+      ' · ' +
+      this.words.spool.replace('%1', this.slot == null ? '—' : String(this.slot + 1))
+    )
+  }
+  toolText(tool: number) {
+    return this.words.nozzle.replace('%1', String(tool + 1))
+  }
+  slotText(n: number) {
+    const note = this.noteFor(n)
+    const name =
+      note.name || note.kind || (n === this.slot && this.spool?.filament_name) || this.words.empty
+    return this.words.spool.replace('%1', String(n + 1)) + ' · ' + name
+  }
+  get summary() {
+    if (!this.hasRecord) return this.words.emptyHint
+    return (
+      this.words.extrusion +
+      this.temperatureText('extrude') +
+      '    ' +
+      this.words.bedLabel +
+      (this.note.bed == null ? '—' : this.note.bed + ' °C') +
+      '    PA ' +
+      (this.note.pressureAdvance?.toFixed(3) ?? '—')
+    )
+  }
+  get canConfigure() {
+    if (!this.idle || !this.hasLocalRecord || this.buffered) return false
+    const config = this.machine.configfile.settings
+    return ['up300', 'up600'].some(model =>
+      ['single', 'dual'].every(
+        type => 'gcode_shell_command ' + model + 'select' + type + 'ex' in config
+      )
+    )
+  }
+  viewRecord(n: number) {
+    if (this.pending || this.buffered || !this.slots.includes(n)) return
+    if (!this.landscape && this.tools.includes(n)) this.selectedTool = n
+    this.selectedSlot = n
   }
   get percent() {
     if (!this.note.capacity || this.note.weight == null) return 0
@@ -905,18 +970,19 @@ export default class MaterialsPage extends ControlMixin {
   flex: 1;
   padding: 12px 16px 16px;
   display: grid;
-  grid-template-rows: 64px 64px minmax(254px, 1fr);
+  grid-template-rows: 68px 64px minmax(278px, 1fr);
   gap: 12px;
   overflow: auto;
   scrollbar-width: thin;
   > header {
-    padding-inline: 8px;
+    padding: 0 8px 4px;
     display: flex;
     flex-direction: column;
     justify-content: center;
     gap: 2px;
     h2 {
-      font-size: 25px;
+      font-size: 22px;
+      line-height: 32px;
     }
     small {
       font-size: 13px;
@@ -926,15 +992,17 @@ export default class MaterialsPage extends ControlMixin {
     display: flex;
     align-items: center;
     gap: 10px;
-    font-size: 16px;
+    font-size: 15px;
     color: var(--muted);
     button {
       width: 116px;
+      font-size: 22px;
       height: 100%;
       min-height: 0;
     }
     button:last-child {
       width: 160px;
+      font-size: 18px;
     }
     .source-type {
       margin-left: auto;
@@ -950,7 +1018,7 @@ export default class MaterialsPage extends ControlMixin {
     background: var(--panel);
     border-radius: 12px;
     border: 1px solid var(--line);
-    padding: 14px;
+    padding: 13px;
     min-width: 0;
     display: flex;
     flex-direction: column;
@@ -961,14 +1029,14 @@ export default class MaterialsPage extends ControlMixin {
   }
   .record-panel {
     h3 {
-      height: 46px;
+      height: 54px;
       display: flex;
       align-items: center;
     }
     > small {
-      min-height: 24px;
+      min-height: 36px;
       display: flex;
-      align-items: center;
+      align-items: flex-start;
     }
   }
   .external-card {
@@ -981,25 +1049,28 @@ export default class MaterialsPage extends ControlMixin {
     flex-direction: column;
     align-items: stretch;
     justify-content: space-between;
-    padding: 12px;
+    padding: 18px 13px;
     gap: 4px;
+    > * {
+      line-height: 1.32;
+    }
+    i {
+      margin-right: 5px;
+    }
     background: var(--panel);
     min-height: 0;
     strong {
       font-size: 21px;
     }
     .spool-name {
-      font-size: clamp(22px, 2.85cqw, 32px);
-      font-weight: 600;
+      font-size: 18px;
+      font-weight: 400;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .spool-name:has(i) {
-      font-size: 18px;
-    }
     span:not(.spool-name) {
-      font-size: 17px;
+      font-size: 15px;
       color: var(--muted);
     }
   }
@@ -1010,11 +1081,12 @@ export default class MaterialsPage extends ControlMixin {
     scrollbar-width: thin;
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    color: var(--muted);
+    gap: 8px;
+    color: var(--blue);
     font-size: 16px;
     h3 {
       font-size: 23px;
+      color: var(--text);
       overflow-wrap: anywhere;
     }
   }
@@ -1030,13 +1102,19 @@ export default class MaterialsPage extends ControlMixin {
 }
 .record-operations .record-actions {
   flex: none;
-  height: clamp(132px, calc(70cqh - 250px), 224px);
+  height: clamp(170px, calc(100% - 99px), 224px);
+  margin-bottom: 10px;
+  button {
+    font-size: 22px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
 }
 .ordinary-spool {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 0 var(--margin) 12px;
+  padding: 0 24px 12px;
   min-height: 0;
   overflow: auto;
   scrollbar-width: thin;
@@ -1049,31 +1127,61 @@ export default class MaterialsPage extends ControlMixin {
   }
   .tool-row button,
   > button {
-    flex: 1 0 auto;
+    flex: 1 0 0;
     min-height: 80px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    &.long {
+      font-size: 19px;
+    }
     font-size: 22px;
   }
   > button {
     flex: none;
+    margin-top: 4px;
   }
   .record-actions {
     height: 64px;
+    gap: 12px;
+    button {
+      font-size: 22px;
+      overflow-wrap: anywhere;
+    }
   }
 }
 .ordinary-summary {
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 10px;
+  padding: 20px 20px 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 92px 52px 6px 1fr 20px;
+  color: var(--muted);
+  > span,
+  small {
+    overflow: hidden;
+    white-space: pre;
+    text-overflow: ellipsis;
+  }
+  .material-summary {
+    font-size: 16px;
+    line-height: 24px;
+    align-self: end;
+    margin-bottom: 7px;
+  }
   background: var(--panel);
   border-radius: 16px;
   min-height: 256px;
   .ordinary-title {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 20px;
+    small {
+      display: block;
+      font-size: 16px;
+      line-height: 24px;
+    }
     > span {
+      margin-top: 4px;
       width: 56px;
       height: 56px;
       border-radius: 12px;
@@ -1089,8 +1197,13 @@ export default class MaterialsPage extends ControlMixin {
     overflow: hidden;
     text-overflow: ellipsis;
     font-size: 26px;
+    line-height: 40px;
+    color: var(--text);
+    font-weight: 400;
   }
   .stock {
+    color: var(--text);
+    line-height: 46px;
     font-size: 32px;
   }
   .weight-track {
@@ -1225,7 +1338,7 @@ export default class MaterialsPage extends ControlMixin {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@container (max-width:940px) or (max-height:555px) {
+@container (max-width:900px) or (max-height:545px) {
   .materials-page {
     --margin: 16px;
   }
@@ -1255,6 +1368,7 @@ export default class MaterialsPage extends ControlMixin {
       gap: 4px;
     }
     .record-actions {
+      margin-bottom: 0;
       height: clamp(128px, calc(60cqh - 148px), 172px);
       gap: 8px;
     }
@@ -1277,6 +1391,7 @@ export default class MaterialsPage extends ControlMixin {
 }
 @container (max-width:519px) or (max-height:710px) {
   .tt-portrait .ordinary-spool {
+    padding-inline: var(--margin);
     gap: 12px;
     .tool-row button,
     > button {
@@ -1291,8 +1406,12 @@ export default class MaterialsPage extends ControlMixin {
     }
   }
   .ordinary-summary {
-    min-height: 190px;
+    min-height: 206px;
+    grid-template-rows: 70px 42px 6px 1fr 20px;
     padding: 14px;
+    .material-summary {
+      font-size: 14px;
+    }
     .stock {
       font-size: 26px;
     }
