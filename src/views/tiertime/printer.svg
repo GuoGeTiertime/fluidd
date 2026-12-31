@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 200" fill="none">
+  <defs>
+    <linearGradient id="shell" x1="43" y1="17" x2="117" y2="170" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7194b1"/>
+      <stop offset="1" stop-color="#324f69"/>
+    </linearGradient>
+    <linearGradient id="window" x1="63" y1="47" x2="96" y2="139" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0c1b29"/>
+      <stop offset="1" stop-color="#275678"/>
+    </linearGradient>
+  </defs>
+  <path fill="#09131c" opacity=".45" d="m15 171 107 24 60-32-107-13z"/>
+  <g stroke="#89afcd" stroke-width="1.5" stroke-linejoin="round">
+    <path fill="#8daec9" d="M26 31 75 12l98 14-47 22z"/>
+    <path fill="#2b455e" d="m126 48 47-22v132l-47 25z"/>
+    <path fill="url(#shell)" d="m26 31 100 17v135L26 163z"/>
+    <path fill="#1c3248" d="m34 42 84 15v108l-84-16z"/>
+    <path fill="url(#window)" stroke="#5992bb" d="m41 49 70 13v93l-70-13z"/>
+    <path fill="#14283a" d="m136 55 28-14v86l-28 14z"/>
+    <path stroke="#6c96ba" stroke-width="2.5" d="m142 149 16-8m-16 14 16-8m-16 14 16-8"/>
+    <path fill="#102334" d="m42 66 68 12v7L42 73z"/>
+    <path fill="#68bcff" d="m65 65 21 4v20l-21-4z"/>
+    <path fill="#b1dcff" d="m69 86 13 2-7 7z"/>
+    <path fill="#246594" stroke="#84caff" d="m43 126 20-11 46 9v10l-66-5z"/>
+    <path fill="#80cef9" stroke="#abeaff" d="m43 124 21-10 45 8v9z"/>
+    <path fill="#3a8ac0" stroke="#99d6ff" d="m64 105 12-5 13 2v15l-12 5-13-2z"/>
+    <path stroke="#bde6ff" d="m64 105 13 3 12-6m-12 6v14"/>
+    <path stroke="#8ed8ff" stroke-width="3" d="m92 166 16 3"/>
+  </g>
+</svg>

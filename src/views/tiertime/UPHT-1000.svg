@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>UPHT-1000</title>
+  <desc>简洁正面机型图：灰色高柜、茶色上盖玻璃与观察窗、长密封门、双把手、右侧操作面板及三色灯。</desc>
+  <defs>
+    <linearGradient id="cabinet" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#687383"/>
+      <stop offset="2%" stop-color="#8792a4"/>
+      <stop offset="4.5%" stop-color="#9da7b9"/>
+      <stop offset="7.1%" stop-color="#a4adbf"/>
+      <stop offset="92.9%" stop-color="#a4adbf"/>
+      <stop offset="95.5%" stop-color="#9da7b9"/>
+      <stop offset="98%" stop-color="#8792a4"/>
+      <stop offset="100%" stop-color="#687383"/>
+    </linearGradient>
+    <linearGradient id="header" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#656b75"/>
+      <stop offset="2%" stop-color="#848a95"/>
+      <stop offset="4.5%" stop-color="#9a9fa9"/>
+      <stop offset="7.1%" stop-color="#a1a6af"/>
+      <stop offset="92.9%" stop-color="#a1a6af"/>
+      <stop offset="95.5%" stop-color="#9a9fa9"/>
+      <stop offset="98%" stop-color="#848a95"/>
+      <stop offset="100%" stop-color="#656b75"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#38414c" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+    <!-- 侧装三色指示灯 -->
+    <path d="M410 77h8v-9h8v18h-16" fill="#8b949f" stroke-width="2"/>
+    <rect x="417" y="15" width="10" height="43" rx="3" fill="#aeb5bf" stroke-width="2"/>
+    <path d="M418 19h8v10h-8z" fill="#d84653" stroke="none"/>
+    <path d="M418 29h8v10h-8z" fill="#e3c548" stroke="none"/>
+    <path d="M418 39h8v10h-8z" fill="#71b55b" stroke="none"/>
+    <path d="M418 29h8m-8 10h8m-8 10h8" stroke-width="1"/>
+    <path d="M417 58l3 10v6h4v-6l3-10z" fill="#8b949f" stroke-width="1.5"/>
+    <!-- 福马轮左右镜像，轮子朝外 -->
+    <path d="M127 474v10h14v-10m228 0v10h14v-10" fill="#aab1bc" stroke-width="2"/>
+    <rect x="123" y="483" width="23" height="10" rx="3" fill="#7c8795" stroke-width="2"/>
+    <rect x="364" y="483" width="23" height="10" rx="3" fill="#7c8795" stroke-width="2"/>
+    <circle cx="127" cy="493" r="6" fill="#cbd0d7" stroke-width="2"/>
+    <circle cx="383" cy="493" r="6" fill="#cbd0d7" stroke-width="2"/>
+    <!-- 高机柜 -->
+    <rect x="100" y="60" width="310" height="415" rx="2" fill="url(#cabinet)"/>
+    <path d="M102 60h306q2 0 2 2v53H100V62q0-2 2-2z" fill="url(#header)" stroke="none"/>
+    <rect x="100" y="60" width="310" height="415" rx="2" fill="none"/>
+    <path d="M100 115h310"/>
+    <!-- 不透明茶色上盖玻璃 -->
+    <rect x="196" y="69" width="118" height="37" rx="1" fill="#aa8b70" stroke-width="2"/>
+    <!-- 下部面板分缝 -->
+    <path d="M156 116v358m200-358v358" stroke="#626e7f" stroke-width="2"/>
+    <!-- 长密封门 -->
+    <rect x="188" y="139" width="136" height="282" rx="1" fill="#a4adbf"/>
+    <rect x="191" y="142" width="130" height="276" rx="1" fill="none" stroke="#c6c485" stroke-width="1.5"/>
+    <!-- 观察窗 -->
+    <rect x="229" y="152" width="54" height="73" fill="#aa8b70" stroke-width="2"/>
+    <!-- 左侧铰链，右侧双把手 -->
+    <path d="M184 153v11m0 43v11m0 166v11" stroke="#87919e" stroke-width="3"/>
+    <g fill="#e4e7e9" stroke-width="1.5">
+      <circle cx="319" cy="194" r="6"/>
+      <path d="M320 193h8v4h-6v17h-4v-19z" fill="#f0f1f2"/>
+      <circle cx="319" cy="367" r="6"/>
+      <path d="M320 366h8v4h-6v17h-4v-19z" fill="#f0f1f2"/>
+    </g>
+    <!-- 右侧操作面板 -->
+    <rect x="365" y="188" width="21" height="36" rx="1" fill="#505964" stroke-width="1.8"/>
+    <rect x="367" y="191" width="17" height="30" fill="#6fc786" stroke-width="1.2"/>
+    <circle cx="365" cy="238" r="4" fill="#d83951" stroke-width="1.5"/>
+    <circle cx="379" cy="238" r="3" fill="#68bb68" stroke-width="1.5"/>
+    <circle cx="379" cy="250" r="3" fill="#747d88" stroke-width="1.3"/>
+    <path d="M378 250h2" stroke="#d9dce0" stroke-width="1"/>
+  </g>
+</svg>
