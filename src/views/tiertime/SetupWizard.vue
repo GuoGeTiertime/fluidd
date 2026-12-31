@@ -29,8 +29,16 @@
       :key="step"
       class="setup-body"
     >
+      <setup-calibration
+        v-if="step === 3"
+        ref="calibration"
+        :wide="wide"
+        :profile="profile"
+        :active="!saving && !error"
+        @controls="calibration = $event"
+      />
       <setup-wifi
-        v-if="step === 2"
+        v-else-if="step === 2"
         :active="!saving && !error"
         :landscape="wide"
         :locale="locale"
@@ -63,13 +71,22 @@
         <p>{{ t.hint }}</p>
       </div>
     </div>
-    <footer>
+    <footer :class="{ shared: sharedCalibration }">
       <button
         type="button"
-        class="setup-next primary-key"
+        class="setup-next"
+        :class="{ 'primary-key': !sharedCalibration }"
         :disabled="locked"
         @click="advance(step + 1)"
-        >{{ step === 1 ? t.save : step === 2 ? t.next : t.start }}</button
+        >{{ nextLabel }}</button
+      >
+      <button
+        v-if="sharedCalibration"
+        type="button"
+        class="setup-cal-start primary-key"
+        :disabled="!calibration?.enabled"
+        @click="startCalibration"
+        >{{ calibration?.label || t.begin }}</button
       >
     </footer>
     <panel-dialog
@@ -93,15 +110,38 @@ import ScreenIcon from './ScreenIcon.vue'
 import SettingsAccess from './settingsAccess'
 import { languageId, languages } from './settingsLabels'
 import { patchSetup, readProfile, type ScreenProfile } from './settingsProfile'
+import type SetupCalibration from './SetupCalibration.vue'
 import locales from './setupLocales.json'
 
-@Component({ components: { PanelDialog, ScreenIcon, SetupWifi: () => import('./SetupWifi.vue') } })
+@Component({
+  components: {
+    PanelDialog,
+    ScreenIcon,
+    SetupCalibration: () => import('./SetupCalibration.vue'),
+    SetupWifi: () => import('./SetupWifi.vue')
+  }
+})
 export default class SetupWizard extends SettingsAccess {
   @Prop(Boolean) readonly wide!: boolean
   readonly printerIcon = printerIcon
   readonly languages = languages
   selected: string = ''
+  calibration: SetupCalibration['controls'] | null = null
+  get sharedCalibration() {
+    return this.wide && this.step === 3 && !this.calibration?.done
+  }
+  get nextLabel() {
+    if (this.step === 3 && !this.calibration?.done) return this.t.skip
+    return this.step === 0 ? this.t.start : this.step === 1 ? this.t.save : this.t.next
+  }
+  startCalibration() {
+    if (this.step === 3 && !this.locked && this.calibration?.enabled) {
+      const view = this.$refs.calibration as SetupCalibration | undefined
+      view?.start()
+    }
+  }
   get title() {
+    if (this.step === 3) return this.t.calibrate
     return this.step === 2 ? this.t.wifi : this.step === 1 ? this.t.language : this.t.welcome
   }
   profile: ScreenProfile | null = null
@@ -119,7 +159,14 @@ export default class SetupWizard extends SettingsAccess {
     return locales[this.locale]
   }
   get locked() {
-    return !this.profile || this.saving || !!this.error || this.wifiBlocked || !this.canChange
+    return (
+      !this.profile ||
+      this.saving ||
+      !!this.error ||
+      this.wifiBlocked ||
+      !!this.calibration?.blocked ||
+      !this.canChange
+    )
   }
   current(session: string) {
     return (
@@ -141,10 +188,11 @@ export default class SetupWizard extends SettingsAccess {
     this.lifetime.abort()
   }
   private show(profile: ScreenProfile) {
-    if (profile.setupStep !== 0 && profile.setupStep !== 1 && profile.setupStep !== 2) {
+    if (![0, 1, 2, 3].includes(profile.setupStep ?? -1)) {
       this.$emit('close')
       return
     }
+    this.calibration = null
     this.wifiBlocked = false
     this.profile = profile
     this.selected = languages.find(([id]) => id === this.locale)?.[2] ?? 'en_US'
@@ -279,7 +327,7 @@ export default class SetupWizard extends SettingsAccess {
     padding: 0 12px;
     overflow-wrap: anywhere;
     &:disabled {
-      opacity: 0.5;
+      opacity: 0.42;
     }
     &.primary-key {
       background: var(--blue);
@@ -293,6 +341,12 @@ export default class SetupWizard extends SettingsAccess {
     button {
       height: 100%;
       flex: 1;
+    }
+  }
+  &.wide footer.shared {
+    width: min(760px, calc(100% - 100px));
+    .setup-next {
+      flex: 0 0 38%;
     }
   }
   &.wide footer {
