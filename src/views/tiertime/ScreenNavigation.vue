@@ -19,12 +19,20 @@
         :key="item.name"
         type="button"
         :aria-current="
-          (network ? 'network' : settings ? 'settings' : motion ? 'manage' : 'home') === item.name
+          (files
+            ? 'file'
+            : network
+              ? 'network'
+              : settings
+                ? 'settings'
+                : motion
+                  ? 'manage'
+                  : 'home') === item.name
             ? 'page'
             : undefined
         "
         :disabled="item.name === 'manage' && !motion && !canMaintain"
-        @click="item.route ? $router.push({ name: item.route }) : $emit(item.name)"
+        @click="$emit(item.name)"
       >
         <screen-icon :src="item.icon" />
         <span>{{ labels[item.name] }}</span>
@@ -49,15 +57,16 @@ export default class ScreenNavigation extends Vue {
   @Prop({ required: true, type: Boolean }) readonly motion!: boolean
   @Prop({ required: true, type: Boolean }) readonly canMaintain!: boolean
   @Prop(Boolean) readonly settings!: boolean
+  @Prop(Boolean) readonly files!: boolean
   @Prop(Boolean) readonly network!: boolean
   @Prop(Boolean) readonly blocked!: boolean
   readonly logo = logo
   readonly links = [
-    { name: 'home', icon: home, route: '' },
-    { name: 'file', icon: file, route: 'jobs' },
-    { name: 'manage', icon: maintenance, route: '' },
-    { name: 'settings', icon: settings, route: '' },
-    { name: 'network', icon: network, route: '' }
+    { name: 'home', icon: home },
+    { name: 'file', icon: file },
+    { name: 'manage', icon: maintenance },
+    { name: 'settings', icon: settings },
+    { name: 'network', icon: network }
   ] as const
   get labels() {
     return screenLabels(this.$i18n.locale)

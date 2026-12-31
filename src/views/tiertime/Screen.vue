@@ -19,12 +19,18 @@
       :motion="!!panel"
       :settings="inSettings"
       :network="inNetwork"
+      :files="inFiles"
       :blocked="inNetwork && navigationBlocked"
       :can-maintain="canOpen('maintenance')"
       @home="dialog = null"
       @manage="!panel && openDialog('maintenance')"
       @settings="!inSettings && openDialog('settings')"
+      @file="!inFiles && openDialog('files')"
       @network="!inNetwork && openDialog('network')"
+    />
+    <files-page
+      v-if="inFiles"
+      :wide="landscape"
     />
     <maintenance
       v-if="panel || retainMenu"
@@ -158,7 +164,7 @@
             :aria-label="labels.selectFile"
             :title="labels.selectFile"
             :disabled="!idle || temperatureFault"
-            @click="$router.push({ name: 'jobs' })"
+            @click="openDialog('files')"
           >
             <screen-icon
               v-if="landscape"
@@ -224,7 +230,7 @@
     >
       <v-card>
         <v-card-title class="py-2">
-          {{ labels[dialog] }}
+          {{ labels[dialog === 'files' ? 'file' : dialog] }}
           <v-spacer />
 
           <app-btn
@@ -299,7 +305,14 @@ import ScreenIcon from './ScreenIcon.vue'
 import ScreenNavigation from './ScreenNavigation.vue'
 import TemperaturePanel from './TemperaturePanel.vue'
 
-type Dialog = 'temperature' | 'feeding' | 'maintenance' | 'adjust' | 'settings' | 'network'
+type Dialog =
+  | 'temperature'
+  | 'feeding'
+  | 'maintenance'
+  | 'adjust'
+  | 'settings'
+  | 'network'
+  | 'files'
 
 @Component({
   components: {
@@ -308,6 +321,7 @@ type Dialog = 'temperature' | 'feeding' | 'maintenance' | 'adjust' | 'settings' 
     PrintStatus,
     ScreenIcon,
     ScreenNavigation,
+    FilesPage: () => import('./FilesPage.vue'),
     NetworkPage: () => import('./NetworkPage.vue'),
     SettingsPage: () => import('./SettingsPage.vue'),
     TemperaturePanel,
@@ -329,11 +343,15 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
     return this.dialog === 'settings'
   }
 
+  get inFiles() {
+    return this.dialog === 'files'
+  }
+
   get inNetwork() {
     return this.dialog === 'network'
   }
   get away() {
-    return !!this.panel || this.inSettings || this.inNetwork
+    return !!this.panel || this.inSettings || this.inNetwork || this.inFiles
   }
 
   get themeKey() {
@@ -368,7 +386,10 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
   clearMenu() {
     if (!this.available || this.printActive || this.temperatureFault) this.menuVisited = false
     // A newly started job or heater fault takes priority over an open settings or network form.
-    if ((this.inSettings || this.inNetwork) && (this.printActive || this.temperatureFault)) {
+    if (
+      (this.inSettings || this.inNetwork || this.inFiles) &&
+      (this.printActive || this.temperatureFault)
+    ) {
       this.dialog = null
     }
   }
@@ -611,7 +632,7 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
   }
 
   canOpen(dialog: Dialog) {
-    if (dialog === 'settings' || dialog === 'network') return this.socketReady
+    if (dialog === 'settings' || dialog === 'network' || dialog === 'files') return this.socketReady
     if (!this.available) return false
     switch (dialog) {
       case 'temperature':
@@ -638,7 +659,9 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
 
   get dialogAllowed() {
     if (!this.dialog) return true
-    if (this.dialog === 'settings' || this.dialog === 'network') return this.socketReady
+    if (this.dialog === 'settings' || this.dialog === 'network' || this.inFiles) {
+      return this.socketReady
+    }
     if (this.dialog === 'temperature' || this.dialog === 'adjust') return this.canOpen(this.dialog)
     // A jog or a feed macro makes idle_timeout busy. Keep the controls visible but locked.
     return this.available && !this.temperatureFault && (!this.printActive || this.printerPaused)

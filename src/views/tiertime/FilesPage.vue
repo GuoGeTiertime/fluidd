@@ -1,0 +1,320 @@
+<template>
+  <section
+    class="tt-files"
+    :class="{ 'files-wide': wide }"
+    :aria-label="labels.title"
+  >
+    <header>
+      <div><h2>{{ labels.title }}</h2><span v-if="!wide">{{ labels.subtitle }}</span></div>
+      <button
+        v-if="wide"
+        type="button"
+        class="receive"
+        :disabled="!canChange"
+        @click="port = true"
+        >{{ labels.wideReceive }}</button
+      >
+      <button
+        type="button"
+        class="refresh"
+        :disabled="loading || !session"
+        @click="reload()"
+        >{{ labels.refresh }}</button
+      >
+    </header>
+    <div class="file-body">
+      <div class="sources">
+        <button
+          v-for="(name, index) in [labels.local, labels.usb, labels.history]"
+          :key="index"
+          :aria-pressed="source === index"
+          type="button"
+          @click="select(index, 0)"
+          >{{ name }}</button
+        >
+        <span v-if="wide">{{ labels.wideCount.replace('%1', String(files.length)) }}</span>
+      </div>
+      <div
+        v-if="!wide"
+        class="file-tools"
+      >
+        <span
+          >{{ files.length }}{{ labels.count
+          }}<template v-if="!canChange"><br />{{ labels.browse }}</template></span
+        >
+        <button
+          class="receive"
+          type="button"
+          :disabled="!canChange"
+          @click="port = true"
+          >{{ labels.receive }}</button
+        >
+      </div>
+      <div class="file-columns">
+        <div class="file-left">
+          <div
+            ref="rows"
+            class="file-rows"
+            :aria-busy="loading"
+          >
+            <div
+              v-if="loading || failed || !rows.length"
+              class="file-status"
+              role="status"
+            >
+              <div :class="{ warning: failed }">{{
+                loading ? labels.reading : failed ? labels.error : labels.empty
+              }}</div>
+              <span v-if="loading || (!failed && source === 1)">{{
+                loading ? labels.waiting : labels.hint
+              }}</span>
+              <button
+                v-if="!wide && !loading"
+                type="button"
+                :disabled="!session"
+                @click="reload()"
+                >{{ labels.retry }}</button
+              >
+            </div>
+            <template v-else>
+              <button
+                v-for="row in rows"
+                :key="row.path"
+                type="button"
+                class="file-row"
+                :aria-pressed="selected === row.path"
+                @click="selected = row.path"
+              >
+                <span
+                  v-if="!wide"
+                  class="file-icon"
+                >
+                  <img
+                    v-if="row.thumb"
+                    :src="row.thumb"
+                    alt=""
+                    @error="row.thumb = ''"
+                  />
+                  <screen-icon
+                    v-else
+                    :src="fileIcon"
+                  />
+                </span>
+                <span class="file-description"
+                  ><strong>{{ row.name }}</strong><small>{{ row.summary }}</small></span
+                >
+                <span
+                  v-if="!wide"
+                  class="file-next"
+                  >›</span
+                >
+              </button>
+            </template>
+          </div>
+          <footer>
+            <button
+              type="button"
+              class="file-previous"
+              :disabled="loading || failed || page === 0"
+              @click="select(source, page - 1)"
+              >{{ wide ? labels.widePrevious : labels.previous }}</button
+            >
+            <span
+              >{{ wide || pages ? page + 1 : 0 }} / {{ wide ? Math.max(1, pages) : pages }}</span
+            >
+            <button
+              type="button"
+              class="file-forward"
+              :disabled="loading || failed || page + 1 >= pages"
+              @click="select(source, page + 1)"
+              >{{ wide ? labels.wideNext : labels.next }}</button
+            >
+          </footer>
+        </div>
+        <aside
+          v-if="wide"
+          class="file-preview"
+          ><h3>{{ labels.details }}</h3><div>{{ detail ? detail.path : labels.pick }}</div
+          ><div v-if="detail">{{ detail.summary }}</div></aside
+        >
+      </div>
+    </div>
+    <panel-dialog
+      v-if="!wide && detail"
+      :title="detail.path"
+      :message="detail.summary"
+      :accept="labels.back"
+      @close="selected = ''"
+      @accept="selected = ''"
+    />
+    <panel-dialog
+      v-if="port"
+      :title="labels.port"
+      :message="labels.unavailable"
+      :accept="labels.ok"
+      @close="port = false"
+      @accept="port = false"
+    />
+  </section>
+</template>
+
+<script lang="ts">
+import { Component, Prop, Watch } from 'vue-property-decorator'
+import { SocketActions } from '@/api/socketActions'
+import {
+  bySource,
+  describeFile,
+  fileLabels,
+  fileThumb,
+  pageSize,
+  type FileMeta,
+  type PrintFile
+} from './fileBrowser'
+import fileIcon from './icons/file_black.svg'
+import PanelDialog from './PanelDialog.vue'
+import ScreenIcon from './ScreenIcon.vue'
+import SettingsAccess, { readOnly } from './settingsAccess'
+
+@Component({ components: { PanelDialog, ScreenIcon } })
+export default class FilesPage extends SettingsAccess {
+  @Prop(Boolean) readonly wide!: boolean
+  readonly fileIcon = fileIcon
+  folders = bySource([])
+  source = 0
+  page = 0
+  loading = true
+  failed = false
+  visible = !document.hidden
+  selected = ''
+  port = false
+  rows: (ReturnType<typeof describeFile> & { thumb: string })[] = []
+  private revision = 0
+  private loadRevision = 0
+  private metadataTimer = 0
+  private refresh = 0
+  private unsubscribe?: () => void
+
+  get labels() {
+    return fileLabels(this.$i18n.locale)
+  }
+  get session() {
+    return this.visible ? this.connection : ''
+  }
+  get files() {
+    return this.folders[this.source]
+  }
+  get pages() {
+    return Math.ceil(this.files.length / pageSize)
+  }
+  get detail() {
+    return this.rows.find(row => row.path === this.selected)
+  }
+
+  mounted() {
+    document.addEventListener('visibilitychange', this.visibility)
+    this.reconnect()
+  }
+  beforeDestroy() {
+    document.removeEventListener('visibilitychange', this.visibility)
+    this.cancel()
+  }
+  visibility() {
+    this.visible = !document.hidden
+  }
+  cancel() {
+    this.revision++
+    this.loadRevision++
+    this.unsubscribe?.()
+    this.unsubscribe = undefined
+    window.clearTimeout(this.metadataTimer)
+    window.clearTimeout(this.refresh)
+  }
+
+  @Watch('session')
+  reconnect() {
+    this.cancel()
+    this.selected = ''
+    this.port = false
+    this.folders = bySource([])
+    this.rows = []
+    if (!this.session) return
+    this.unsubscribe = this.$store.subscribeAction(({ type, payload }) => {
+      if (type !== 'socket/notifyFilelistChanged' || payload?.item?.root !== 'gcodes') return
+      window.clearTimeout(this.refresh)
+      this.refresh = window.setTimeout(() => this.reload(), 220)
+    })
+    this.refresh = window.setTimeout(() => this.reload(), 90)
+  }
+
+  async reload() {
+    if (!this.session) return
+    window.clearTimeout(this.refresh)
+    const request = ++this.loadRevision
+    const session = this.session
+    this.revision++
+    window.clearTimeout(this.metadataTimer)
+    this.loading = true
+    this.failed = false
+    this.selected = ''
+    try {
+      const list = await SocketActions.serverFilesList('gcodes', readOnly)
+      if (request !== this.loadRevision || session !== this.session) return
+      this.folders = bySource(list)
+      this.loading = false
+      this.select(this.source, Math.min(this.page, Math.max(0, this.pages - 1)))
+    } catch {
+      if (request !== this.loadRevision || session !== this.session) return
+      this.loading = false
+      this.failed = true
+      this.rows = []
+      this.folders = bySource([])
+    }
+  }
+
+  @Watch('labels')
+  relabel() {
+    this.select(this.source, this.page)
+  }
+
+  select(source: number, page: number) {
+    this.source = source
+    this.page = page
+    this.selected = ''
+    if (!this.session || this.loading || this.failed) return
+    const revision = ++this.revision
+    window.clearTimeout(this.metadataTimer)
+    const offset = page * pageSize
+    const files = this.files.slice(offset, offset + pageSize)
+    this.rows = files.map(file => ({ ...describeFile(file, {}, this.labels), thumb: '' }))
+    const list = this.$refs.rows as HTMLElement | undefined
+    if (list) list.scrollTop = 0
+    // Coalesce fast page changes. Never ask Moonraker for the following pages.
+    this.metadataTimer = window.setTimeout(() => {
+      files.forEach((file, index) => {
+        this.readRow(file, index, revision)
+      })
+    }, 110)
+  }
+
+  async readRow(file: PrintFile, index: number, revision: number) {
+    const session = this.session
+    const current = () => revision === this.revision && !!session && session === this.session
+    if (!current()) return
+    try {
+      const meta: FileMeta = await SocketActions.serverFilesMetadata(file.path, readOnly)
+      if (!current()) return
+      const row = this.rows[index]
+      Object.assign(row, describeFile(file, meta, this.labels))
+      const thumb = fileThumb(meta)
+      if (!thumb || this.wide) return
+      const folder = ('gcodes/' + file.path).split('/').slice(0, -1).join('/')
+      const url = await this.createFileUrlWithToken(thumb, folder, file.modified)
+      if (current()) row.thumb = url
+    } catch {
+      // Fresh uploads can still be waiting for the slicer metadata scan.
+    }
+  }
+}
+</script>
+
+<style scoped lang="scss" src="./files.scss"></style>

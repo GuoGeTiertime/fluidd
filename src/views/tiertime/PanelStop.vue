@@ -46,4 +46,13 @@ export default class PanelStop extends Vue {
 .tt-estop .v-icon {
   color: inherit;
 }
+/* The landscape file pane reserves its bottom right corner for print actions. */
+@media (min-width: 760px) and (orientation: landscape) {
+  .tt-estop {
+    left: 8px;
+    right: auto;
+    width: calc(clamp(92px, 10.94vw, 112px) - 16px);
+    font-size: 14px;
+  }
+}
 </style>

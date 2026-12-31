@@ -143,6 +143,11 @@
     transition: none !important;
   }
 }
+.tt-device.tt-local-panel.tt-landscape {
+  ::v-deep .tt-nav .tt-tabs {
+    padding: 8px 8px var(--stop-space);
+  }
+}
 // The embedded viewport is exactly as wide as the panel. WPE on the LCD can
 // drop padding and custom-property lengths expressed in container units.
 .tt-device.tt-local-panel.tt-portrait {
