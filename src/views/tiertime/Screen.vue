@@ -154,6 +154,7 @@
         restartError ||
         !!homeDetail ||
         !!result ||
+        (inSettings && settingsBlocked) ||
         (inNetwork && navigationBlocked)
       "
       :can-maintain="canOpen('maintenance')"
@@ -197,6 +198,7 @@
       :scheme="scheme"
       :inert="inSettings ? null : ''"
       :aria-hidden="!inSettings"
+      @blocked="settingsBlocked = $event"
       @scheme="selectScheme"
       @setup="resetSetup"
     />
@@ -535,6 +537,7 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
   noteRevision = 0
   settingsVisited = false
   networkVisited = false
+  settingsBlocked = false
   navigationBlocked = false
   scheme: Scheme = 'classic'
 

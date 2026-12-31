@@ -4,7 +4,10 @@
     :class="{ 'connecting-phone': mobile && tab === 'connect' }"
     :aria-label="words.title"
   >
-    <header class="pref-header">
+    <header
+      class="pref-header"
+      :inert="language ? '' : null"
+    >
       <template v-if="subpage">
         <div
           ><small>{{ words.path }}</small
@@ -21,6 +24,7 @@
     </header>
     <nav
       class="pref-tabs"
+      :inert="language ? '' : null"
       :aria-label="words.title"
     >
       <button
@@ -35,7 +39,10 @@
       >
     </nav>
 
-    <div class="pref-page">
+    <div
+      class="pref-page"
+      :inert="language ? '' : null"
+    >
       <div
         v-show="main"
         :inert="main ? null : ''"
@@ -170,40 +177,37 @@
       @close="rename = false"
       @apply="saveName"
     />
-    <v-dialog
+    <section
       v-if="language"
-      :value="true"
-      :transition="false"
-      :max-width="landscape ? 740 : 560"
-      @input="!$event && (language = false)"
+      ref="languageList"
+      class="tt-pad pref-languages"
+      :class="{ 'pref-wide': landscape }"
+      tabindex="-1"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="words.chooseLang"
+      @keydown.esc.prevent.stop="language = false"
     >
-      <section
-        class="tt-pad pref-languages"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="words.chooseLang"
-      >
-        <h2>{{ words.chooseLang }}</h2>
-        <p>{{ words.langHint }}</p>
-        <div class="settings-scroll">
-          <button
-            v-for="[id, label] in languages"
-            :key="id"
-            type="button"
-            :lang="id"
-            :class="{ 'main-key': id === languageId }"
-            :aria-pressed="id === languageId"
-            @click="selectLanguage(id)"
-            >{{ label }}</button
-          >
-        </div>
+      <h2>{{ words.chooseLang }}</h2>
+      <p>{{ words.langHint }}</p>
+      <div class="settings-scroll">
         <button
+          v-for="[id, label] in languages"
+          :key="id"
           type="button"
-          @click="language = false"
-          >{{ words.cancel }}</button
+          :lang="id"
+          :class="{ 'main-key': id === languageId }"
+          :aria-pressed="id === languageId ? 'true' : 'false'"
+          @click="selectLanguage(id)"
+          >{{ label }}</button
         >
-      </section>
-    </v-dialog>
+      </div>
+      <button
+        type="button"
+        @click="language = false"
+        >{{ words.cancel }}</button
+      >
+    </section>
     <panel-dialog
       v-if="question"
       :title="
@@ -332,6 +336,15 @@ export default class SettingsPage extends SettingsAccess {
   get subpage() {
     return this.tab === 'general' && this.mode !== 'main'
   }
+  @Watch('language')
+  languageChanged(active: boolean) {
+    this.$emit('blocked', active)
+    this.$nextTick(() => {
+      if (!this.active) return
+      const target = active ? this.$refs.languageList : this.$el.querySelector('.pref-lang')
+      if (target instanceof HTMLElement) target.focus({ preventScroll: true })
+    })
+  }
   get languageId() {
     return languageId(this.$i18n.locale)
   }
@@ -385,6 +398,7 @@ export default class SettingsPage extends SettingsAccess {
     this.connectionChanged()
   }
   beforeDestroy() {
+    if (this.language) this.$emit('blocked', false)
     this.disconnect()
   }
 
@@ -476,8 +490,17 @@ export default class SettingsPage extends SettingsAccess {
     await this.$typedDispatch('config/updateInstance', name)
   }
   async selectLanguage(id: string) {
+    if (!this.language) return
     this.language = false
-    if (!this.active || !this.connection || !languages.some(([code]) => code === id)) return
+    if (
+      !this.active ||
+      !this.connection ||
+      this.saving ||
+      id === this.languageId ||
+      !languages.some(([code]) => code === id)
+    ) {
+      return
+    }
     await this.$typedDispatch('config/onLocaleChange', id)
   }
 
