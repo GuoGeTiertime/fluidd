@@ -18,7 +18,8 @@ describe('Print outcome', () => {
       expect(finishedPrint(job, previous)).toBe(false)
     }
     expect(finishedPrint(null, running)).toBe(false)
-    expect(finishedPrint({ ...job, state: 'error' }, running)).toBe(false)
+    expect(finishedPrint({ ...job, state: 'error' }, running)).toBe(true)
+    expect(archiveSource({ ...job, state: 'error' })).toBe(false)
   })
   it('only archives a completed root print', () => {
     expect(archiveSource(job)).toBe(true)

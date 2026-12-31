@@ -11,8 +11,18 @@
       'tt-landscape': landscape
     }"
   >
+    <panel-waiting
+      v-if="result && result.state === 'error' && !temperatureFault && !away"
+      :title="jobWords.failedPrint"
+      :message="$typedState.printer.printer.print_stats?.message || ''"
+      :back="jobWords.ok"
+      error
+      primary
+      @accept="acknowledgeError"
+      @close="result = null"
+    />
     <print-result
-      v-if="result && !temperatureFault && !away"
+      v-else-if="result && !temperatureFault && !away"
       :key="result.state"
       :job="result"
       :current="jobState"
@@ -64,7 +74,7 @@
       :settings="inSettings"
       :network="inNetwork"
       :files="inFiles"
-      :blocked="!!homeDetail || (inNetwork && navigationBlocked)"
+      :blocked="!!homeDetail || !!result || (inNetwork && navigationBlocked)"
       :can-maintain="canOpen('maintenance')"
       @home="dialog = null"
       @manage="!panel && openDialog('maintenance')"
@@ -122,8 +132,8 @@
       v-show="!away || !sleepHome"
       class="tt-home"
       :class="{ 'tt-printing': printActive, 'tt-stowed': away }"
-      :inert="away || !!homeDetail ? '' : null"
-      :aria-hidden="away || !!homeDetail"
+      :inert="away || !!homeDetail || !!result ? '' : null"
+      :aria-hidden="away || !!homeDetail || !!result"
     >
       <header class="tt-header">
         <h1 :title="deviceName">{{ deviceName }}</h1>
@@ -474,6 +484,24 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
     this.homeDetail = null
     if (this.dialog === 'adjust') this.dialog = null
     if (!this.away) this.result = next
+  }
+  acknowledgeError() {
+    const failed = this.result
+    this.result = null
+    if (
+      failed?.state !== 'error' ||
+      !this.idle ||
+      this.temperatureFault ||
+      this.away ||
+      document.hidden ||
+      this.jobState?.id !== failed.id ||
+      this.jobState.state !== 'error' ||
+      this.printPending ||
+      this.$typedState.printer.printer.virtual_sdcard?.is_active
+    ) {
+      return
+    }
+    this.sendGcode('SDCARD_RESET_FILE')
   }
   stopJob = ''
   get currentJob() {
@@ -861,6 +889,7 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
 
   @Watch('temperatureFault')
   closeWarningWhenCleared(fault: boolean) {
+    if (fault) this.result = null
     if (!fault && this.dialog === 'temperature') this.dialog = null
   }
 

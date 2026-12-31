@@ -12,7 +12,11 @@
       aria-modal="true"
     >
       <h2>{{ title }}</h2>
-      <div role="status">{{ message }}</div>
+      <div
+        v-if="message"
+        role="status"
+        >{{ message }}</div
+      >
       <div
         v-if="!error"
         class="wait-wheel"
@@ -30,7 +34,8 @@
       </div>
       <button
         type="button"
-        @click="$emit('close')"
+        :class="{ primaryAction: primary }"
+        @click="$emit(primary ? 'accept' : 'close')"
         >{{ back }}</button
       >
     </section>
@@ -45,6 +50,7 @@ export default class PanelWaiting extends Vue {
   @Prop({ type: String, required: true }) readonly message!: string
   @Prop({ type: String, required: true }) readonly back!: string
   @Prop(Boolean) readonly error!: boolean
+  @Prop(Boolean) readonly primary!: boolean
   mounted() {
     const panel = this.$refs.panel as HTMLElement
     panel.focus({ preventScroll: true })
@@ -91,6 +97,15 @@ export default class PanelWaiting extends Vue {
     color: var(--text);
     font-size: clamp(18px, 3.67cqw, 22px);
     line-height: 1.15;
+  }
+  .primaryAction {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: var(--on-blue, #071e33);
+    font-weight: 700;
+    &:active {
+      background: var(--blue-down, #4298e9);
+    }
   }
   .wait-wheel {
     height: 64px;

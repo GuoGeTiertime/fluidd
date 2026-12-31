@@ -12,7 +12,7 @@ export function finishedPrint(next: JobState | null, previous: JobState | null) 
     !!next &&
     next.id === previous?.id &&
     (previous.state === 'printing' || previous.state === 'paused') &&
-    (next.state === 'complete' || next.state === 'cancelled')
+    (next.state === 'complete' || next.state === 'cancelled' || next.state === 'error')
   )
 }
 
