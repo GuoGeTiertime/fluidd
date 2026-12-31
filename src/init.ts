@@ -7,6 +7,7 @@ import type { ApiConfig, HostConfig, InstanceConfig } from './store/config/types
 import promiseAny from './util/promise-any'
 import sanitizeEndpoint from './util/sanitize-endpoint'
 import webSocketWrapper from './util/web-socket-wrapper'
+import { loopbackPanel } from './views/tiertime/loopback'
 
 // Load API configuration
 /**
@@ -139,8 +140,10 @@ export const appInit = async (apiConfig?: ApiConfig, hostConfig?: HostConfig): P
 
     const locationUrl = new URL(window.location.href)
 
-    // Load the API Config
-    if (!apiConfig) {
+    // Boot locally even if Moonraker starts later or an old Wi-Fi instance was saved.
+    if (loopbackPanel()) {
+      apiConfig = Vue.$filters.getApiUrls(locationUrl.origin)
+    } else if (!apiConfig) {
       const apiUrlHash = locationUrl.searchParams.get('printer')
 
       apiConfig = await getApiConfig(hostConfig, apiUrlHash)

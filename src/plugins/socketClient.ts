@@ -3,6 +3,7 @@ import { camelCase, mergeWith } from 'lodash-es'
 import type _Vue from 'vue'
 import type { TypedStore } from '@/store'
 import type { SocketError } from '@/util/is-socket-error'
+import { holdPanelRetry, loopbackPanel } from '@/views/tiertime/loopback'
 import { panelSession } from '@/views/tiertime/panelSession'
 
 const LOG_PREFIX = '[WEBSOCKET]'
@@ -270,7 +271,9 @@ export class WebSocketClient {
     this.reconnectTimeout = setTimeout(() => {
       this.clearReconnectTimer()
 
-      if (document.hidden || !navigator.onLine) {
+      const local =
+        loopbackPanel() && this.store.state.config.socketUrl === 'ws://127.0.0.1/websocket'
+      if (holdPanelRetry(document.hidden, navigator.onLine, local)) {
         this.store.typedCommit('socket/setRetry', { held: true })
       } else {
         this.openSocket()

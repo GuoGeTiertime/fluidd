@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { holdPanelRetry, loopbackPanel } from '../loopback'
 import {
   address,
   fallback,
@@ -21,6 +22,24 @@ const sample = {
 const origin = 'http://192.0.2.24'
 
 describe('Tiertime network views', () => {
+  it('pins only the dedicated loopback frame and keeps hidden retries paused', () => {
+    const frame = { getAttribute: () => 'portrait' }
+    try {
+      vi.stubGlobal('window', { location: { origin }, frameElement: frame })
+      expect(loopbackPanel()).toBe(false)
+      vi.stubGlobal('window', { location: { origin: 'http://127.0.0.1' }, frameElement: null })
+      expect(loopbackPanel()).toBe(false)
+      vi.stubGlobal('window', { location: { origin: 'http://127.0.0.1' }, frameElement: frame })
+      expect(loopbackPanel()).toBe(true)
+      expect(holdPanelRetry(false, false, true)).toBe(false)
+      expect(holdPanelRetry(true, false, true)).toBe(true)
+      expect(holdPanelRetry(false, false, false)).toBe(true)
+      expect(holdPanelRetry(false, true, false)).toBe(false)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it.each([
     [true, origin, '/', true],
     [false, origin, origin, false],
