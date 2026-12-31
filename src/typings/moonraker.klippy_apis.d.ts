@@ -23,6 +23,11 @@ declare namespace Moonraker.KlippyApis {
     objects: string[]
   }
 
+  export interface ObjectsQueryResponse {
+    status: Partial<Klipper.PrinterState>
+    eventtime: number
+  }
+
   export interface ObjectsSubscribeResponse {
     status: Partial<Klipper.PrinterState>
   }
@@ -55,6 +60,10 @@ declare namespace Moonraker {
     'printer.objects.list': {
       params: undefined
       result: KlippyApis.ObjectsListResponse
+    }
+    'printer.objects.query': {
+      params: { objects: Record<string, string[] | null> }
+      result: KlippyApis.ObjectsQueryResponse
     }
     'printer.objects.subscribe': {
       params: {
