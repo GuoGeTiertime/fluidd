@@ -204,6 +204,7 @@
         :initial-tool="tool"
         :active="active && isMaterials && (!cache || !sensors)"
         @nested="nested = $event"
+        @guide="showDetail($event)"
         @scope="sensorFeed = $event"
         @optics="operationFeed = $event"
         @view="sub = $event"

@@ -29,6 +29,16 @@
         @scope="$emit('scope', $event)"
       />
     </div>
+    <feed-mode-guide
+      v-else-if="guide && active && mode === 'materials'"
+      :target="guide"
+      :progress="progress[guide.buffer]"
+      :cut="cutTicket"
+      @progress="rememberProgress"
+      @cut="rememberCut"
+      @optics="$emit('optics', $event)"
+      @close="guide = null"
+    />
     <template v-else-if="tools.length">
       <nozzle-controls
         v-if="mode === 'nozzles'"
@@ -462,11 +472,13 @@
       @cut="rememberCut"
       @optics="$emit('optics', $event)"
       @close="operation = null"
+      @guide="openGuide"
     />
   </div>
 </template>
 <script lang="ts">
 import { Component, Prop, Watch } from 'vue-property-decorator'
+import type { FeedTarget } from './bufferActions'
 import ControlMixin from './ControlMixin'
 import {
   hardwareLimit,
@@ -480,6 +492,8 @@ import {
 import type { MaterialField } from './controls'
 import DiagnosticsPage from './DiagnosticsPage.vue'
 import feedLocales from './feedLocales.json'
+import FeedModeGuide from './FeedModeGuide.vue'
+import type { ModeProgress } from './feedModes'
 import FeedOperation from './FeedOperation.vue'
 import FeedOverview from './FeedOverview.vue'
 import { bufferRows, channelLabel, cutContext, storedSlots, viewedSlot } from './feeds'
@@ -502,6 +516,7 @@ type Description = 'name' | 'kind' | 'color'
     NumberPad,
     TextPad,
     FeedOverview,
+    FeedModeGuide,
     FeedOperation,
     ScreenIcon
   }
@@ -539,7 +554,24 @@ export default class MaterialsPage extends ControlMixin {
   }
 
   @Prop({ type: Boolean, required: true }) readonly landscape!: boolean
-  operation: { buffer: string; feeder: string; tool: number; name: string } | null = null
+  operation: FeedTarget | null = null
+  guide: FeedTarget | null = null
+  progress: Record<string, ModeProgress> = {}
+  openGuide() {
+    if (!this.operation || this.operation.feeder || this.pending) return
+    this.guide = this.operation
+    this.operation = null
+  }
+  @Watch('guide')
+  showGuide() {
+    this.$emit('guide', !!this.guide)
+    this.reportDetail()
+  }
+  rememberProgress(state: ModeProgress | null) {
+    if (!this.guide) return
+    if (state) this.$set(this.progress, this.guide.buffer, state)
+    else this.$delete(this.progress, this.guide.buffer)
+  }
   cutTicket = ''
   private expireCut?: ReturnType<typeof setTimeout>
   get cutKey() {
@@ -555,7 +587,10 @@ export default class MaterialsPage extends ControlMixin {
     return cutContext(this.buffer)
   }
   @Watch('printerKey')
+  @Watch('live')
   resetPath() {
+    this.guide = null
+    this.progress = {}
     this.rememberCut('')
     this.operation = null
   }
@@ -573,7 +608,10 @@ export default class MaterialsPage extends ControlMixin {
     document.removeEventListener('visibilitychange', this.visibility)
   }
   visibility() {
-    if (document.hidden) this.rememberCut('')
+    if (document.hidden) {
+      this.rememberCut('')
+      this.guide = null
+    }
   }
   readonly channelLabel = channelLabel
   readonly editorTabs = [
@@ -915,7 +953,7 @@ export default class MaterialsPage extends ControlMixin {
   }
   @Watch('detail')
   reportDetail() {
-    this.$emit('nested', !!this.detail)
+    this.$emit('nested', !!this.detail || !!this.guide)
     this.amount = null
     this.description = null
     this.editing = null
@@ -964,6 +1002,7 @@ export default class MaterialsPage extends ControlMixin {
   @Watch('tool')
   @Watch('printerKey')
   closeDetail() {
+    this.guide = null
     this.operation = null
     this.editing = null
     this.newSlot = false

@@ -63,6 +63,14 @@
           class="feed-actions"
         >
           <button
+            v-if="row.feedMode === 'manual' || row.feedMode === 'auto'"
+            type="button"
+            data-buffer-action="mode"
+            :disabled="pending || operating"
+            @click="$emit('guide')"
+            >{{ words.feedMode }}</button
+          >
+          <button
             :key="toggle"
             type="button"
             :data-buffer-action="toggle"

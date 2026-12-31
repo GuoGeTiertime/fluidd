@@ -71,6 +71,7 @@ export function bufferRows(printer: Record<string, unknown>) {
           active: channel === active,
           inlet: source.inlet,
           buffer: source.buffer,
+          stationary: source.is_feeding === false || source.is_feeding === 0,
           stopped:
             source.is_feeding === false &&
             source.cur_feed_len === 0 &&
@@ -90,6 +91,7 @@ export function bufferRows(printer: Record<string, unknown>) {
           tool: nozzle - 1,
           active,
           manual,
+          nativeModes: typeof values.filament_mode === 'string' && values.filament_mode.length > 0,
           feedMode: String(values.feed_mode ?? ''),
           filamentMode: String(values.filament_mode || values.feed_mode || ''),
           lockedFeeder: String(values.locked_feeder || ''),
