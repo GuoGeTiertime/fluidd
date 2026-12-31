@@ -175,7 +175,7 @@ export default class PrintStatus extends Mixins(StateMixin, FilesMixin) {
     if (this.printerState === 'busy' || this.printerState === 'loading') {
       return this.labels[this.printerState]
     }
-    return this.labels.idle
+    return this.warning ? this.words.standby : this.labels.idle
   }
 
   get message() {
@@ -485,6 +485,10 @@ export default class PrintStatus extends Mixins(StateMixin, FilesMixin) {
     background: transparent;
     border: none;
     padding: 0;
+  }
+  .tt-status:not(.task).warningState {
+    overflow: visible;
+    padding-top: clamp(0px, calc(12vh - 106px), 18px);
   }
   .idle-summary {
     min-height: 184px;

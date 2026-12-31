@@ -6,6 +6,7 @@
     <section
       ref="panel"
       class="tt-busy-box"
+      :class="{ 'operation-danger': danger }"
       tabindex="-1"
       role="dialog"
       :aria-label="title"
@@ -63,6 +64,7 @@ export default class PanelWaiting extends Vue {
   @Prop({ type: String, required: true }) readonly back!: string
   @Prop(Boolean) readonly error!: boolean
   @Prop(Boolean) readonly primary!: boolean
+  @Prop(Boolean) readonly danger!: boolean
   @Prop(Boolean) readonly wide!: boolean
   @Prop({ type: String, default: '' }) readonly cancel!: string
   mounted() {
@@ -128,6 +130,28 @@ export default class PanelWaiting extends Vue {
     font-weight: 700;
     &:active {
       background: var(--blue-down, #4298e9);
+    }
+  }
+  &.operation-danger {
+    [role='status']:lang(en) {
+      letter-spacing: -0.038em;
+      word-break: normal;
+      overflow-wrap: anywhere;
+    }
+    h2,
+    [role='status'] {
+      color: var(--red);
+      font-weight: 700;
+      word-break: break-all;
+    }
+    .primaryAction {
+      border-color: var(--red);
+      background: var(--danger-bg, #35242c);
+      color: var(--red);
+      font-weight: 400;
+      &:active {
+        background: var(--danger-down, #55313c);
+      }
     }
   }
   .wait-wheel {

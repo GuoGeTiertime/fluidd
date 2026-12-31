@@ -113,6 +113,7 @@
       :offline="!socketReady"
       :files="inFiles"
       :blocked="
+        heaterWarning ||
         !!restartTarget ||
         restartError ||
         !!homeDetail ||
@@ -190,8 +191,8 @@
       v-show="!away || !sleepHome"
       class="tt-home"
       :class="{ 'tt-printing': printActive, 'tt-stowed': away }"
-      :inert="away || !!homeDetail || !!result ? '' : null"
-      :aria-hidden="away || !!homeDetail || !!result"
+      :inert="away || heaterWarning || !!homeDetail || !!result ? '' : null"
+      :aria-hidden="away || heaterWarning || !!homeDetail || !!result"
     >
       <header class="tt-header">
         <h1 :title="deviceName">{{ deviceName }}</h1>
@@ -365,48 +366,20 @@
       @close="finishPrompt(false)"
       @accept="finishPrompt(true)"
     />
-    <v-dialog
-      v-if="dialog === 'temperature' && temperatureFault"
-      :value="true"
-      :fullscreen="isMobileViewport"
-      scrollable
-      max-width="670"
-      @input="dialog = null"
-    >
-      <v-card>
-        <v-card-title class="py-2">
-          {{ labels.temperature }}
-          <v-spacer />
-
-          <app-btn
-            icon
-            :aria-label="$t('app.general.btn.close')"
-            @click="dialog = null"
-          >
-            <v-icon>$close</v-icon>
-          </app-btn>
-        </v-card-title>
-        <v-divider />
-        <v-card-text
-          class="pa-0"
-          :class="{ 'mb-15': isMobileViewport }"
-        >
-          <div class="pa-4">
-            <v-alert
-              type="warning"
-              text
-              >{{ temperatureAlert }}</v-alert
-            >
-            <app-btn
-              color="primary"
-              @click="turnOffHeaters"
-            >
-              <v-icon left>$snowflake</v-icon>{{ $t('app.general.btn.heaters_off') }}
-            </app-btn>
-          </div>
-        </v-card-text>
-      </v-card>
-    </v-dialog>
+    <panel-waiting
+      v-if="heaterWarning"
+      :key="heaterConfirmation ? 'confirm-off' : 'temperature-alert'"
+      error
+      primary
+      danger
+      :wide="landscape"
+      :title="heaterConfirmation ? jobWords.confirmRestart : labels.temperature"
+      :message="heaterConfirmation ? labels.confirmOff : temperatureAlert"
+      :back="$t('app.general.btn.heaters_off').toString()"
+      :cancel="jobWords.cancel"
+      @close="dialog = null"
+      @accept="turnOffHeaters"
+    />
   </section>
 </template>
 
@@ -999,12 +972,33 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
     return !!this.temperatureAlert
   }
 
-  async turnOffHeaters() {
-    const confirmed = await this.ask({ message: this.labels.confirmOff })
-    if (confirmed && this.dialog === 'temperature' && this.available && this.temperatureFault) {
-      this.sendGcode('TURN_OFF_HEATERS')
-      this.dialog = null
+  heaterConfirmation = ''
+  get heaterWarning() {
+    return this.dialog === 'temperature' && this.available && this.temperatureFault
+  }
+  get heaterKeyForConfirmation() {
+    if (!this.heaterWarning) return ''
+    return JSON.stringify([
+      this.$typedGetters['config/getTokenKeys'].userToken,
+      this.$typedState.socket.connectionId,
+      this.temperatureAlert,
+      this.jobState
+    ])
+  }
+  @Watch('heaterKeyForConfirmation')
+  invalidateHeaterChoice() {
+    this.heaterConfirmation = ''
+  }
+  turnOffHeaters() {
+    const key = this.heaterKeyForConfirmation
+    if (!key || document.hidden || this.prompt) return
+    if (this.heaterConfirmation !== key) {
+      this.heaterConfirmation = key
+      return
     }
+    this.dialog = null
+    this.heaterConfirmation = ''
+    this.sendGcode('TURN_OFF_HEATERS')
   }
 
   get canFeed() {
