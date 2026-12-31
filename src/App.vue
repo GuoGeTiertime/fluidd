@@ -3,19 +3,21 @@
     class="fluidd"
     :class="{ 'no-pointer-events': dragState }"
   >
-    <app-tools-drawer v-model="toolsdrawer" />
-    <app-nav-drawer v-model="navdrawer" />
+    <template v-if="!localPanel">
+      <app-tools-drawer v-model="toolsdrawer" />
+      <app-nav-drawer v-model="navdrawer" />
 
-    <inline-svg
-      v-if="showBackgroundLogo && !isMobileViewport"
-      :src="logoSrc"
-      class="background-logo"
-    />
+      <inline-svg
+        v-if="showBackgroundLogo && !isMobileViewport"
+        :src="logoSrc"
+        class="background-logo"
+      />
 
-    <app-bar
-      @toolsdrawer="handleToolsDrawerChange"
-      @navdrawer="handleNavDrawerChange"
-    />
+      <app-bar
+        @toolsdrawer="handleToolsDrawerChange"
+        @navdrawer="handleNavDrawerChange"
+      />
+    </template>
 
     <flash-message
       v-if="flashMessageState"
@@ -25,8 +27,12 @@
       :timeout="flashMessageState.timeout"
     />
 
+    <panel-stop
+      v-if="localPanel && socketReady"
+      @stop="emergencyStop()"
+    />
     <v-btn
-      v-if="isMobileViewport && socketReady"
+      v-else-if="isMobileViewport && socketReady"
       fab
       fixed
       bottom
@@ -95,7 +101,7 @@
       </template>
     </v-main>
 
-    <app-footer />
+    <app-footer v-if="!localPanel" />
 
     <app-drag-overlay
       v-model="dragState"
@@ -123,11 +129,14 @@ import type { UpdateResponse } from '@/store/version/types'
 import type { FlashMessage } from '@/types'
 import { eventTargetIsContentEditable, keyboardEventToKeyboardShortcut } from '@/util/event-helpers'
 import { getFilesFromDataTransfer, hasFilesInDataTransfer } from '@/util/file-system-entry'
+import { isPanel, panelSession } from '@/views/tiertime/panelSession'
 import AfcPrintStartDialog from './components/widgets/afc/dialogs/AfcPrintStartDialog.vue'
 import MmuEditTtgMapDialog from './components/widgets/mmu/MmuEditTtgMapDialog.vue'
 
 @Component<App>({
   metaInfo() {
+    // The kiosk iframe has no visible tab icon or progress title.
+    if (this.localPanel) return { title: this.$globals.APP_NAME }
     return {
       title: this.pageTitle,
       link: this.pageIcon,
@@ -135,6 +144,7 @@ import MmuEditTtgMapDialog from './components/widgets/mmu/MmuEditTtgMapDialog.vu
     }
   },
   components: {
+    PanelStop: () => import('@/views/tiertime/PanelStop.vue'),
     SpoolSelectionDialog,
     FileSystemDownloadDialog,
     FileSystemUploadDialog,
@@ -154,6 +164,15 @@ export default class App extends Mixins(StateMixin, FilesMixin, BrowserMixin) {
     open: false,
     text: undefined,
     type: undefined
+  }
+
+  get localPanel() {
+    return this.$route.name === 'screen' && isPanel(this.$route.query.panel)
+  }
+
+  @Watch('localPanel', { immediate: true })
+  configurePanel(active: boolean) {
+    panelSession.configure(active, this.$typedState.socket.acceptingNotifications)
   }
 
   get theme(): ThemeConfig {
