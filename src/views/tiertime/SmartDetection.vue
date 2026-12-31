@@ -22,7 +22,7 @@
           :data-setting="card.name"
           :disabled="!card.editable"
           :aria-label="card.label + ' · ' + card.text"
-          :aria-pressed="card.value === undefined ? undefined : !!card.value"
+          :aria-pressed="card.value === undefined ? undefined : card.value ? 'true' : 'false'"
           @click="request(card)"
         >
           <small>{{ card.label }}</small>
@@ -45,30 +45,15 @@
       v-if="draft && draft.name === 'diffcheck_value'"
       #keypad
     >
-      <section
-        class="tool-options"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="ui.maxDifference"
-        @keydown.esc.stop="cancel"
-      >
-        <h2>{{ ui.maxDifference }}</h2>
-        <span>{{ ui.diffHint }}</span>
-        <div>
-          <button
-            v-for="value in tolerances"
-            :key="value"
-            type="button"
-            @click="apply(value)"
-            >{{ value }}</button
-          >
-        </div>
-        <button
-          type="button"
-          @click="cancel"
-          >{{ ui.cancel }}</button
-        >
-      </section>
+      <panel-choice
+        :wide="landscape"
+        :title="ui.maxDifference"
+        :message="ui.diffHint"
+        :options="options"
+        :cancel="ui.cancel"
+        @choose="choose"
+        @close="cancel"
+      />
     </template>
     <panel-dialog
       v-if="draft && draft.name !== 'diffcheck_value'"
@@ -109,6 +94,7 @@ import { isSocketError } from '@/util/is-socket-error'
 import CalibrationFrame from './CalibrationFrame.vue'
 import ControlMixin from './ControlMixin'
 import { numberValue, record } from './controls'
+import PanelChoice from './PanelChoice.vue'
 import PanelDialog from './PanelDialog.vue'
 import { panelSession } from './panelSession'
 import {
@@ -121,10 +107,11 @@ import {
 } from './toolSettings'
 import type { SettingName, ToolSetting } from './toolSettings'
 
-@Component({ components: { CalibrationFrame, PanelDialog } })
+@Component({ components: { CalibrationFrame, PanelChoice, PanelDialog } })
 export default class SmartDetection extends Mixins(ControlMixin, FilesMixin) {
   @Prop({ type: Boolean, required: true }) readonly active!: boolean
-  readonly tolerances = tolerances
+  @Prop(Boolean) readonly landscape!: boolean
+  readonly options = tolerances.map(String)
   draft: ToolSetting | null = null
   notice: { title: string; message: string } | null = null
   saving = false
@@ -251,6 +238,17 @@ export default class SmartDetection extends Mixins(ControlMixin, FilesMixin) {
     ) {
       this.draft = { name, value, editable: true }
     } else this.save(setting)
+  }
+  choose(index: number) {
+    if (
+      this.draft?.name === 'diffcheck_value' &&
+      !document.hidden &&
+      Number.isInteger(index) &&
+      index >= 0 &&
+      index < tolerances.length
+    ) {
+      this.apply(tolerances[index])
+    }
   }
   apply(choice?: number) {
     const draft = this.draft

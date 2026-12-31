@@ -9,7 +9,7 @@
       :inert="page !== entry.key || !ready ? '' : null"
       :aria-hidden="page !== entry.key"
       :active="page === entry.key"
-      v-bind="entry.key === 'sensorStatus' ? { landscape } : {}"
+      v-bind="entry.key === 'deviceDetails' ? {} : { landscape }"
       @back="$emit('back')"
     />
   </div>

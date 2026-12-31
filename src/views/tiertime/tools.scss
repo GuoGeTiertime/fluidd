@@ -352,47 +352,6 @@
     }
   }
 }
-.tt-maint.tt-calibration .tool-frame .tool-options {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  background: rgba(16, 25, 35, 0.91);
-  padding: var(--cal-inset);
-  gap: 12px;
-  h2 {
-    font-size: 28px;
-    font-weight: 400;
-  }
-  span {
-    font-size: 20px;
-    color: var(--amber);
-  }
-  > div {
-    flex: 1;
-    overflow: auto;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    button {
-      height: 64px;
-      flex: none;
-      width: min(600px, 100%);
-    }
-  }
-  > button {
-    height: var(--cal-row);
-    flex: none;
-  }
-  @media (orientation: landscape) {
-    > button {
-      align-self: flex-end;
-      width: 224px;
-    }
-  }
-}
 .tt-portrait .tt-maint.tt-calibration {
   .diagnostics-hub {
     grid-template-columns: minmax(0, 1fr);
