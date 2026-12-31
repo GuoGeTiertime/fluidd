@@ -10,6 +10,8 @@
     "next": "Weiter",
     "calibrate": "Drucker kalibrieren",
     "skip": "Kalibrierung Skip",
+    "completion": "Abschluss",
+    "finish": "Fertig",
     "title": "Willkommen beim Einrichtungsassistenten",
     "hint": "Dieser Assistent hilft Ihnen bei der Ersteinrichtung.",
     "password": "Wi-Fi Passwort",
@@ -44,7 +46,9 @@
     "timeout": "Kalibrierung ausgeschlossen. prüfen Sie den Gerätzustand.",
     "warning": "Bei der Kalibrierung bewegt sich der Drucker und heizt auf. Bauraum vorher freiräumen.",
     "done": "Fertig",
-    "active": "Lauf"
+    "active": "Lauf",
+    "completeTitle": "Einrichtung abgeschlossen",
+    "completeHint": "Sie können diese Optionen jederzeit auf der Einstellungsseite ändern."
   },
   "en": {
     "welcome": "Welcome",
@@ -57,6 +61,8 @@
     "next": "Next",
     "calibrate": "Printer Calibration",
     "skip": "Skip calibration",
+    "completion": "Completion",
+    "finish": "Done",
     "title": "Welcome to the Setup Wizard",
     "hint": "This wizard will help you complete the initial setup.",
     "password": "Wi-Fi password",
@@ -91,7 +97,9 @@
     "timeout": "Calibration timed out. Check the device state.",
     "warning": "Calibration moves and heats the printer. Clear the build area before starting.",
     "done": "Done",
-    "active": "Running"
+    "active": "Running",
+    "completeTitle": "Setup Complete",
+    "completeHint": "You can change these options anytime in the settings page."
   },
   "es": {
     "welcome": "Bienvenido",
@@ -104,6 +112,8 @@
     "next": "Siguiente",
     "calibrate": "Calibrar impresora",
     "skip": "Calibración de esquí",
+    "completion": "Finalizar",
+    "finish": "Hecho",
     "title": "Bienvenido al Asistente de Configuración",
     "hint": "Este asistente lo ayudará a completar la configuración inicial.",
     "password": "La contraseña Wi-Fi",
@@ -138,7 +148,9 @@
     "timeout": "Calibrado a tiempo. ver el estado del dispositivo.",
     "warning": "La calibración mueve y calienta la impresora. Despeje el área de impresión antes de empezar.",
     "done": "Hecho",
-    "active": "Corrido"
+    "active": "Corrido",
+    "completeTitle": "Configuración Completa",
+    "completeHint": "Puede cambiar estas opciones en cualquier momento en la página de configuración."
   },
   "fr": {
     "welcome": "Bienvenue",
@@ -151,6 +163,8 @@
     "next": "Suivant",
     "calibrate": "Étalonnage imprimante",
     "skip": "Calibration de ski",
+    "completion": "Fin",
+    "finish": "Terminé",
     "title": "Bienvenue dans l'assistant de configuration",
     "hint": "Cet assistant vous aidera à finaliser la configuration initiale.",
     "password": "Password Wi-Fi",
@@ -185,7 +199,9 @@
     "timeout": "Calibration à temps. vérifier l'état de l'appareil.",
     "warning": "L’étalonnage entraîne des mouvements et une chauffe. Dégagez la zone d’impression avant de commencer.",
     "done": "Terminé",
-    "active": "courir"
+    "active": "courir",
+    "completeTitle": "Configuration terminée",
+    "completeHint": "Vous pouvez modifier ces options à tout moment dans la page des paramètres."
   },
   "it": {
     "welcome": "Benvenuti",
@@ -198,6 +214,8 @@
     "next": "Avanti",
     "calibrate": "Calibra stampante",
     "skip": "Calibrazione di Skip",
+    "completion": "Fine",
+    "finish": "Fatto",
     "title": "Benvenuto nella Configurazione Guidata",
     "hint": "Questa procedura guidata ti aiuterà a completare la configurazione iniziale.",
     "password": "Password Wi-Fi",
@@ -232,7 +250,9 @@
     "timeout": "Calibrazione temporanea. verifica lo stato del dispositivo.",
     "warning": "La calibrazione muove e riscalda la stampante. Libera prima l’area di stampa.",
     "done": "Fatto",
-    "active": "Correndo"
+    "active": "Correndo",
+    "completeTitle": "Configurazione Completata",
+    "completeHint": "Puoi modificare queste opzioni in qualsiasi momento nella pagina delle impostazioni."
   },
   "ja": {
     "welcome": "ようこそ",
@@ -245,6 +265,8 @@
     "next": "次へ",
     "calibrate": "プリンター校正",
     "skip": "スキーカリブレーション",
+    "completion": "完了",
+    "finish": "完了",
     "title": "セットアップウィザードへようこそ",
     "hint": "このウィザードは初期設定を完了するのに役立ちます。",
     "password": "ウィーフィーパスワード",
@@ -279,7 +301,9 @@
     "timeout": "タイミングが切れ、デバイスの状態をチェック。",
     "warning": "校正中はプリンターが動作し加熱します。開始前に造形エリアを空にしてください。",
     "done": "完了",
-    "active": "走る"
+    "active": "走る",
+    "completeTitle": "セットアップ完了",
+    "completeHint": "これらのオプションは設定ページでいつでも変更できます。"
   },
   "ko": {
     "welcome": "환영",
@@ -292,6 +316,8 @@
     "next": "다음",
     "calibrate": "프린터 보정",
     "skip": "스키 칼리브레이션",
+    "completion": "완료",
+    "finish": "완료됨",
     "title": "설정 마법사에 오신 것을 환영합니다",
     "hint": "이 마법사는 초기 설정을 완료하는 데 도움을 줄 것입니다.",
     "password": "Wi-Fi 암호",
@@ -326,7 +352,9 @@
     "timeout": "캘리브레이션 시간을 꺼내고, 장치 상태를 확인합니다.",
     "warning": "보정 중 프린터가 움직이고 가열됩니다. 시작 전에 출력 공간을 비우세요.",
     "done": "완료됨",
-    "active": "달리기"
+    "active": "달리기",
+    "completeTitle": "설정 완료",
+    "completeHint": "설정 페이지에서 언제든지 이 옵션들을 변경할 수 있습니다."
   },
   "nl": {
     "welcome": "Welkom",
@@ -339,6 +367,8 @@
     "next": "Volgende",
     "calibrate": "Printer kalibreren",
     "skip": "Skip Calibratie",
+    "completion": "Afronden",
+    "finish": "Klaar",
     "title": "Welkom bij de installatiewizard",
     "hint": "Deze wizard helpt u bij het voltooien van de initiële installatie.",
     "password": "Wi-Fi wachtwoord",
@@ -373,7 +403,9 @@
     "timeout": "Calibratie uitgesteld. controleer de toestand van het apparaat.",
     "warning": "Tijdens kalibratie beweegt de printer en warmt hij op. Maak eerst het printgebied vrij.",
     "done": "Klaar",
-    "active": "Rennen"
+    "active": "Rennen",
+    "completeTitle": "Installatie voltooid",
+    "completeHint": "U kunt deze opties op elk moment wijzigen op de instellingenpagina."
   },
   "pl": {
     "welcome": "Witamy",
@@ -386,6 +418,8 @@
     "next": "Następny",
     "calibrate": "Kalibracja drukarki",
     "skip": "Kalibracja Sk",
+    "completion": "Zakończenie",
+    "finish": "Gotowe",
     "title": "Witamy w kreatorze konfiguracji",
     "hint": "Ten kreator pomoże Ci ukończyć początkową konfigurację.",
     "password": "Wi-Fi hasło",
@@ -420,7 +454,9 @@
     "timeout": "Kalibracja jest wyczerpana. sprawdź stan urządzenia.",
     "warning": "Kalibracja porusza i nagrzewa drukarkę. Najpierw opróżnij obszar druku.",
     "done": "Gotowe",
-    "active": "bieganie"
+    "active": "bieganie",
+    "completeTitle": "Konfiguracja zakończona",
+    "completeHint": "Możesz zmienić te opcje w dowolnym momencie na stronie ustawień."
   },
   "pt": {
     "welcome": "Bem-vindo",
@@ -433,6 +469,8 @@
     "next": "Próximo",
     "calibrate": "Calibrar impressora",
     "skip": "Calibração de Escape",
+    "completion": "Conclusão",
+    "finish": "Concluído",
     "title": "Bem-vindo ao Assistente de Configuração",
     "hint": "Este assistente o ajudará a concluir a configuração inicial.",
     "password": "Password do Wi-Fi",
@@ -467,7 +505,9 @@
     "timeout": "Calibração terminada. verificar o estado do dispositivo.",
     "warning": "A calibração move e aquece a impressora. Desimpeça a área de impressão antes de iniciar.",
     "done": "Concluído",
-    "active": "Correndo"
+    "active": "Correndo",
+    "completeTitle": "Configuração Concluída",
+    "completeHint": "Você pode alterar estas opções a qualquer momento na página de configurações."
   },
   "ru": {
     "welcome": "Добро пожаловать",
@@ -480,6 +520,8 @@
     "next": "Следующий",
     "calibrate": "Калибровка принтера",
     "skip": "Скачать калибрацию",
+    "completion": "Завершение",
+    "finish": "Готово",
     "title": "Добро пожаловать в мастер настройки",
     "hint": "Этот мастер поможет вам выполнить первоначальную настройку.",
     "password": "Wi-Fi пароль",
@@ -514,7 +556,9 @@
     "timeout": "Калибрация отключена. проверьте состояние устройства.",
     "warning": "При калибровке принтер движется и нагревается. Сначала освободите зону печати.",
     "done": "Готово",
-    "active": "бегство"
+    "active": "бегство",
+    "completeTitle": "Настройка завершена",
+    "completeHint": "Вы можете изменить эти параметры в любое время на странице настроек."
   },
   "tr": {
     "welcome": "hoşgeldin",
@@ -527,6 +571,8 @@
     "next": "Sonraki",
     "calibrate": "Yazıcı kalibrasyonu",
     "skip": "Kalibrasyon Kaydırma",
+    "completion": "Tamamlama",
+    "finish": "Bitti",
     "title": "Kurulum Sihirbazına Hoş Geldiniz",
     "hint": "Bu sihirbaz ilk kurulumu tamamlamanıza yardımcı olacaktır.",
     "password": "Wi-Fi şifre",
@@ -561,7 +607,9 @@
     "timeout": "Kalibrasyon zamanlaması. cihazın durumunu kontrol edin.",
     "warning": "Kalibrasyon sırasında yazıcı hareket eder ve ısınır. Önce baskı alanını boşaltın.",
     "done": "Bitti",
-    "active": "koşmak"
+    "active": "koşmak",
+    "completeTitle": "Kurulum Tamamlandı",
+    "completeHint": "Bu seçenekleri istediğiniz zaman ayarlar sayfasından değiştirebilirsiniz."
   },
   "zh-CN": {
     "welcome": "欢迎",
@@ -574,6 +622,8 @@
     "next": "下一步",
     "calibrate": "打印机校准",
     "skip": "跳过校准",
+    "completion": "完成",
+    "finish": "完成",
     "title": "欢迎使用设置向导",
     "hint": "本向导将帮助您完成初始设置。",
     "password": "Wi-Fi 密码",
@@ -608,7 +658,9 @@
     "timeout": "校准等待超时，请检查设备状态。",
     "warning": "校准过程中设备会运动和加热。开始前请清空打印区域。",
     "done": "完成",
-    "active": "运行中"
+    "active": "运行中",
+    "completeTitle": "设置完成",
+    "completeHint": "您可以随时在设置页面更改这些选项。"
   },
   "zh-HK": {
     "welcome": "歡迎",
@@ -621,6 +673,8 @@
     "next": "下一步",
     "calibrate": "印表機校準",
     "skip": "跳過校準",
+    "completion": "完成",
+    "finish": "完成",
     "title": "歡迎使用設定精靈",
     "hint": "此精靈將協助您完成初始設定。",
     "password": "Wi-Fi 密碼",
@@ -655,6 +709,8 @@
     "timeout": "校準等待超時，請檢查設備狀態。",
     "warning": "校準過程中設備會運動和加熱。開始前請清空列印區域。",
     "done": "完成",
-    "active": "運行中"
+    "active": "運行中",
+    "completeTitle": "設定完成",
+    "completeHint": "您可以隨時在設定頁面中更改這些選項。"
   }
 }

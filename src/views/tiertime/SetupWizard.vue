@@ -7,12 +7,12 @@
   >
     <header>
       <div class="setup-path">
-        <small v-if="step">{{ t.initial }}</small>
+        <small v-if="canGoBack">{{ t.initial }}</small>
         <h1>{{ title }}</h1>
       </div>
       <span class="step-count">{{ step + 1 }} / 5</span>
       <button
-        v-if="step"
+        v-if="canGoBack"
         type="button"
         class="setup-back"
         :disabled="locked"
@@ -67,8 +67,8 @@
         class="setup-intro"
       >
         <screen-icon :src="printerIcon" />
-        <h2>{{ t.title }}</h2>
-        <p>{{ t.hint }}</p>
+        <h2>{{ step === 4 ? t.completeTitle : t.title }}</h2>
+        <p>{{ step === 4 ? t.completeHint : t.hint }}</p>
       </div>
     </div>
     <footer :class="{ shared: sharedCalibration }">
@@ -77,7 +77,7 @@
         class="setup-next"
         :class="{ 'primary-key': !sharedCalibration }"
         :disabled="locked"
-        @click="advance(step + 1)"
+        @click="advance(step === 4 ? 10000 : step + 1)"
         >{{ nextLabel }}</button
       >
       <button
@@ -130,7 +130,11 @@ export default class SetupWizard extends SettingsAccess {
   get sharedCalibration() {
     return this.wide && this.step === 3 && !this.calibration?.done
   }
+  get canGoBack() {
+    return this.step > 0 && this.step < 4
+  }
   get nextLabel() {
+    if (this.step === 4) return this.t.finish
     if (this.step === 3 && !this.calibration?.done) return this.t.skip
     return this.step === 0 ? this.t.start : this.step === 1 ? this.t.save : this.t.next
   }
@@ -141,6 +145,7 @@ export default class SetupWizard extends SettingsAccess {
     }
   }
   get title() {
+    if (this.step === 4) return this.t.completion
     if (this.step === 3) return this.t.calibrate
     return this.step === 2 ? this.t.wifi : this.step === 1 ? this.t.language : this.t.welcome
   }
@@ -188,7 +193,7 @@ export default class SetupWizard extends SettingsAccess {
     this.lifetime.abort()
   }
   private show(profile: ScreenProfile) {
-    if (![0, 1, 2, 3].includes(profile.setupStep ?? -1)) {
+    if (![0, 1, 2, 3, 4].includes(profile.setupStep ?? -1)) {
       this.$emit('close')
       return
     }
