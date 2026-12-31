@@ -70,6 +70,8 @@
       v-else-if="homeDetail === 'status' && !away"
       :title="jobWords.status"
       :back="jobWords.returnToPage"
+      :action="retryAction"
+      @action="retryConnection"
       @close="homeDetail = null"
       >{{ statusDetails }}</dashboard-dialog
     >
@@ -108,6 +110,7 @@
       :motion="!!panel"
       :settings="inSettings"
       :network="inNetwork"
+      :offline="!socketReady"
       :files="inFiles"
       :blocked="
         !!restartTarget ||
@@ -669,7 +672,7 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
     return 'tt.scheme.' + this.$typedGetters['config/getTokenKeys'].userToken
   }
 
-  @Watch('themeKey', { immediate: true })
+  @Watch('themeKey')
   restoreScheme() {
     this.scheme = readScheme(this.themeKey)
     document.documentElement.dataset.ttScheme = this.scheme
@@ -747,12 +750,16 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
     this.resolvePrompt = undefined
   }
 
-  @Watch('localPanel', { immediate: true })
+  @Watch('localPanel')
   applyDocumentMode() {
     document.documentElement.classList.toggle('tt-panel-document', this.localPanel)
   }
 
   mounted() {
+    // Vue creates the replacement route before destroying its predecessor.
+    // Apply shared document styles after the previous screen has released them.
+    this.applyDocumentMode()
+    this.restoreScheme()
     // Match the available panel, including when Fluidd's drawer is resized.
     this.displayObserver = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect
@@ -854,6 +861,19 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
     return this.socketReady && this.klippyReady && !this.stalled
   }
 
+  get retryAction() {
+    if (!this.localPanel || this.socketReady) return ''
+    if (this.$typedState.socket.retry) return this.$t('app.general.btn.socket_retry_now').toString()
+    return this.$typedState.socket.status === 'disconnected'
+      ? this.$t('app.general.btn.socket_refresh').toString()
+      : ''
+  }
+  retryConnection() {
+    if (!this.retryAction || document.hidden) return
+    this.homeDetail = null
+    if (this.$typedState.socket.retry) this.$socket.retryNow()
+    else window.location.reload()
+  }
   get controllerLabel() {
     const info = this.$typedState.server.info
     if (!this.socketReady || this.stalled) return this.jobWords.serviceOffline
@@ -1028,7 +1048,8 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
   }
 
   canOpen(dialog: Dialog) {
-    if (dialog === 'settings' || dialog === 'network' || dialog === 'files') return this.socketReady
+    if (dialog === 'network') return this.socketReady || this.localPanel
+    if (dialog === 'settings' || dialog === 'files') return this.socketReady
     if (!this.available) return false
     switch (dialog) {
       case 'temperature':
@@ -1055,7 +1076,8 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
 
   get dialogAllowed() {
     if (!this.dialog) return true
-    if (this.dialog === 'settings' || this.dialog === 'network' || this.inFiles) {
+    if (this.inNetwork) return this.socketReady || this.localPanel
+    if (this.dialog === 'settings' || this.inFiles) {
       return this.socketReady
     }
     if (this.dialog === 'temperature' || this.dialog === 'adjust') return this.canOpen(this.dialog)

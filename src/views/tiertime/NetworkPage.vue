@@ -32,7 +32,7 @@
           v-else-if="tab !== 'remote'"
           class="net-refresh"
           type="button"
-          :disabled="busy"
+          :disabled="busy || !session"
           @click="refresh()"
           >{{ w.refresh }}</button
         >

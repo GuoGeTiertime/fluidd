@@ -66,6 +66,10 @@
 
       <login v-else-if="socketAuthenticating" />
 
+      <router-view
+        v-else-if="localPanel"
+        key="panel-offline"
+      />
       <socket-disconnected v-else />
 
       <register-service-worker />

@@ -5,7 +5,13 @@
     :inert="blocked ? '' : null"
     :class="{ 'tt-nav-blocked': blocked }"
   >
+    <span
+      v-if="offline"
+      class="tt-logo"
+      ><screen-icon :src="logo"
+    /></span>
     <router-link
+      v-else
       class="tt-logo"
       :to="{ name: 'home' }"
       :title="labels.fluidd"
@@ -31,7 +37,10 @@
             ? 'page'
             : undefined
         "
-        :disabled="item.name === 'manage' && !motion && !canMaintain"
+        :disabled="
+          (offline && item.name !== 'home' && item.name !== 'network') ||
+          (item.name === 'manage' && !motion && !canMaintain)
+        "
         @click="$emit(item.name)"
       >
         <screen-icon :src="item.icon" />
@@ -60,6 +69,7 @@ export default class ScreenNavigation extends Vue {
   @Prop(Boolean) readonly files!: boolean
   @Prop(Boolean) readonly network!: boolean
   @Prop(Boolean) readonly blocked!: boolean
+  @Prop(Boolean) readonly offline!: boolean
   readonly logo = logo
   readonly links = [
     { name: 'home', icon: home },
