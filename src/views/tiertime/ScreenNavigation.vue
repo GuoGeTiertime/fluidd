@@ -16,7 +16,9 @@
         v-for="item in links"
         :key="item.name"
         type="button"
-        :aria-current="(motion ? 'manage' : 'home') === item.name ? 'page' : undefined"
+        :aria-current="
+          (settings ? 'settings' : motion ? 'manage' : 'home') === item.name ? 'page' : undefined
+        "
         :disabled="item.name === 'manage' && !motion && !canMaintain"
         @click="item.route ? $router.push({ name: item.route }) : $emit(item.name)"
       >
@@ -42,12 +44,13 @@ import ScreenIcon from './ScreenIcon.vue'
 export default class ScreenNavigation extends Vue {
   @Prop({ required: true, type: Boolean }) readonly motion!: boolean
   @Prop({ required: true, type: Boolean }) readonly canMaintain!: boolean
+  @Prop(Boolean) readonly settings!: boolean
   readonly logo = logo
   readonly links = [
     { name: 'home', icon: home, route: '' },
     { name: 'file', icon: file, route: 'jobs' },
     { name: 'manage', icon: maintenance, route: '' },
-    { name: 'settings', icon: settings, route: 'settings' },
+    { name: 'settings', icon: settings, route: '' },
     { name: 'network', icon: network, route: 'system' }
   ] as const
   get labels() {

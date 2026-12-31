@@ -17,9 +17,11 @@
       :inert="panel && deep ? '' : null"
       :aria-hidden="!!panel && deep"
       :motion="!!panel"
+      :settings="inSettings"
       :can-maintain="canOpen('maintenance')"
       @home="dialog = null"
       @manage="!panel && openDialog('maintenance')"
+      @settings="!inSettings && openDialog('settings')"
     />
     <maintenance
       v-if="panel || retainMenu"
@@ -37,13 +39,25 @@
       @deep="deep = $event"
       @exit="dialog = null"
     />
+    <settings-page
+      v-if="settingsVisited"
+      v-show="inSettings || localPanel"
+      :class="{ 'tt-stowed': !inSettings }"
+      :active="inSettings"
+      :landscape="landscape"
+      :name="deviceName"
+      :scheme="scheme"
+      :inert="inSettings ? null : ''"
+      :aria-hidden="!inSettings"
+      @scheme="selectScheme"
+    />
     <div
-      v-if="!panel || (localPanel && !printActive)"
-      v-show="!panel || !sleepHome"
+      v-if="!away || (localPanel && !printActive)"
+      v-show="!away || !sleepHome"
       class="tt-home"
-      :class="{ 'tt-printing': printActive, 'tt-stowed': !!panel }"
-      :inert="panel ? '' : null"
-      :aria-hidden="!!panel"
+      :class="{ 'tt-printing': printActive, 'tt-stowed': away }"
+      :inert="away ? '' : null"
+      :aria-hidden="away"
     >
       <header class="tt-header">
         <h1 :title="deviceName">{{ deviceName }}</h1>
@@ -78,7 +92,7 @@
         />
         <temperature-panel
           :key="noteRevision"
-          :active="!panel"
+          :active="!away"
           :available="available"
           :landscape="landscape"
           :print-active="printActive"
@@ -186,7 +200,7 @@
       @accept="finishPrompt(true)"
     />
     <v-dialog
-      v-if="dialog && !panel"
+      v-if="dialog && !away"
       :value="true"
       :fullscreen="isMobileViewport"
       scrollable
@@ -247,6 +261,7 @@ import BrowserMixin from '@/mixins/browser'
 import StateMixin from '@/mixins/state'
 import ToolheadMixin from '@/mixins/toolhead'
 import type { ConfirmOptions } from '@/plugins/confirm'
+import { readScheme, saveScheme, type Scheme } from './colorScheme'
 import type { Section } from './controls'
 import material from './icons/filament.svg'
 import file from './icons/file.svg'
@@ -269,7 +284,7 @@ import ScreenIcon from './ScreenIcon.vue'
 import ScreenNavigation from './ScreenNavigation.vue'
 import TemperaturePanel from './TemperaturePanel.vue'
 
-type Dialog = 'temperature' | 'feeding' | 'maintenance' | 'adjust'
+type Dialog = 'temperature' | 'feeding' | 'maintenance' | 'adjust' | 'settings'
 
 @Component({
   components: {
@@ -278,6 +293,7 @@ type Dialog = 'temperature' | 'feeding' | 'maintenance' | 'adjust'
     PrintStatus,
     ScreenIcon,
     ScreenNavigation,
+    SettingsPage: () => import('./SettingsPage.vue'),
     TemperaturePanel,
     SpeedAndFlowAdjust
   }
@@ -288,6 +304,33 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
   deep = false
   selectedTool: number | null = null
   noteRevision = 0
+  settingsVisited = false
+  scheme: Scheme = 'classic'
+
+  get inSettings() {
+    return this.dialog === 'settings'
+  }
+
+  get away() {
+    return !!this.panel || this.inSettings
+  }
+
+  get themeKey() {
+    return 'tt.scheme.' + this.$typedGetters['config/getTokenKeys'].userToken
+  }
+
+  @Watch('themeKey', { immediate: true })
+  restoreScheme() {
+    this.scheme = readScheme(this.themeKey)
+    document.documentElement.dataset.ttScheme = this.scheme
+  }
+
+  selectScheme(id: Scheme) {
+    if (!this.inSettings) return
+    this.scheme = saveScheme(this.themeKey, id)
+    document.documentElement.dataset.ttScheme = this.scheme
+  }
+
   menuVisited = false
   get retainMenu() {
     return (
@@ -303,6 +346,8 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
   @Watch('temperatureFault')
   clearMenu() {
     if (!this.available || this.printActive || this.temperatureFault) this.menuVisited = false
+    // A newly started job or heater fault takes priority over an open settings form.
+    if (this.inSettings && (this.printActive || this.temperatureFault)) this.dialog = null
   }
   // Mount the compact controls once after the first home paint. Cached panes
   // do not start their own subscriptions or timers for live readings.
@@ -364,6 +409,7 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
   beforeDestroy() {
     clearTimeout(this.prepareMenu)
     clearTimeout(this.homeTimer)
+    delete document.documentElement.dataset.ttScheme
     document.documentElement.classList.remove('tt-panel-document')
     this.finishPrompt(false)
     this.displayObserver?.disconnect()
@@ -384,9 +430,9 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
   @Watch('dialog', { immediate: true })
   homeFeed() {
     clearTimeout(this.homeTimer)
-    if (this.localPanel && this.panel) {
+    if (this.localPanel && this.away) {
       this.homeTimer = setTimeout(() => {
-        this.sleepHome = !!this.panel
+        this.sleepHome = this.away
       }, 750)
     } else this.sleepHome = false
     if (!this.panel && this.localPanel) {
@@ -529,6 +575,7 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
   }
 
   canOpen(dialog: Dialog) {
+    if (dialog === 'settings') return this.socketReady
     if (!this.available) return false
     switch (dialog) {
       case 'temperature':
@@ -547,12 +594,14 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
     this.deep = false
     this.heaterKey = key
     this.openPreheat = preheat
-    this.menuVisited = dialog === 'maintenance'
+    if (dialog === 'settings') this.settingsVisited = true
+    else this.menuVisited = dialog === 'maintenance'
     this.dialog = dialog
   }
 
   get dialogAllowed() {
     if (!this.dialog) return true
+    if (this.dialog === 'settings') return this.socketReady
     if (this.dialog === 'temperature' || this.dialog === 'adjust') return this.canOpen(this.dialog)
     // A jog or a feed macro makes idle_timeout busy. Keep the controls visible but locked.
     return this.available && !this.temperatureFault && (!this.printActive || this.printerPaused)
@@ -571,6 +620,7 @@ export default class TiertimeScreen extends Mixins(StateMixin, ToolheadMixin, Br
 </script>
 
 <style scoped lang="scss" src="./screen.scss"></style>
+<style lang="scss" src="./colors.scss"></style>
 <style>
 /* Vuetify reserves a page scrollbar. Only the embedded panel scrolls inside its pages. */
 html.tt-panel-document {

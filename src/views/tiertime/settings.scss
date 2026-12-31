@@ -1,0 +1,668 @@
+// SettingsDashboard.qml uses 24 px insets, 12 px gaps, 64 px tabs and 80 px cards.
+.tt-settings {
+  grid-area: page;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  min-height: 0;
+  min-width: 0;
+  padding: 0 24px 24px;
+  background: var(--bg);
+  color: var(--text);
+  container: tt-pref / size;
+  --compact-gap: 12px;
+  --card: 80px;
+  --minimum: 64px;
+  font-size: 20px;
+  line-height: 1.25;
+
+  h1,
+  h2,
+  p,
+  small,
+  pre {
+    margin: 0;
+    padding: 0;
+    line-height: 1.3;
+  }
+  h1,
+  h2 {
+    font-weight: 700;
+    color: var(--text);
+  }
+  h1 {
+    font-size: 28px;
+  }
+  h2 {
+    font-size: 24px;
+  }
+  p {
+    overflow-wrap: anywhere;
+  }
+  pre {
+    font: inherit;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    user-select: text;
+  }
+  .pref-header {
+    display: flex;
+    align-items: flex-start;
+    height: 100px;
+    padding-top: 14px;
+    justify-content: space-between;
+    gap: 12px;
+    > div {
+      min-width: 0;
+    }
+    h1,
+    small {
+      display: block;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    small {
+      color: var(--muted);
+      font-size: 14px;
+    }
+    h1 + small {
+      margin-top: 3px;
+    }
+    small + h1 {
+      margin-top: 2px;
+    }
+    .pref-back {
+      width: 112px;
+      flex: none;
+      margin-top: -2px;
+      font-size: 22px;
+    }
+  }
+  button {
+    min-width: 0;
+    min-height: var(--minimum);
+    padding: 8px 12px;
+    font: inherit;
+    line-height: 1.18;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+    &:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: -2px;
+    }
+    &:disabled {
+      opacity: 0.48;
+    }
+    &:enabled:active {
+      background: var(--raised);
+    }
+    &.tall {
+      min-height: var(--card);
+      font-size: 22px;
+    }
+    &.danger {
+      background: var(--danger-bg, #35242c);
+      color: var(--red);
+      border-color: var(--red);
+    }
+    &.danger:enabled:active {
+      background: var(--danger-down, #55313c);
+    }
+    &.pref-primary {
+      color: var(--on-blue);
+      background: var(--blue);
+      border-color: transparent;
+      font-weight: 600;
+    }
+    &.pref-primary:enabled:active {
+      background: var(--blue-down, #4298e9);
+    }
+  }
+  .pref-tabs {
+    display: grid;
+    gap: var(--compact-gap);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    button {
+      height: var(--minimum);
+      min-height: 0;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      padding-inline: 5px;
+      &[aria-pressed='true'] {
+        border: 2px solid var(--blue);
+        font-weight: 700;
+        background: var(--selected);
+      }
+    }
+  }
+  .pref-page {
+    margin-top: var(--compact-gap);
+    min-height: 0;
+    min-width: 0;
+    > section {
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+    }
+  }
+  .pref-cards {
+    height: min(100%, 448px);
+    display: grid;
+    gap: var(--compact-gap);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(5, minmax(0, 1fr));
+    grid-template-areas: 'identity identity' 'lang style' 'cam photo' 'report online' 'storage storage';
+    .pref-identity {
+      grid-area: identity;
+    }
+    .pref-lang {
+      grid-area: lang;
+    }
+    .pref-style {
+      grid-area: style;
+    }
+    .pref-cam {
+      grid-area: cam;
+    }
+    .pref-photo {
+      grid-area: photo;
+    }
+    .pref-report {
+      grid-area: report;
+    }
+    .pref-online {
+      grid-area: online;
+    }
+    .pref-storage {
+      grid-area: storage;
+    }
+  }
+  .pref-row {
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    text-align: left;
+    padding: 7px 15px;
+    .pref-copy {
+      flex: 1;
+      min-width: 0;
+      display: grid;
+      gap: 2px;
+    }
+    .pref-name {
+      font-size: 18px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      text-overflow: ellipsis;
+      overflow: hidden;
+    }
+    .pref-line {
+      -webkit-line-clamp: 1;
+    }
+    .pref-detail {
+      color: var(--muted);
+      font-size: 14px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .pref-arrow {
+      width: 16px;
+      height: 24px;
+      line-height: 21px;
+      font-size: 26px;
+      text-align: center;
+      color: var(--muted);
+    }
+    .pref-switch {
+      display: flex;
+      flex: none;
+      width: 42px;
+      height: 24px;
+      padding: 3px;
+      background: var(--border);
+      border-radius: 12px;
+      &::after {
+        content: '';
+        height: 100%;
+        aspect-ratio: 1;
+        background: var(--text);
+        border-radius: 50%;
+      }
+    }
+    &[aria-checked='true'] .pref-switch {
+      background: var(--blue);
+      justify-content: flex-end;
+      &::after {
+        background: var(--on-blue);
+      }
+    }
+  }
+  .pref-grid {
+    display: grid;
+    gap: var(--compact-gap);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pref-muted,
+  .pref-info pre,
+  .pref-log pre {
+    color: var(--muted);
+    font-size: 16px;
+  }
+  .pref-warn {
+    color: var(--amber);
+    font-size: 16px;
+  }
+  .settings-scroll,
+  .pref-log pre,
+  .report-block pre {
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    min-height: 0;
+    min-width: 0;
+  }
+  .pref-colours,
+  .pref-info,
+  .pref-capture,
+  .pref-update-list,
+  .system-links,
+  .device-details,
+  .cam-grid > div,
+  .package-list {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--compact-gap);
+    > * {
+      flex: none;
+    }
+  }
+  .scheme-choice {
+    padding: 12px 16px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    color: var(--text);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    text-align: left;
+    font-size: 22px;
+    span {
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      flex: none;
+      border-radius: 6px;
+      background: var(--blue);
+      color: var(--on-blue);
+      font-size: 23px;
+      font-weight: 700;
+    }
+    &[aria-pressed='true'] {
+      border: 3px solid var(--blue);
+      padding: 10px 14px;
+    }
+  }
+  .pref-system,
+  .pref-update {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: var(--compact-gap);
+  }
+  .system-columns,
+  .cam-grid {
+    display: grid;
+    align-items: start;
+    gap: var(--compact-gap);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .device-details {
+    padding: 16px;
+    background: var(--panel);
+    border-radius: 12px;
+    button {
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+      justify-content: center;
+      gap: 2px;
+      padding: 8px 11px;
+      border-color: transparent;
+      border-radius: 8px;
+      background: var(--bar);
+      span {
+        display: block;
+        width: 100%;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        overflow: hidden;
+        font-size: 16px;
+      }
+      span:first-child {
+        font-size: 14px;
+        color: var(--muted);
+      }
+    }
+  }
+  .system-links .pref-row,
+  .cam-grid .pref-row {
+    min-height: var(--minimum);
+  }
+  .pref-info button,
+  .cam-grid button {
+    width: 100%;
+  }
+  .report-block button {
+    font-size: 22px;
+    white-space: pre-wrap;
+  }
+  .report-block pre,
+  .pref-log pre {
+    margin-top: var(--compact-gap);
+    max-height: 300px;
+    padding: 16px;
+    background: var(--panel);
+    border-radius: 12px;
+  }
+  .pref-log {
+    display: grid;
+    grid-template-rows: auto auto auto minmax(72px, 1fr) auto;
+    gap: var(--compact-gap);
+    overflow: auto;
+    .pref-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      button {
+        padding-inline: 3px;
+      }
+    }
+    pre {
+      max-height: none;
+      margin: 0;
+      line-height: 1.45;
+    }
+  }
+  .pref-empty {
+    font-size: 20px;
+    text-align: center;
+    color: var(--muted);
+  }
+  .package-heading {
+    font-size: 18px;
+    color: var(--muted);
+  }
+  .package-list > div {
+    min-height: 120px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px;
+    background: var(--panel);
+    display: grid;
+    align-items: center;
+    grid-template-columns: minmax(0, 1fr) 120px;
+    gap: 16px;
+    overflow-wrap: anywhere;
+  }
+  .cam-preview {
+    display: grid;
+    align-items: center;
+    justify-items: center;
+    width: 100%;
+    aspect-ratio: 5/3;
+    max-height: 280px;
+    border-radius: 8px;
+    background: var(--panel);
+    color: var(--muted);
+    position: relative;
+    overflow: hidden;
+    padding: 16px;
+    font-size: 16px;
+    text-align: center;
+    img {
+      position: absolute;
+      inset: 0;
+      object-fit: contain;
+      width: 100%;
+      height: 100%;
+    }
+  }
+  .pref-capture p {
+    white-space: pre-line;
+  }
+}
+.tt-pad.pref-languages {
+  // Leave the fixed stop button and the outside margins of the dialog visible.
+  max-height: min(86dvh, calc(100dvh - 128px));
+  padding: 24px;
+  display: grid;
+  gap: 16px;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  border-radius: 16px;
+  p {
+    font-size: 18px;
+    color: var(--muted);
+    margin: 0;
+  }
+  h2 {
+    font-size: 28px;
+  }
+  .settings-scroll {
+    overflow: auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overscroll-behavior: contain;
+    button {
+      flex: none;
+      min-height: 64px;
+      font-size: 22px;
+    }
+  }
+  > button {
+    min-height: 80px;
+    font-size: 22px;
+  }
+}
+@media (max-height: 640px), (max-width: 480px) {
+  .tt-pad.pref-languages {
+    padding: 14px;
+    gap: 10px;
+    h2 {
+      font-size: 22px;
+    }
+    p {
+      font-size: 15px;
+    }
+    > button,
+    .settings-scroll button {
+      min-height: 48px;
+      font-size: 18px;
+    }
+    .settings-scroll {
+      gap: 8px;
+    }
+  }
+}
+@media (max-height: 400px) {
+  .tt-pad.pref-languages {
+    max-height: 86dvh;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    p {
+      display: none;
+    }
+  }
+}
+.tt-pad .pref-cameras {
+  display: grid;
+  gap: 12px;
+  overflow: auto;
+  max-height: 42vh;
+}
+.tt-local-panel .tt-settings {
+  .pref-tabs,
+  .pref-header,
+  .pref-cards,
+  .report-block {
+    contain: layout paint;
+  }
+}
+:root[data-tt-scheme^='light'] .tt-settings .pref-row[aria-checked='false'] .pref-switch::after {
+  background: var(--panel);
+}
+@container tt-pref (max-height:825px) {
+  .tt-settings .pref-header {
+    height: 88px;
+  }
+}
+@container tt-pref (min-aspect-ratio:1/1) or (max-height:523px) {
+  .tt-settings .pref-cards {
+    max-height: 356px;
+    grid-template-rows: repeat(4, minmax(0, 1fr));
+    grid-template-areas: 'identity storage' 'lang style' 'cam photo' 'report online';
+  }
+}
+@container tt-pref (min-aspect-ratio:1/1) {
+  .tt-settings {
+    .cam-grid,
+    .system-columns {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .cam-preview {
+      max-height: 220px;
+    }
+    .pref-update-actions {
+      max-width: 652px;
+    }
+    .corner {
+      justify-self: end;
+      width: min(280px, 100%);
+    }
+  }
+}
+@media (max-width: 520px), (max-height: 520px) {
+  .tt-settings {
+    padding: 0 12px 12px;
+  }
+}
+@container tt-pref (max-width:470px) or (max-height:475px) {
+  .tt-settings {
+    .pref-header {
+      height: 76px;
+      padding-top: 8px;
+    }
+    .pref-header h1 {
+      font-size: 23px;
+    }
+    .pref-header .pref-back {
+      width: 86px;
+      min-height: 52px;
+      font-size: 18px;
+      margin-top: 0;
+    }
+    .pref-tabs,
+    .pref-page {
+      --compact-gap: 8px;
+      --minimum: 50px;
+      --card: 60px;
+      font-size: 17px;
+    }
+    .pref-tabs button {
+      font-size: clamp(12px, 4cqw, 17px);
+    }
+    .pref-row {
+      padding: 5px 8px;
+      gap: 5px;
+      .pref-name {
+        font-size: 16px;
+      }
+      .pref-detail {
+        font-size: 13px;
+      }
+      .pref-switch {
+        width: 28px;
+        height: 20px;
+      }
+    }
+    .pref-page .tall,
+    .report-block button {
+      font-size: 18px;
+    }
+    .pref-page h2 {
+      font-size: 21px;
+    }
+    .pref-empty {
+      font-size: 16px;
+    }
+    .device-details button {
+      padding: 7px;
+      span:last-child {
+        font-size: 14px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+    }
+    .pref-grid button {
+      padding-inline: 6px;
+    }
+    .pref-page .pref-log .pref-grid button {
+      font-size: clamp(12px, 4.4cqw, 17px);
+    }
+  }
+}
+@container tt-pref (max-height:370px) {
+  .tt-settings .pref-page {
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .tt-settings .pref-cards {
+    min-height: 224px;
+  }
+  .tt-settings .pref-system,
+  .tt-settings .pref-update {
+    min-height: 178px;
+  }
+}
+@container tt-pref (max-width:350px) {
+  .tt-settings {
+    .pref-row .pref-name {
+      font-size: 15px;
+    }
+    .pref-page .pref-row .pref-switch {
+      width: 26px;
+      height: 18px;
+    }
+    .pref-page .pref-row {
+      padding-inline: 6px;
+    }
+    .pref-row .pref-arrow {
+      width: 10px;
+      font-size: 20px;
+    }
+    .pref-header .pref-back {
+      width: 72px;
+    }
+    .pref-header h1 {
+      font-size: 21px;
+    }
+    .device-details {
+      padding: 10px;
+    }
+    .device-details button span {
+      font-size: 14px;
+    }
+  }
+}

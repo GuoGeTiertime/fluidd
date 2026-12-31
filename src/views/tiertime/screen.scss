@@ -89,6 +89,7 @@
   transform: translateZ(0);
   --stop-space: clamp(64px, 8.6vh, 88px);
   > .tt-home,
+  > .tt-settings,
   > .tt-stage {
     contain: strict;
     transform: translateZ(0);
@@ -97,6 +98,16 @@
       transform: translate3d(105%, 0, 0);
       pointer-events: none;
     }
+  }
+  // Only the active pane moves. Home stays under an opaque pane on quick
+  // returns, without accepting input. Screen.vue drops it after 750 ms.
+  > .tt-home.tt-stowed {
+    transform: translateZ(0);
+  }
+  > .tt-settings,
+  > .tt-stage {
+    z-index: 1;
+    background: var(--bg);
   }
   &.tt-deep {
     padding-bottom: var(--stop-space);
@@ -234,7 +245,7 @@
   &.tt-cancel {
     color: var(--red);
     border-color: var(--red);
-    background: #35242c;
+    background: var(--danger-bg, #35242c);
   }
   &.tt-main,
   &[aria-pressed='true'] {
@@ -243,7 +254,7 @@
     border-color: var(--blue);
     font-weight: 600;
     &:enabled:active {
-      background: #4298e9;
+      background: var(--blue-down, #4298e9);
     }
   }
 }
