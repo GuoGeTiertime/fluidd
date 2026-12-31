@@ -29,6 +29,7 @@ import {
 import { xyzHomed } from './xyzJog'
 import locales from './xyzLocales.json'
 import { offsetDraft, offsetJob, type WriteMode, type OffsetDraft } from './xyzOffset'
+import { type Report, displayedReport, followReport, readReport, reportFields } from './xyzReport'
 
 const tabs = ['camera', 'jog', 'calibrate', 'more', 'reports'] as const
 type Tab = (typeof tabs)[number]
@@ -166,6 +167,7 @@ export default class XyzController extends ControlMixin {
     }
   }
   beforeDestroy() {
+    this.stopReports?.()
     this.clearOperation()
     document.removeEventListener('visibilitychange', this.visibility)
     this.epoch++
@@ -189,6 +191,65 @@ export default class XyzController extends ControlMixin {
   private check?: AbortController
   private progressTimeout?: ReturnType<typeof setTimeout>
   private limit?: ReturnType<typeof setTimeout>
+  private stopReports?: () => void
+  reportInfo: Report = readReport(null)
+  cleared: Report | null = null
+  checkingReport = false
+  get report() {
+    return displayedReport(this.reportInfo, this.cleared, this.words.cleared)
+  }
+  get reportKey() {
+    return this.tab === 'reports' &&
+      this.active &&
+      (this.supports('XYZCAL_DCXZ') ||
+        this.supports('XYZCAL_CENTER') ||
+        this.supports('XYZCAL_AUTO'))
+      ? this.viewKey
+      : ''
+  }
+  @Watch('printerKey')
+  @Watch('$typedState.socket.connectionId')
+  forgetReport() {
+    this.cleared = null
+    this.controllerInfo = {}
+    this.reportInfo = readReport(null)
+  }
+  @Watch('reportKey')
+  watchReports() {
+    this.stopReports?.()
+    const key = this.reportKey
+    this.checkingReport = !!key
+    if (!key) return
+    this.stopReports = followReport(
+      async () => {
+        const { status } = await SocketActions.printerObjectsQuery(
+          { xyzcal_calib: reportFields },
+          quiet
+        )
+        return record(status).xyzcal_calib
+      },
+      info => {
+        if (key !== this.reportKey) return
+        this.checkingReport = false
+        if (!info) {
+          this.reportInfo = { ...this.reportInfo, busy: false, message: this.words.failed }
+          return
+        }
+        if (
+          info.busy ||
+          info.body !== this.cleared?.body ||
+          info.message !== this.cleared.message
+        ) {
+          this.cleared = null
+        }
+        this.reportInfo = info
+      }
+    )
+  }
+  clearReport() {
+    if (this.tab !== 'reports' || this.checkingReport || this.report.busy) return
+    this.cleared = this.reportInfo
+  }
   get context() {
     const config = record(record(this.machine.configfile.settings).xyzcal_calib)
     const min = numberValue(config.z_min_mm) ?? 60
@@ -421,6 +482,8 @@ export default class XyzController extends ControlMixin {
       }
       if (job.long && !manual) {
         this.controllerInfo = {}
+        this.reportInfo = readReport(null)
+        this.cleared = null
         this.running = kind
         this.limit = setTimeout(
           () => {
@@ -452,6 +515,7 @@ export default class XyzController extends ControlMixin {
       if (job.long) {
         const info = record(record(status).xyzcal_calib)
         this.controllerInfo = info
+        this.reportInfo = readReport(info)
         if (info.busy !== false || info.phase !== 'done' || info.error || this.cancelPending) {
           throw Error()
         }

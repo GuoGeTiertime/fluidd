@@ -13,7 +13,7 @@
     class="xyz-page"
     :back-disabled="busy"
     :title="words.title"
-    :subtitle="message"
+    :subtitle="tab === 'reports' ? report.message.slice(0, 90) : message"
     @back="$emit('back')"
   >
     <div class="xyz-body">
@@ -24,7 +24,7 @@
           type="button"
           :data-xyz="name"
           :aria-pressed="tab === name"
-          :disabled="busy || name === 'reports'"
+          :disabled="busy"
           @click="selectTab(name)"
           >{{ words[name] }}</button
         >
@@ -119,6 +119,29 @@
           <span>{{ moreLabels[name] }}</span>
         </button>
       </div>
+      <article
+        v-else-if="tab === 'reports'"
+        class="xyz-reports"
+        :aria-busy="checkingReport || report.busy"
+      >
+        <template v-if="landscape">
+          <template v-if="!report.body">
+            <h2>{{
+              report.busy || checkingReport
+                ? words.waitReport
+                : active
+                  ? words.emptyReport
+                  : words.offlineReport
+            }}</h2>
+            <div class="report-hint">{{
+              report.busy || checkingReport ? words.waitingHint : words.reportHint
+            }}</div>
+          </template>
+          <div v-if="report.message">{{ words.latest + '\n' + report.message }}</div>
+          <div v-if="report.body">{{ report.body }}</div>
+        </template>
+        <div v-else>{{ [report.message, report.body].filter(Boolean).join('\n\n') }}</div>
+      </article>
     </div>
     <template
       v-if="editStep || write"
@@ -143,7 +166,7 @@
       />
     </template>
     <template
-      v-if="tab === 'camera' || tab === 'calibrate' || tab === 'more'"
+      v-if="tab !== 'jog'"
       #actions
     >
       <button
@@ -163,6 +186,14 @@
         >{{ words.returnCamera }}</button
       >
       <button
+        v-else-if="tab === 'reports'"
+        class="xyz-action"
+        type="button"
+        :disabled="checkingReport || report.busy || (landscape && !report.body)"
+        @click="clearReport"
+        >{{ words.clear }}</button
+      >
+      <button
         v-else
         class="xyz-action main-key"
         data-align="auto"
@@ -176,7 +207,7 @@
 </template>
 
 <script lang="ts">
-import { Component } from 'vue-property-decorator'
+import { Component, Prop } from 'vue-property-decorator'
 import CalibrationFrame from './CalibrationFrame.vue'
 import CalibrationPad from './CalibrationPad.vue'
 import XyzCamera from './XyzCamera.vue'
@@ -188,7 +219,9 @@ import XyzScan from './XyzScan.vue'
 @Component({
   components: { CalibrationFrame, CalibrationPad, XyzCamera, XyzJog, XyzScan, XyzOffsetPad }
 })
-export default class XyzPage extends XyzController {}
+export default class XyzPage extends XyzController {
+  @Prop(Boolean) readonly landscape!: boolean
+}
 </script>
 
 <style lang="scss" scoped>
@@ -279,6 +312,31 @@ export default class XyzPage extends XyzController {}
 }
 .tt-portrait .xyz-calibrate button.xyz-radius {
   width: 100%;
+}
+.xyz-reports {
+  flex: 1;
+  min-height: 0;
+  max-width: 1040px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: var(--cal-label);
+  line-height: 1.55;
+  scrollbar-width: thin;
+  > * + * {
+    margin-top: 16px;
+  }
+  h2 {
+    font-size: calc(var(--cal-button) + 2px);
+    line-height: 1.35;
+    color: var(--text);
+  }
+  .report-hint {
+    font-size: calc(var(--cal-button) - 2px);
+    line-height: 1.45;
+  }
 }
 .xyz-page ::v-deep .cal-viewport {
   scrollbar-width: none;

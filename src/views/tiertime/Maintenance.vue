@@ -122,6 +122,7 @@
             <calibration-page
               v-if="cache || !showTools"
               v-show="!showTools"
+              :landscape="landscape"
               :active="active && current === 'calibration' && !showTools"
               @deep="showDetail"
             />

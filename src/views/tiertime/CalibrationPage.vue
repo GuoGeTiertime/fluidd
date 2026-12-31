@@ -19,6 +19,7 @@
   </div>
   <xyz-page
     v-else-if="page === 'dual'"
+    :landscape="landscape"
     @back="close"
   />
   <bed-mesh-page
@@ -255,6 +256,7 @@ type Measurement = { row: number; side: number; label: string }
   }
 })
 export default class CalibrationPage extends ControlMixin {
+  @Prop(Boolean) readonly landscape!: boolean
   @Prop(Boolean) readonly active!: boolean
   @Watch('active')
   leaveDual(active: boolean) {
