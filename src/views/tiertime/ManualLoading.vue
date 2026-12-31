@@ -111,7 +111,7 @@
     <panel-number
       v-if="numeric"
       :title="labels[numeric.key]"
-      :message="context"
+      :context="context"
       :min="numeric.min"
       :max="numeric.max"
       :initial="numeric.initial"

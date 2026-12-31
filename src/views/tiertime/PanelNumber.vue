@@ -8,12 +8,17 @@
   >
     <form
       class="tt-pad panel-number"
-      :class="{ 'number-wide': wide, 'number-local': local }"
+      :class="{ 'number-wide': wide, 'number-local': local, 'number-material': context != null }"
       :aria-label="title"
       @submit.prevent="apply"
     >
       <div class="number-summary">
         <h2>{{ title }}</h2>
+        <div
+          v-if="context"
+          class="number-context"
+          >{{ context }}</div
+        >
         <div
           v-if="message"
           class="number-message"
@@ -90,6 +95,7 @@ export default class PanelNumber extends Vue {
   @Prop({ type: Number, required: true }) readonly initial!: number
   @Prop({ type: Number, default: 0 }) readonly decimals!: number
   @Prop(Boolean) readonly wide!: boolean
+  @Prop(String) readonly context?: string
   readonly backspace = mdiBackspaceOutline
   readonly keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '−', '0', '.']
   edited = false
@@ -248,6 +254,65 @@ export default class PanelNumber extends Vue {
   .tt-pad.panel-number {
     grid-template-rows: minmax(146px, 1fr) auto 0 auto;
     gap: 8px;
+  }
+}
+.tt-pad.panel-number.number-material {
+  background: var(--bg, #101923);
+  .number-context {
+    font-size: 18px;
+    line-height: 27px;
+    overflow-wrap: anywhere;
+  }
+  .number-field input {
+    font-size: 32px;
+  }
+  .number-keys button,
+  .number-actions button:first-child {
+    font-weight: 400;
+  }
+}
+@media (min-width: 456px) and (min-height: 460px) {
+  .tt-pad.panel-number.number-material {
+    --edge: 24px;
+    --cell: 64px;
+    --action: 80px;
+    --space: 12px;
+    .number-summary {
+      font-size: 16px;
+      h2 {
+        font-size: 28px;
+      }
+    }
+    .number-keys button,
+    .number-actions button {
+      font-size: 22px;
+    }
+    &.number-wide {
+      grid-template-columns: minmax(0, 1fr) min(50.875vw, 420px);
+    }
+  }
+}
+@media (min-width: 456px) and (orientation: portrait) and (min-height: 720px) and (max-height: 859px) {
+  .tt-pad.panel-number.number-material:not(.number-wide) {
+    &.number-local .number-actions {
+      grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+      button {
+        font-size: 20px;
+      }
+    }
+    grid-template-rows: minmax(178px, calc(50vh - 222px)) auto 1fr auto;
+    gap: 8px;
+    .number-summary {
+      gap: 4px;
+      h2 {
+        font-size: 24px;
+        line-height: 34px;
+      }
+      .number-context {
+        font-size: 17px;
+        line-height: 23px;
+      }
+    }
   }
 }
 </style>
