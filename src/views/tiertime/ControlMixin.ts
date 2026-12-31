@@ -267,7 +267,8 @@ export default class ControlMixin extends Mixins(StateMixin, ToolheadMixin) {
   async runChecked(
     build: () => string | undefined,
     prompt?: string | ConfirmOptions,
-    cooling = false
+    cooling = false,
+    dispatch?: (script: string, waitKey: string) => void
   ) {
     const ready = () =>
       panelSession.status.ready &&
@@ -298,7 +299,9 @@ export default class ControlMixin extends Mixins(StateMixin, ToolheadMixin) {
       if (!allowed || controller.signal.aborted || device !== this.printerKey) return
     }
     if (ready() && build() === script) {
-      this.sendGcode(script, cooling ? 'tiertimeCooling' : wait)
+      const key = cooling ? 'tiertimeCooling' : wait
+      if (dispatch) dispatch(script, key)
+      else this.sendGcode(script, key)
       return true
     }
     return false

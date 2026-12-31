@@ -1,7 +1,7 @@
 <template>
   <div
     class="tt-busy-shade"
-    @keydown.esc.prevent.stop="$emit('close')"
+    @keydown.esc.prevent.stop="!locked && $emit('close')"
   >
     <section
       ref="panel"
@@ -23,7 +23,7 @@
         class="wait-wheel"
         aria-hidden="true"
       >
-        <span
+        <span v-if="!retry || locked"
           ><i
             v-for="n in 10"
             :key="n"
@@ -34,20 +34,23 @@
         /></span>
       </div>
       <div
+        v-if="cancel || retry || back"
         class="operation-actions"
         :class="{ horizontal: wide }"
       >
         <button
-          v-if="cancel"
+          v-if="cancel || retry"
+          :disabled="locked"
           type="button"
           class="cancelAction"
-          @click="$emit('close')"
-          >{{ cancel }}</button
+          @click="$emit(retry ? 'retry' : 'close')"
+          >{{ retry || cancel }}</button
         >
         <button
           type="button"
           :class="{ primaryAction: primary }"
-          @click="$emit(primary ? 'accept' : 'close')"
+          :disabled="locked"
+          @click="$emit(primary || retry ? 'accept' : 'close')"
           >{{ back }}</button
         >
       </div>
@@ -63,6 +66,8 @@ export default class PanelWaiting extends Vue {
   @Prop({ type: String, required: true }) readonly message!: string
   @Prop({ type: String, required: true }) readonly back!: string
   @Prop(Boolean) readonly error!: boolean
+  @Prop(Boolean) readonly locked!: boolean
+  @Prop({ type: String, default: '' }) readonly retry!: string
   @Prop(Boolean) readonly primary!: boolean
   @Prop(Boolean) readonly danger!: boolean
   @Prop(Boolean) readonly wide!: boolean
@@ -122,6 +127,9 @@ export default class PanelWaiting extends Vue {
     color: var(--text);
     font-size: clamp(18px, 3.67cqw, 22px);
     line-height: 1.15;
+  }
+  button:disabled {
+    opacity: 0.44;
   }
   .primaryAction {
     background: var(--blue);

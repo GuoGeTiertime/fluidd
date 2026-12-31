@@ -90,11 +90,13 @@
   </section>
 </template>
 <script lang="ts">
-import { Component, Prop, Watch } from 'vue-property-decorator'
+import { Component, Inject, Prop, Watch } from 'vue-property-decorator'
+import { SocketActions } from '@/api/socketActions'
 import ControlMixin from './ControlMixin'
 import { feedLengths, hardwareLimit, integer, numberValue, record, toolKey } from './controls'
 import { bufferRows, feedMacro } from './feeds'
 import HeatTile from './HeatTile.vue'
+import { finishCommand, type NozzleProgress } from './nozzleProgress'
 
 import nozzleLocales from './nozzleLocales.json'
 import { supplyIssue } from './nozzleSupply'
@@ -110,6 +112,7 @@ export default class NozzleControls extends ControlMixin {
     number,
     number | undefined
   >
+  @Inject('nozzleProgress') readonly progress!: NozzleProgress
   private resize?: ResizeObserver
   page = 0
   short = false
@@ -147,12 +150,14 @@ export default class NozzleControls extends ControlMixin {
     this.followTool()
   }
   beforeDestroy() {
+    this.resetProgress()
     document.removeEventListener('visibilitychange', this.visibility)
     this.resize?.disconnect()
     this.setupPrompt?.abort()
   }
   visibility() {
     if (document.hidden) {
+      this.resetProgress()
       this.setupPrompt?.abort()
       this.cancelConfirmation()
     }
@@ -211,7 +216,7 @@ export default class NozzleControls extends ControlMixin {
   problem(tool: number) {
     const w = this.words
     if (!this.live) return w.wait
-    if (this.pending) return w.pending
+    if (this.pending || this.moving) return w.pending
     if (!this.feedAllowed || !this.tools.includes(tool)) return w.busy
     if (this.singleTool && tool !== 0) return this.ui.singleMode
     if (this.buffered) {
@@ -327,7 +332,120 @@ export default class NozzleControls extends ControlMixin {
       this.setupPrompt = undefined
     }
   }
-  move(tool: number, retract: boolean) {
+  private clock?: ReturnType<typeof setTimeout>
+  private stopWatching?: () => void
+  private ticket = 0
+  get moving() {
+    const flag = record(this.machine.print_stats).operate_flag
+    return flag === 'extrude' || flag === 'withdraw'
+  }
+  get template() {
+    return record(this.machine.configfile.settings['gcode_macro ui_extrude']).gcode
+  }
+  @Watch('printerKey')
+  @Watch('safe')
+  @Watch('paused')
+  @Watch('printing')
+  resetProgress() {
+    this.ticket++
+    clearTimeout(this.clock)
+    this.stopWatching?.()
+    this.stopWatching = undefined
+    this.progress.view = null
+  }
+  async execute(
+    script: string,
+    key: string,
+    tool: number,
+    retract: boolean,
+    clean: boolean,
+    previous: string
+  ) {
+    const w = this.words
+    this.resetProgress()
+    const ticket = this.ticket
+    const repeatable = !retract && !clean
+    const view = {
+      title: retract ? w.retract : clean ? this.ui.finishNozzle : w.extrude,
+      message: retract ? w.retracting : clean ? w.purge : w.extruding,
+      locked: true,
+      retry: repeatable ? w.again : '',
+      done: repeatable ? w.ok : '',
+      failed: false,
+      choose: (retry: boolean) => {
+        if (this.ticket !== ticket || view.locked) return
+        this.resetProgress()
+        if (
+          view.failed ||
+          this.context(tool) !== previous ||
+          this.command(tool, false) !== script
+        ) {
+          return
+        }
+        if (retry) this.move(tool, false)
+        else if (finishCommand(script, this.template)) this.move(tool, false, true)
+      }
+    }
+    this.progress.view = view
+    const fail = () => {
+      if (this.ticket !== ticket || !view.locked) return
+      clearTimeout(this.clock)
+      this.stopWatching?.()
+      this.stopWatching = undefined
+      view.failed = true
+      view.title = w.unknown
+      view.message = this.ui.nozzleUnknown
+      view.retry = ''
+      view.done = w.ok
+      view.locked = false
+    }
+    // The controller finishes the macro with M400. Do not infer success from
+    // the flag being absent, or automatically replay a timed out request.
+    const complete = () => {
+      if (this.ticket !== ticket || !view.locked || this.moving) return
+      clearTimeout(this.clock)
+      this.stopWatching?.()
+      this.stopWatching = undefined
+      if (!repeatable) {
+        this.resetProgress()
+        return
+      }
+      if (this.context(tool) !== previous || this.command(tool, false) !== script) {
+        fail()
+        return
+      }
+      view.locked = false
+    }
+    const start = Date.now()
+    const countdown = () => {
+      if (this.ticket !== ticket || !view.locked) return
+      const seconds = Math.ceil((start + 120000 - Date.now()) / 1000)
+      if (seconds <= 0) {
+        fail()
+        return
+      }
+      view.message = w.timeout.replace('%1', String(seconds))
+      this.clock = setTimeout(countdown, 1000)
+    }
+    this.clock = setTimeout(countdown, 111000)
+    try {
+      const response = await SocketActions.printerGcodeScript(script, {
+        wait: key,
+        suppressError: true
+      })
+      if (ticket !== this.ticket || !view.locked) return
+      if (response !== 'ok') {
+        fail()
+        return
+      }
+      if (this.moving) this.stopWatching = this.$watch('moving', complete)
+      else complete()
+    } catch {
+      fail()
+    }
+  }
+  move(tool: number, retract: boolean, clean = false) {
+    if (this.progress.view || document.hidden) return
     const problem = this.problem(tool)
     if (problem) {
       if (!retract) this.explain(tool, problem)
@@ -349,15 +467,22 @@ export default class NozzleControls extends ControlMixin {
       ' mm' +
       (this.macro ? ' · ' + w.materialTemp + this.temperature(tool) + ' °C' : '')
     this.runChecked(
-      () =>
-        !document.hidden && previous === this.context(tool)
-          ? this.command(tool, retract)
-          : undefined,
+      () => {
+        if (document.hidden || this.progress.view || previous !== this.context(tool)) return
+        const script = this.command(tool, retract)
+        return clean ? finishCommand(script, this.template) : script
+      },
       this.calibrationPrompt(
-        retract ? w.confirmRetract : w.confirmExtrude,
-        info,
-        retract ? w.retract : w.extrude
-      )
+        clean ? this.ui.finishNozzle : retract ? w.confirmRetract : w.confirmExtrude,
+        clean
+          ? 'T' + tool + ' · ' + route + '\n' + this.ui.finishNozzleText
+          : info + '\n' + this.ui.feedConfirm,
+        clean ? this.ui.finishNozzle : retract ? w.retract : w.extrude
+      ),
+      false,
+      this.macro
+        ? (script, key) => this.execute(script, key, tool, retract, clean, previous)
+        : undefined
     )
   }
 }

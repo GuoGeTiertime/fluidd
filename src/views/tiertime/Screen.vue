@@ -13,6 +13,20 @@
       'tt-landscape': landscape
     }"
   >
+    <panel-waiting
+      v-if="nozzleProgress.view && panel && !temperatureFault"
+      class="nozzle-operation"
+      :title="nozzleProgress.view.title"
+      :message="nozzleProgress.view.message"
+      :locked="nozzleProgress.view.locked"
+      :error="nozzleProgress.view.failed"
+      :retry="nozzleProgress.view.retry"
+      :back="nozzleProgress.view.done"
+      :wide="landscape"
+      @close="nozzleProgress.view.choose(false)"
+      @accept="nozzleProgress.view.choose(false)"
+      @retry="nozzleProgress.view.choose(true)"
+    />
     <spool-counter
       v-if="available && printActive"
       @updated="noteRevision++"
@@ -456,6 +470,7 @@ import warning from './icons/warning.svg'
 import { jobSample, appendMessages } from './jobMessages'
 import { screenLabels } from './labels'
 import Maintenance from './Maintenance.vue'
+import type { NozzleProgress } from './nozzleProgress'
 import PanelDialog from './PanelDialog.vue'
 import { panelLabels } from './panelLabels'
 import { isPanel, panelSession } from './panelSession'
@@ -871,6 +886,7 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
     return panelLabels(this.$i18n.locale)
   }
 
+  @Provide('nozzleProgress') readonly nozzleProgress: NozzleProgress = { view: null }
   @Provide('confirmPanel') readonly confirmPanel = (options: ConfirmOptions) => this.ask(options)
 
   ask(options: ConfirmOptions): Promise<boolean> {

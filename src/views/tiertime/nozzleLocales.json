@@ -28,7 +28,13 @@
     "manualEmpty": "Keine Filamenten auf dem manuellen Inlet entdeckt",
     "manualProfile": "Bestätigen Sie manuell Filament erstellen",
     "materialProfile": "Der Düse ist kein Material zugewiesen",
-    "temperature": "Setzen Sie zuerst eine Extraktionstemperatur für das verwendete Material fest"
+    "temperature": "Setzen Sie zuerst eine Extraktionstemperatur für das verwendete Material fest",
+    "extruding": "Filament wird extrudiert und die Düse gereinigt…",
+    "purge": "Filament wird extrudiert. Bitte warten.",
+    "retracting": "Filament wird zurückgezogen. Bitte warten.",
+    "again": "Wiederholen",
+    "timeout": "Zeitlimit in %1 s",
+    "unknown": "Änderungen nicht bestätigt"
   },
   "en": {
     "cannot": "Cannot extrude",
@@ -59,7 +65,13 @@
     "manualEmpty": "No filament detected at the manual inlet",
     "manualProfile": "Confirm manual filament loading first",
     "materialProfile": "No material is assigned to this nozzle",
-    "temperature": "Set an extrusion temperature for the material in use first"
+    "temperature": "Set an extrusion temperature for the material in use first",
+    "extruding": "Extruding filament and cleaning the nozzle…",
+    "purge": "Extruding filament… Please wait.",
+    "retracting": "Retracting filament… Please wait.",
+    "again": "Retry",
+    "timeout": "Operation timeout in %1 s",
+    "unknown": "Change not confirmed"
   },
   "es": {
     "cannot": "No se puede extravir",
@@ -90,7 +102,13 @@
     "manualEmpty": "No se detectó ningún filamento en el manual de entrada",
     "manualProfile": "Confirmar el cargamiento manual de filamento primero",
     "materialProfile": "Sin material asignado a la boquilla",
-    "temperature": "Establecer la temperatura de extracción para el material en uso primero"
+    "temperature": "Establecer la temperatura de extracción para el material en uso primero",
+    "extruding": "Extrusión y limpieza de la boquilla…",
+    "purge": "Extruyendo filamento. Espere.",
+    "retracting": "Retrayendo filamento. Espere.",
+    "again": "Reintentar",
+    "timeout": "Tiempo límite en %1 s",
+    "unknown": "Cambios no confirmados"
   },
   "fr": {
     "cannot": "ne peut pas extruder",
@@ -121,7 +139,13 @@
     "manualEmpty": "Aucun filament n'a été détecté dans le manuel d'entrée",
     "manualProfile": "Confirmation du filament de charge manuelle d'abord",
     "materialProfile": "Aucun matériau affecté à la buse",
-    "temperature": "Déterminer la température d'extraction pour le matériau en utilisation d'abord"
+    "temperature": "Déterminer la température d'extraction pour le matériau en utilisation d'abord",
+    "extruding": "Extrusion et nettoyage de la buse…",
+    "purge": "Extrusion en cours. Patientez.",
+    "retracting": "Rétraction en cours. Patientez.",
+    "again": "Réessayer",
+    "timeout": "Expiration dans %1 s",
+    "unknown": "Changement non confirmé"
   },
   "it": {
     "cannot": "Non può essere extrudato",
@@ -152,7 +176,13 @@
     "manualEmpty": "Nessun filamento rilevato nel manuale",
     "manualProfile": "Confirmare il carico manuale filamento prima",
     "materialProfile": "Nessun materiale assegnato all’ugello",
-    "temperature": "Prepara la temperatura di estrazione per il materiale in uso prima"
+    "temperature": "Prepara la temperatura di estrazione per il materiale in uso prima",
+    "extruding": "Estrusione e pulizia ugello…",
+    "purge": "Estrusione in corso. Attendere.",
+    "retracting": "Ritrazione filamento. Attendere.",
+    "again": "Riprova",
+    "timeout": "Scadenza tra %1 s",
+    "unknown": "Cambiamenti non confermati"
   },
   "ja": {
     "cannot": "エクストラードできない",
@@ -183,7 +213,13 @@
     "manualEmpty": "手順の入力でフィラメントが発見されていない",
     "manualProfile": "手動フィラメント充電を確認する まず",
     "materialProfile": "ノズルに材料が未設定です",
-    "temperature": "最初に使用中の材料の抽出温度を設定する"
+    "temperature": "最初に使用中の材料の抽出温度を設定する",
+    "extruding": "フィラメント押し出し・ノズル清掃中…",
+    "purge": "フィラメントを押し出しています。お待ちください。",
+    "retracting": "フィラメントを引き戻しています。お待ちください。",
+    "again": "再試行",
+    "timeout": "あと %1 秒でタイムアウト",
+    "unknown": "変更未確認"
   },
   "ko": {
     "cannot": "추출할 수 없음",
@@ -214,7 +250,13 @@
     "manualEmpty": "매뉴얼 인레트에서 발견되지 않은 필라멘트",
     "manualProfile": "먼저 수동 필라멘트 공급을 확인합니다.",
     "materialProfile": "노즐에 지정된 소재가 없습니다",
-    "temperature": "사용 중인 재료에 대한 추출 온도를 먼저 설정합니다."
+    "temperature": "사용 중인 재료에 대한 추출 온도를 먼저 설정합니다.",
+    "extruding": "필라멘트 압출 및 노즐 청소 중…",
+    "purge": "필라멘트 압출 중입니다. 기다려 주세요.",
+    "retracting": "필라멘트 후퇴 중입니다. 기다려 주세요.",
+    "again": "재시도",
+    "timeout": "%1초 후 시간 초과",
+    "unknown": "변경 확인되지 않음"
   },
   "nl": {
     "cannot": "niet uit te trekken",
@@ -245,7 +287,13 @@
     "manualEmpty": "Geen filament ontdekt in de handleiding",
     "manualProfile": "Bestuur de handmatige filamentloading eerst",
     "materialProfile": "Geen materiaal voor deze spuitmond",
-    "temperature": "Stel eerst een extrusiebetermijn voor het materiaal dat wordt gebruikt"
+    "temperature": "Stel eerst een extrusiebetermijn voor het materiaal dat wordt gebruikt",
+    "extruding": "Extrusie en reiniging van de spuitmond…",
+    "purge": "Filament wordt geëxtrudeerd. Even geduld.",
+    "retracting": "Filament wordt teruggetrokken. Even geduld.",
+    "again": "Opnieuw proberen",
+    "timeout": "Time-out over %1 s",
+    "unknown": "Veranderingen niet bevestigd"
   },
   "pl": {
     "cannot": "Nie można ekstrudować",
@@ -276,7 +324,13 @@
     "manualEmpty": "Nie znaleziono filamentów w podręczniku",
     "manualProfile": "Potwierdź ręcznie filament ładowania najpierw",
     "materialProfile": "Do dyszy nie przypisano materiału",
-    "temperature": "Najpierw ustaw temperaturę ekstrudacji dla materiału w użyciu"
+    "temperature": "Najpierw ustaw temperaturę ekstrudacji dla materiału w użyciu",
+    "extruding": "Wytłaczanie i czyszczenie dyszy…",
+    "purge": "Trwa wytłaczanie filamentu. Zaczekaj.",
+    "retracting": "Wycofywanie filamentu. Zaczekaj.",
+    "again": "Ponów",
+    "timeout": "Limit czasu za %1 s",
+    "unknown": "Zmiany nie potwierdzone"
   },
   "pt": {
     "cannot": "Não pode ser extrudado",
@@ -307,7 +361,13 @@
     "manualEmpty": "Não há filamento detectado no manual de entrada",
     "manualProfile": "Confirmar o carregamento manual de filamento primeiro",
     "materialProfile": "Sem material atribuído ao bico",
-    "temperature": "Configura-se a temperatura de extrusão para o material em uso primeiro"
+    "temperature": "Configura-se a temperatura de extrusão para o material em uso primeiro",
+    "extruding": "Extrusão e limpeza do bico…",
+    "purge": "A extrudir filamento. Aguarde.",
+    "retracting": "A retrair filamento. Aguarde.",
+    "again": "Tentar Novamente",
+    "timeout": "Tempo limite em %1 s",
+    "unknown": "Mudanças não confirmadas"
   },
   "ru": {
     "cannot": "Не может экстрадировать",
@@ -338,7 +398,13 @@
     "manualEmpty": "Никаких филаментов не обнаружено на входе в руководство",
     "manualProfile": "Первое подтверждение ручного заряда филамента",
     "materialProfile": "Соплу не назначен материал",
-    "temperature": "Настроить температуру экструзии для используемого материала сначала"
+    "temperature": "Настроить температуру экструзии для используемого материала сначала",
+    "extruding": "Экструзия и очистка сопла…",
+    "purge": "Идёт экструзия. Подождите.",
+    "retracting": "Втягивание филамента. Подождите.",
+    "again": "Повторить",
+    "timeout": "До тайм-аута %1 с",
+    "unknown": "Изменения не подтверждены"
   },
   "tr": {
     "cannot": "Ekstrüzyon Yapamaz",
@@ -369,7 +435,13 @@
     "manualEmpty": "Manuel girişinde tespit edilen filament yok",
     "manualProfile": "İlk olarak filament yüklemeyi doğrulayın",
     "materialProfile": "Nozula malzeme atanmadı",
-    "temperature": "Kullanılan malzeme için bir ekstrüzyon sıcaklığı ayarlayın önce"
+    "temperature": "Kullanılan malzeme için bir ekstrüzyon sıcaklığı ayarlayın önce",
+    "extruding": "Filament ekstrüzyonu ve nozul temizliği…",
+    "purge": "Filament ekstrüzyonu sürüyor. Bekleyin.",
+    "retracting": "Filament geri çekiliyor. Bekleyin.",
+    "again": "Yeniden Dene",
+    "timeout": "Zaman aşımına %1 sn kaldı",
+    "unknown": "Değişim doğrulanmadı"
   },
   "zh-CN": {
     "cannot": "无法挤出",
@@ -400,7 +472,13 @@
     "manualEmpty": "手动入口未检测到线材",
     "manualProfile": "请先确认手动上料",
     "materialProfile": "当前喷头没有关联材料档案",
-    "temperature": "请先设置当前供料材料的挤出温度"
+    "temperature": "请先设置当前供料材料的挤出温度",
+    "extruding": "正在挤出线材并清洁喷嘴…",
+    "purge": "正在挤出线材，请稍候。",
+    "retracting": "正在回抽线材，请稍候。",
+    "again": "重试",
+    "timeout": "操作将在 %1 秒后超时",
+    "unknown": "修改未确认"
   },
   "zh-HK": {
     "cannot": "無法擠出",
@@ -431,6 +509,12 @@
     "manualEmpty": "手動入口未檢測到線材",
     "manualProfile": "請先確認手動上料",
     "materialProfile": "當前噴頭沒有關聯材料檔案",
-    "temperature": "請先設置當前供料材料的擠出溫度"
+    "temperature": "請先設置當前供料材料的擠出溫度",
+    "extruding": "正在擠出線材并清潔噴嘴…",
+    "purge": "正在擠出線材，請稍候。",
+    "retracting": "正在回抽線材，請稍候。",
+    "again": "重試",
+    "timeout": "操作將在 %1 秒後逾時",
+    "unknown": "修改未確認"
   }
 }

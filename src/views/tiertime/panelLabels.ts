@@ -443,6 +443,15 @@ const messages = {
   load: ['挤出', 'Extrude'],
   unload: ['回抽', 'Retract'],
   length: ['进退料长度', 'Feed length'],
+  finishNozzle: ['完成清嘴', 'Finish cleaning'],
+  finishNozzleText: [
+    '将执行喷头清理，可能回抽耗材、移动打印头和停止加热。请确保运动空间安全。',
+    'This cleaning pass may retract filament, move the toolhead and stop heating. Check the clearance.'
+  ],
+  nozzleUnknown: [
+    '操作结果未确认。请先检查设备状态和喷头温度。',
+    'Operation not confirmed. Check the printer and nozzle temperature before continuing.'
+  ],
   feedConfirm: [
     '喷头可能升温，设备可能归零并移动。请确认耗材、温度和运动空间。',
     'The nozzle may heat and the printer may home and move. Check the material, temperature and clearance.'
