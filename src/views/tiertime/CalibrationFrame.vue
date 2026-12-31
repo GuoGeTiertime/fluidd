@@ -8,7 +8,7 @@
       :inert="$slots.keypad ? '' : null"
     >
       <div>
-        <small
+        <small v-if="!hidePath"
           >{{ ui.maintenance }} / {{ ui.calibrationTitle }} /
           {{ diagnostics ? ui.diagnostics : ui.calibration }}</small
         >
@@ -54,6 +54,7 @@ import { panelLabels } from './panelLabels'
 export default class CalibrationFrame extends Vue {
   @Prop({ type: String, required: true }) readonly title!: string
   @Prop({ type: String, default: '' }) readonly subtitle!: string
+  @Prop(Boolean) readonly hidePath!: boolean
   @Prop(Boolean) readonly diagnostics!: boolean
   @Prop(Boolean) readonly fixedHeader!: boolean
   @Prop(Boolean) readonly backDisabled!: boolean

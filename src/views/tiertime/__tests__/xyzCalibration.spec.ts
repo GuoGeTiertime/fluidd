@@ -5,6 +5,8 @@ import {
   calibrationContext,
   checkedWrite,
   motionReady,
+  scanDefaults,
+  validScan,
   site
 } from '../xyzCalibration'
 
@@ -69,6 +71,35 @@ describe('XYZ calibration', () => {
     expect(checkedWrite(saved, saved)).toBe(true)
     expect(alignmentJob('saveSecond', { ...active, current: [12, 150, 70] }, yes)).toBeUndefined()
     expect(alignmentJob('saveSecond', { ...active, main: undefined }, yes)).toBeUndefined()
+  })
+  it('keeps a manual ΔcxZ scan separate from the one-shot write', () => {
+    const scan = scanDefaults({})
+    expect(scan).toEqual({ ref: 3.8, high: 5.3, low: 2.3, interval: 0.5 })
+    expect(scanDefaults({ t1_offset_z: 0.015 }).low).toBe(0.1)
+    const job = alignmentJob('scan', active, yes, scan)
+    expect(job?.script).toContain(
+      'MAIN_Z=76.000 SEC_X=148.000 SEC_Y=138.000 T1_REF=3.80 OFF_HI=5.300 OFF_LO=2.300 STEP=0.500 AUTO=0 WRITE=0'
+    )
+    expect(job?.script).not.toContain('Z_MIN=')
+    expect(job?.writes).toBeUndefined()
+    expect(job?.long).toBe(true)
+    for (const patch of [
+      { high: NaN },
+      { high: 30.01 },
+      { low: 0.01 },
+      { low: 5.3 },
+      { low: 5.1 },
+      { interval: 0.045 },
+      { interval: 2.1 },
+      { interval: 0.1234 }
+    ]) {
+      expect(validScan({ ...scan, ...patch })).toBe(false)
+      expect(alignmentJob('scan', active, yes, { ...scan, ...patch })).toBeUndefined()
+    }
+    expect(alignmentJob('scan', active, k => k !== 'XYZCAL_DCXZ', scan)).toBeUndefined()
+    expect(alignmentJob('scan', { ...active, v: { t1_offset_z: 3.79 } }, yes, scan)).toBeUndefined()
+    expect(alignmentJob('scan', { ...active, main: [120, 120, 495] }, yes, scan)).toBeUndefined()
+    expect(alignmentJob('scan', { ...active, minZ: 90 }, yes, scan)).toBeUndefined()
   })
   it('requires readback of host offsets before saving refined sites', () => {
     const info = {

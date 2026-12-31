@@ -540,7 +540,9 @@
   --cal-bottom: 24px;
 }
 @media (min-width: 800px) and (min-height: 550px) {
-  .tt-device.tt-local-panel.tt-landscape.tt-deep:has(.xyz-page .xyz-action) {
+  .tt-device.tt-local-panel.tt-landscape.tt-deep:has(.xyz-page .xyz-action):not(
+      :has(.xyz-page .cal-pad)
+    ) {
     padding-bottom: 0;
   }
 }

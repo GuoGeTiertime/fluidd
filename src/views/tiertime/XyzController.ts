@@ -6,6 +6,9 @@ import { panelSession } from './panelSession'
 import { languageId } from './settingsLabels'
 import {
   type Alignment,
+  type Scan,
+  scanDefaults,
+  within,
   alignmentJob,
   automaticSites,
   saveScript,
@@ -37,6 +40,8 @@ export default class XyzController extends ControlMixin {
   cameraIndex = 0
   step = 1
   editStep = false
+  editScan = false
+  scan: Scan | null = null
   zoom = 1
   guides = true
   algorithm: Algorithm = 'r16'
@@ -82,6 +87,7 @@ export default class XyzController extends ControlMixin {
   closeJogInput(allowed: boolean) {
     if (!allowed) {
       this.editStep = false
+      this.editScan = false
       this.check?.abort()
     }
   }
@@ -134,6 +140,8 @@ export default class XyzController extends ControlMixin {
     const interrupted = this.running !== null || this.message === this.words.stopped
     this.clearOperation()
     this.editStep = false
+    this.editScan = false
+    this.scan = null
     this.epoch++
     this.tip = null
     this.message = interrupted ? this.words.stopped : ''
@@ -208,8 +216,33 @@ export default class XyzController extends ControlMixin {
   get canCancel() {
     return this.active && !this.cancelPending && this.supports('XYZCAL_CANCEL')
   }
+  get canSetupScan() {
+    const { main, second, head, minZ } = this.context
+    return (
+      this.operable &&
+      this.homed &&
+      !!this.camera &&
+      this.supports('XYZCAL_DCXZ') &&
+      this.supports('XYZCAL_CANCEL') &&
+      within(main, head) &&
+      within(second, head) &&
+      main[2] >= minZ &&
+      minZ > 0
+    )
+  }
+  openScan() {
+    if (!this.canSetupScan || this.tab !== 'calibrate') return
+    const defaults = scanDefaults(this.context.v)
+    if (this.scan?.ref !== defaults.ref) this.scan = defaults
+    this.editScan = true
+  }
+  startScan() {
+    if (!this.editScan || !this.allows('scan')) return
+    this.editScan = false
+    return this.runAlignment('scan')
+  }
   build(kind: Alignment, ctx = this.context) {
-    return alignmentJob(kind, ctx, name => this.supports(name))
+    return alignmentJob(kind, ctx, name => this.supports(name), this.scan ?? undefined)
   }
   allows(kind: Alignment) {
     return this.operable && !!this.build(kind)
@@ -293,7 +326,7 @@ export default class XyzController extends ControlMixin {
     let submitted = false
     try {
       // Do not ask the operator to confirm a throttled position sample.
-      const before = await this.readMotion(kind === 'center' || kind === 'auto')
+      const before = await this.readMotion(kind === 'center' || kind === 'auto' || kind === 'scan')
       if (!current()) return
       const job = this.build(kind, before)
       if (!job || !this.homed || !this.idle) throw Error()

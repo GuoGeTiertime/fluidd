@@ -1,5 +1,14 @@
 <template>
+  <xyz-scan
+    v-if="editScan && scan"
+    :settings="scan"
+    :ready="allows('scan')"
+    @change="scan = $event"
+    @start="startScan"
+    @back="editScan = false"
+  />
   <calibration-frame
+    v-else
     :key="tab"
     class="xyz-page"
     :back-disabled="busy"
@@ -66,15 +75,22 @@
           <button
             type="button"
             data-align="center"
-            :disabled="running === 'center' ? !canCancel : !allows('center')"
-            @click="running === 'center' ? cancelAlignment() : runAlignment('center')"
-            >{{ running === 'center' ? words.cancelCenter : words.center }}</button
+            :disabled="running === 'center' || running === 'scan' ? !canCancel : !allows('center')"
+            @click="
+              running === 'center' || running === 'scan'
+                ? cancelAlignment()
+                : runAlignment('center')
+            "
+            >{{
+              running === 'center' || running === 'scan' ? words.cancelCenter : words.center
+            }}</button
           >
           <button
             type="button"
             data-align="scan"
-            disabled
-            >{{ words.scan }}</button
+            :disabled="running === 'scan' ? !canCancel : !canSetupScan"
+            @click="running === 'scan' ? cancelAlignment() : openScan()"
+            >{{ running === 'scan' ? words.cancelScan : words.scan }}</button
           >
         </div>
         <button
@@ -134,8 +150,9 @@ import CalibrationPad from './CalibrationPad.vue'
 import XyzCamera from './XyzCamera.vue'
 import XyzController from './XyzController'
 import XyzJog from './XyzJog.vue'
+import XyzScan from './XyzScan.vue'
 
-@Component({ components: { CalibrationFrame, CalibrationPad, XyzCamera, XyzJog } })
+@Component({ components: { CalibrationFrame, CalibrationPad, XyzCamera, XyzJog, XyzScan } })
 export default class XyzPage extends XyzController {}
 </script>
 

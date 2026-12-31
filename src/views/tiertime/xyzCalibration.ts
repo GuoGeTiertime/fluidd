@@ -2,7 +2,14 @@ import { numberValue, record } from './controls'
 import { cameraArgument, type Algorithm } from './xyzCamera'
 import { xyzHomed } from './xyzJog'
 
-export type Alignment = 'goMain' | 'goSecond' | 'saveMain' | 'saveSecond' | 'center' | 'auto'
+export type Alignment =
+  | 'goMain'
+  | 'goSecond'
+  | 'saveMain'
+  | 'saveSecond'
+  | 'center'
+  | 'auto'
+  | 'scan'
 export type Values = Record<string, number>
 export type Point = [number, number, number]
 export type Job = {
@@ -97,10 +104,36 @@ export function pointArgs(main: Point, second: Point, includeZ = true) {
     .join('')
 }
 
+export type Scan = { high: number; low: number; interval: number; ref: number }
+
+export function scanDefaults(v: unknown): Scan {
+  const ref = numberValue(record(v).t1_offset_z) ?? 3.8
+  const high = Math.min(30, Math.max(0.15, Number((ref + 1.5).toFixed(3))))
+  const low = Math.min(29.95, Math.max(0.1, Number((ref - 1.5).toFixed(3))))
+  return { high, low, interval: 0.5, ref }
+}
+
+export function validScan(scan: Scan) {
+  const { high, low, interval, ref } = scan
+  return (
+    [high, low, interval].every(n => Number.isFinite(n) && Number(n.toFixed(3)) === n) &&
+    Number.isFinite(ref) &&
+    ref >= -20 &&
+    ref <= 40 &&
+    high <= 30 &&
+    high > low &&
+    low >= 0.1 &&
+    interval >= 0.05 &&
+    interval <= 2 &&
+    Math.round((high - low) * 1000) >= Math.round(interval * 1000)
+  )
+}
+
 export function alignmentJob(
   kind: Alignment,
   state: ReturnType<typeof calibrationContext>,
-  supports: (name: string) => boolean
+  supports: (name: string) => boolean,
+  scan?: Scan
 ): Job | undefined {
   const { main, second, current, head, minZ, path, algorithm } = state
   if (!xyzHomed(head) || !within(current, head)) return
@@ -140,6 +173,42 @@ export function alignmentJob(
   if (kind === 'center') {
     if (!supports('XYZCAL_CENTER')) return
     return { script: 'XYZCAL_CENTER' + args, long: true }
+  }
+  if (kind === 'scan') {
+    if (
+      !scan ||
+      !validScan(scan) ||
+      scan.ref !== scanDefaults(state.v).ref ||
+      !supports('XYZCAL_DCXZ') ||
+      !within(main, head) ||
+      !within(second, head) ||
+      !Number.isFinite(minZ) ||
+      minZ <= 0 ||
+      main[2] < minZ ||
+      !within([second[0], second[1], main[2] + scan.high], head)
+    ) {
+      return
+    }
+    const high = scan.high.toFixed(3)
+    const low = scan.low.toFixed(3)
+    const step = scan.interval.toFixed(3)
+    return {
+      script:
+        'XYZCAL_DCXZ' +
+        args +
+        pointArgs(main, second, false) +
+        ' T1_REF=' +
+        scan.ref.toFixed(2) +
+        ' OFF_HI=' +
+        high +
+        ' OFF_LO=' +
+        low +
+        ' STEP=' +
+        step +
+        ' AUTO=0 WRITE=0',
+      detail: 'ΔcxZ ' + high + ' → ' + low + ' mm · Δ ' + step + ' mm',
+      long: true
+    }
   }
   if (
     kind !== 'auto' ||
