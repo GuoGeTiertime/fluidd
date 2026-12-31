@@ -2,20 +2,20 @@
 import locales from './settingsLocales.json'
 
 export const languages = [
-  ['en', 'English'],
-  ['zh-CN', '简体中文'],
-  ['zh-HK', '繁體中文'],
-  ['de', 'Deutsch'],
-  ['es', 'Español'],
-  ['fr', 'Français'],
-  ['it', 'Italiano'],
-  ['ja', '日本語'],
-  ['ko', '한국어'],
-  ['nl', 'Nederlands'],
-  ['pl', 'Polski'],
-  ['pt', 'Português'],
-  ['ru', 'Русский'],
-  ['tr', 'Türkçe']
+  ['en', 'English', 'en_US'],
+  ['zh-CN', '简体中文', 'zh_CN'],
+  ['zh-HK', '繁體中文', 'zh_TW'],
+  ['de', 'Deutsch', 'de_DE'],
+  ['es', 'Español', 'es_ES'],
+  ['fr', 'Français', 'fr_FR'],
+  ['it', 'Italiano', 'it_IT'],
+  ['ja', '日本語', 'ja_JP'],
+  ['ko', '한국어', 'ko_KR'],
+  ['nl', 'Nederlands', 'nl_NL'],
+  ['pl', 'Polski', 'pl_PL'],
+  ['pt', 'Português', 'pt_PT'],
+  ['ru', 'Русский', 'ru_RU'],
+  ['tr', 'Türkçe', 'tr_TR']
 ] as const
 
 export function languageId(code: string) {

@@ -1,4 +1,5 @@
 import { record } from './controls'
+import { languages } from './settingsLabels'
 
 export const screenFile = 'config/screen.conf'
 export const logFiles = ['klippy.log', 'moonraker.log', 'ScreenQML.log'] as const
@@ -102,7 +103,7 @@ export function patchProfile(text: string, prior: ScreenProfile, change: Prefere
 }
 
 // Advance only the step shown to this user, retaining unrelated native options.
-export function patchSetup(text: string, prior: ScreenProfile, next: number) {
+export function patchSetup(text: string, prior: ScreenProfile, next: number, language?: string) {
   const current = readProfile(text)
   const step = current.setupStep
   if (
@@ -118,6 +119,10 @@ export function patchSetup(text: string, prior: ScreenProfile, next: number) {
     return
   }
   const data = parseConfig(text)
+  if (language !== undefined) {
+    if (step !== 1 || next !== 2 || !languages.some(([, , tag]) => tag === language)) return
+    data.language = language
+  }
   data.wizard = { ...record(data.wizard), setupStep: next }
   return JSON.stringify(data, null, 4) + '\n'
 }

@@ -2,84 +2,140 @@
   "de": {
     "welcome": "Willkommen",
     "start": "Start",
+    "language": "Sprache",
+    "initial": "Startsetup",
+    "back": "Zurück",
+    "save": "Speichern Sie Sprache und starten Sie den Bildschirm neu",
     "title": "Willkommen beim Einrichtungsassistenten",
     "hint": "Dieser Assistent hilft Ihnen bei der Ersteinrichtung."
   },
   "en": {
     "welcome": "Welcome",
     "start": "Start",
+    "language": "Language",
+    "initial": "Initial setup",
+    "back": "Back",
+    "save": "Save language and restart screen",
     "title": "Welcome to the Setup Wizard",
     "hint": "This wizard will help you complete the initial setup."
   },
   "es": {
     "welcome": "Bienvenido",
     "start": "Iniciar",
+    "language": "Idioma",
+    "initial": "Inicio SISTEMA",
+    "back": "Atrás",
+    "save": "Salva el lenguaje y reinicia la pantalla",
     "title": "Bienvenido al Asistente de Configuración",
     "hint": "Este asistente lo ayudará a completar la configuración inicial."
   },
   "fr": {
     "welcome": "Bienvenue",
     "start": "Démarrer",
+    "language": "Langue",
+    "initial": "Démarrage initial",
+    "back": "Retour",
+    "save": "Sauver la langue et redémarrer l’écran",
     "title": "Bienvenue dans l'assistant de configuration",
     "hint": "Cet assistant vous aidera à finaliser la configuration initiale."
   },
   "it": {
     "welcome": "Benvenuti",
     "start": "Avvia",
+    "language": "Lingua",
+    "initial": "Setup iniziale",
+    "back": "Indietro",
+    "save": "Salva il linguaggio e riavvia lo schermo",
     "title": "Benvenuto nella Configurazione Guidata",
     "hint": "Questa procedura guidata ti aiuterà a completare la configurazione iniziale."
   },
   "ja": {
     "welcome": "ようこそ",
     "start": "開始",
+    "language": "言語",
+    "initial": "初期設定",
+    "back": "戻る",
+    "save": "言語を保存して画面を再起動",
     "title": "セットアップウィザードへようこそ",
     "hint": "このウィザードは初期設定を完了するのに役立ちます。"
   },
   "ko": {
     "welcome": "환영",
     "start": "시작",
+    "language": "언어",
+    "initial": "초기 설정",
+    "back": "뒤로",
+    "save": "언어를 저장하고 화면을 다시 시작합니다.",
     "title": "설정 마법사에 오신 것을 환영합니다",
     "hint": "이 마법사는 초기 설정을 완료하는 데 도움을 줄 것입니다."
   },
   "nl": {
     "welcome": "Welkom",
     "start": "Start",
+    "language": "Taal",
+    "initial": "Eerste setup",
+    "back": "Terug",
+    "save": "Speel taal en herstart het scherm",
     "title": "Welkom bij de installatiewizard",
     "hint": "Deze wizard helpt u bij het voltooien van de initiële installatie."
   },
   "pl": {
     "welcome": "Witamy",
     "start": "Start",
+    "language": "Język",
+    "initial": "Początkowe ustawienie",
+    "back": "Wstecz",
+    "save": "Zapisz język i ponownie uruchomić ekran",
     "title": "Witamy w kreatorze konfiguracji",
     "hint": "Ten kreator pomoże Ci ukończyć początkową konfigurację."
   },
   "pt": {
     "welcome": "Bem-vindo",
     "start": "Iniciar",
+    "language": "Idioma",
+    "initial": "Inicial de configuração",
+    "back": "Voltar",
+    "save": "Salve a linguagem e reiniciar a tela",
     "title": "Bem-vindo ao Assistente de Configuração",
     "hint": "Este assistente o ajudará a concluir a configuração inicial."
   },
   "ru": {
     "welcome": "Добро пожаловать",
     "start": "Начать",
+    "language": "Язык",
+    "initial": "Первоначальная установка",
+    "back": "Назад",
+    "save": "Защитите язык и перезагрузите экран",
     "title": "Добро пожаловать в мастер настройки",
     "hint": "Этот мастер поможет вам выполнить первоначальную настройку."
   },
   "tr": {
     "welcome": "hoşgeldin",
     "start": "Başlat",
+    "language": "Dil",
+    "initial": "Başlangıç Setup",
+    "back": "Geri",
+    "save": "Dil kaydetmek ve ekranı yeniden başlatmak",
     "title": "Kurulum Sihirbazına Hoş Geldiniz",
     "hint": "Bu sihirbaz ilk kurulumu tamamlamanıza yardımcı olacaktır."
   },
   "zh-CN": {
     "welcome": "欢迎",
     "start": "开始",
+    "language": "语言",
+    "initial": "首次设置",
+    "back": "返回",
+    "save": "保存语言并重启屏幕",
     "title": "欢迎使用设置向导",
     "hint": "本向导将帮助您完成初始设置。"
   },
   "zh-HK": {
     "welcome": "歡迎",
     "start": "開始",
+    "language": "語言",
+    "initial": "首次設定",
+    "back": "返回",
+    "save": "保存語言并重啟螢幕",
     "title": "歡迎使用設定精靈",
     "hint": "此精靈將協助您完成初始設定。"
   }

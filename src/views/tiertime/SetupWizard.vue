@@ -6,16 +6,50 @@
     :lang="locale"
   >
     <header>
-      <h1>{{ t.welcome }}</h1>
+      <div class="setup-path">
+        <small v-if="step">{{ t.initial }}</small>
+        <h1>{{ title }}</h1>
+      </div>
       <span class="step-count">{{ step + 1 }} / 5</span>
+      <button
+        v-if="step"
+        type="button"
+        class="setup-back"
+        :disabled="locked"
+        @click="advance(step - 1)"
+        >{{ t.back }}</button
+      >
     </header>
     <div
       class="setup-progress"
       aria-hidden="true"
       ><div :style="{ width: (step + 1) * 20 + '%' }"
     /></div>
-    <div class="setup-body">
-      <div class="setup-intro">
+    <div
+      :key="step"
+      class="setup-body"
+    >
+      <div
+        v-if="step === 1"
+        ref="list"
+        class="setup-languages"
+      >
+        <button
+          v-for="[id, name, tag] of languages"
+          :key="tag"
+          type="button"
+          :lang="id"
+          :aria-pressed="selected === tag"
+          :class="{ 'primary-key': selected === tag }"
+          :disabled="locked"
+          @click="selected = tag"
+          >{{ name }}</button
+        >
+      </div>
+      <div
+        v-else
+        class="setup-intro"
+      >
         <screen-icon :src="printerIcon" />
         <h2>{{ t.title }}</h2>
         <p>{{ t.hint }}</p>
@@ -27,12 +61,12 @@
         class="setup-next primary-key"
         :disabled="locked"
         @click="advance(step + 1)"
-        >{{ t.start }}</button
+        >{{ step === 1 ? t.save : t.start }}</button
       >
     </footer>
     <panel-dialog
       v-if="error"
-      :title="t.welcome"
+      :title="title"
       :message="error"
       :accept="ui.confirm"
       :cancel="ui.cancel"
@@ -49,7 +83,7 @@ import { localPanel } from './network'
 import PanelDialog from './PanelDialog.vue'
 import ScreenIcon from './ScreenIcon.vue'
 import SettingsAccess from './settingsAccess'
-import { languageId } from './settingsLabels'
+import { languageId, languages } from './settingsLabels'
 import { patchSetup, readProfile, type ScreenProfile } from './settingsProfile'
 import locales from './setupLocales.json'
 
@@ -57,6 +91,11 @@ import locales from './setupLocales.json'
 export default class SetupWizard extends SettingsAccess {
   @Prop(Boolean) readonly wide!: boolean
   readonly printerIcon = printerIcon
+  readonly languages = languages
+  selected: string = ''
+  get title() {
+    return this.step === 1 ? this.t.language : this.t.welcome
+  }
   profile: ScreenProfile | null = null
   saving = false
   error = ''
@@ -93,12 +132,20 @@ export default class SetupWizard extends SettingsAccess {
     this.lifetime.abort()
   }
   private show(profile: ScreenProfile) {
-    if (profile.setupStep !== 0) {
+    if (profile.setupStep !== 0 && profile.setupStep !== 1) {
       this.$emit('close')
       return
     }
     this.profile = profile
+    this.selected = languages.find(([id]) => id === this.locale)?.[2] ?? 'en_US'
     this.$emit('open')
+    if (this.step === 1) {
+      this.$nextTick(() => {
+        const list = this.$refs.list as HTMLElement | undefined
+        const selected = list?.querySelector('button[aria-pressed="true"]')
+        selected?.scrollIntoView({ block: 'nearest' })
+      })
+    }
   }
   async load() {
     const session = this.connection
@@ -125,7 +172,8 @@ export default class SetupWizard extends SettingsAccess {
     try {
       const text = await this.configText(signal)
       if (!this.current(session)) return
-      const updated = patchSetup(text, prior, next)
+      const language = prior.setupStep === 1 && next === 2 ? this.selected : undefined
+      const updated = patchSetup(text, prior, next, language)
       if (!updated || !this.canChange || document.hidden) {
         this.error = this.words.changed
         return
@@ -134,8 +182,22 @@ export default class SetupWizard extends SettingsAccess {
       if (!this.current(session)) return
       const after = readProfile(await this.configText(signal))
       if (!this.current(session)) return
-      if (after.sn !== prior.sn || after.setupStep !== next || after.language !== prior.language) {
+      if (
+        after.sn !== prior.sn ||
+        after.setupStep !== next ||
+        after.language !== (language ?? prior.language)
+      ) {
         this.error = this.words.changed
+        return
+      }
+      if (language) {
+        // Apply Fluidd's usual locale preference. Only the panel document
+        // restarts, never the printer or Klipper.
+        await this.$typedDispatch('config/onLocaleChange', languageId(language))
+        if (this.current(session)) {
+          if (document.hidden) this.show(after)
+          else window.location.reload()
+        }
         return
       }
       this.show(after)
@@ -166,9 +228,27 @@ export default class SetupWizard extends SettingsAccess {
     gap: 16px;
     align-items: center;
   }
-  h1 {
+  .setup-path {
     flex: 1;
     min-width: 0;
+    small {
+      color: var(--muted);
+      display: block;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+    h1,
+    small {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+  .setup-back {
+    height: 100%;
+    width: clamp(78px, 20vw, 112px);
+  }
+  h1 {
     font-weight: 600;
     font-size: 24px;
     line-height: 1.25;
@@ -223,7 +303,16 @@ export default class SetupWizard extends SettingsAccess {
   overflow: auto;
   display: flex;
   flex-direction: column;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+.setup-languages {
+  display: grid;
+  width: min(600px, 100%);
+  gap: 12px;
+  grid-auto-rows: 64px;
 }
 .setup-intro {
   margin: auto 0;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { languageId, languages } from '../settingsLabels'
 import { patchSetup, readProfile } from '../settingsProfile'
 
 const data = {
@@ -11,6 +12,20 @@ const text = JSON.stringify(data)
 const profile = readProfile(text)
 
 describe('panel setup progress', () => {
+  it('accepts only native language tags when advancing from the language page', () => {
+    const raw = patchSetup(text, profile, 1)!
+    const prior = readProfile(raw)
+    for (const [id, , tag] of languages) {
+      expect(languageId(tag)).toBe(id)
+      expect(readProfile(patchSetup(raw, prior, 2, tag)!)).toMatchObject({
+        language: tag,
+        setupStep: 2
+      })
+    }
+    expect(patchSetup(raw, prior, 2, 'any')).toBeUndefined()
+    expect(patchSetup(raw, prior, 0, 'zh_CN')).toBeUndefined()
+    expect(patchSetup(text, profile, 1, 'zh_CN')).toBeUndefined()
+  })
   it('preserves other settings and writes only the requested step', () => {
     expect(JSON.parse(patchSetup(text, profile, 1)!)).toEqual({
       ...data,
