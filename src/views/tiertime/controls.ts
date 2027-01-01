@@ -1,6 +1,24 @@
 import { nozzleNumber, thermalIssue } from './printer'
 
 export type Section = 'motion' | 'thermal' | 'materials' | 'calibration'
+// Page access never grants permission to move a tool, feed filament or start calibration.
+// A job is different from being busy with a manual operation between prints.
+export function maintenanceTabs(state: {
+  safe: boolean
+  idle: boolean
+  activeJob: boolean
+  pending: boolean
+  hasExtruder: boolean
+}): Record<Section, boolean> {
+  const browse = state.safe && !state.pending && (state.idle || state.activeJob)
+  return {
+    motion: browse,
+    thermal: state.safe,
+    materials: browse && state.hasExtruder,
+    calibration: browse && state.idle && !state.activeJob
+  }
+}
+
 export type Axis = 'X' | 'Y' | 'Z'
 export type MaterialField = 'extrude' | 'standby' | 'melt' | 'drying_temperature'
 export const temperatureFields: MaterialField[] = [

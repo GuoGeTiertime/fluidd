@@ -99,7 +99,7 @@
       :title="jobWords.feedDetails"
       :back="jobWords.returnToPage"
       :action="jobWords.feedControls"
-      :disabled="!canFeed"
+      :disabled="!maintenance.materials"
       @close="homeDetail = null"
       @action="openFeedControls"
       ><span class="feed-fault">{{ feedFault || jobWords.noAlerts }}</span></dashboard-dialog
@@ -326,7 +326,7 @@
           :available="available"
           :landscape="landscape"
           :print-active="jobVisible"
-          :can-feed="canFeed"
+          :can-feed="maintenance.materials"
           :feed-fault="feedFault"
           @fault="homeDetail = 'feed'"
           @open="openDialog('temperature', $event)"
@@ -432,7 +432,7 @@
             class="tt-key"
             :aria-label="labels.material"
             :title="labels.feeding"
-            :disabled="!canFeed"
+            :disabled="!maintenance.materials"
             @click="selectMaterial()"
           >
             <screen-icon :src="icons.material" />
@@ -492,7 +492,7 @@ import ToolheadMixin from '@/mixins/toolhead'
 import type { ConfirmOptions } from '@/plugins/confirm'
 import type { CalibrationProgress } from './CalibrationControl'
 import { readScheme, saveScheme, type Scheme } from './colorScheme'
-import type { Section } from './controls'
+import { maintenanceTabs, type Section } from './controls'
 import { feedFaultText } from './feedFault'
 import { controllerNotice, heaterTitle, sensorNotices } from './homeStatus'
 import material from './icons/filament.svg'
@@ -651,7 +651,7 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
     }
     if (!finishedPrint(next, previous) || this.prompt || this.temperatureFault) return
     this.homeDetail = null
-    if (this.dialog === 'adjust') this.dialog = null
+    if (this.dialog === 'adjust' || this.panel) this.dialog = null
     if (!this.away) this.result = next
   }
   acknowledgeError() {
@@ -738,7 +738,7 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
     return feedFaultText(this.$typedState.printer.printer, this.jobWords)
   }
   openFeedControls() {
-    if (!this.canFeed) return
+    if (!this.maintenance.materials) return
     this.homeDetail = null
     this.selectMaterial()
   }
@@ -1088,7 +1088,7 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
   }
 
   selectMaterial(tool?: number) {
-    if (!this.canFeed) return
+    if (!this.maintenance.materials) return
     this.selectedTool = tool ?? null
     this.openDialog('feeding')
   }
@@ -1301,15 +1301,14 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
     this.sendGcode('TURN_OFF_HEATERS')
   }
 
-  get canFeed() {
-    return (
-      this.available &&
-      (this.idle || this.printerPaused) &&
-      this.$typedState.printer.printer.print_stats?.state !== 'printing' &&
-      !this.printPending &&
-      this.hasExtruder &&
-      !this.temperatureFault
-    )
+  get maintenance() {
+    return maintenanceTabs({
+      safe: this.available && !this.temperatureFault,
+      idle: this.idle,
+      activeJob: this.printActive,
+      pending: this.startPending || this.printPending,
+      hasExtruder: this.hasExtruder
+    })
   }
 
   get light() {
@@ -1352,9 +1351,9 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
       case 'temperature':
         return this.heaters.length > 0 || this.temperatureFault
       case 'feeding':
-        return this.canFeed
+        return this.maintenance.materials
       case 'maintenance':
-        return this.idle && !this.temperatureFault
+        return this.maintenance.motion
       case 'adjust':
         return this.printActive && !this.temperatureFault
     }
@@ -1378,8 +1377,8 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
       return this.socketReady
     }
     if (this.dialog === 'temperature' || this.dialog === 'adjust') return this.canOpen(this.dialog)
-    // A jog or a feed macro makes idle_timeout busy. Keep the controls visible but locked.
-    return this.available && !this.temperatureFault && (!this.printActive || this.printerPaused)
+    // Page visibility must not follow command availability during a job or a manual macro.
+    return this.available && !this.temperatureFault
   }
 
   @Watch('temperatureFault')

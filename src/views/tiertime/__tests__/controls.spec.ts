@@ -8,6 +8,7 @@ import {
   heatCommand,
   heatItems,
   jogDistance,
+  maintenanceTabs,
   materialState,
   profileCommand,
   profileState,
@@ -16,6 +17,44 @@ import {
 } from '../controls'
 import { bufferRows, feedMacro, readNote, viewedSlot, routeCommand, routeReady } from '../feeds'
 import { thermalIssue } from '../printer'
+
+describe('Maintenance navigation', () => {
+  const ready = { safe: true, idle: true, activeJob: false, pending: false, hasExtruder: true }
+  const job = { ...ready, idle: false, activeJob: true }
+
+  it('allows monitoring during a running or paused print without enabling calibration', () => {
+    expect(maintenanceTabs(job)).toEqual({
+      motion: true,
+      thermal: true,
+      materials: true,
+      calibration: false
+    })
+    expect(maintenanceTabs({ ...job, idle: true }).calibration).toBe(false)
+    expect(maintenanceTabs({ ...job, hasExtruder: false }).materials).toBe(false)
+    expect(maintenanceTabs(ready).calibration).toBe(true)
+  })
+
+  it('keeps startup, manual operations, unavailable controllers and thermal faults guarded', () => {
+    for (const state of [
+      { ...job, pending: true },
+      { ...ready, idle: false },
+      { ...ready, pending: true }
+    ]) {
+      expect(maintenanceTabs(state)).toEqual({
+        motion: false,
+        thermal: true,
+        materials: false,
+        calibration: false
+      })
+    }
+    expect(maintenanceTabs({ ...job, safe: false })).toEqual({
+      motion: false,
+      thermal: false,
+      materials: false,
+      calibration: false
+    })
+  })
+})
 
 function heater(key: string, maxTarget?: number, maxTemp = 3000, extra = {}) {
   return {

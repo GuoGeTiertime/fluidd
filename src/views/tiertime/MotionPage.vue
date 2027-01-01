@@ -130,6 +130,7 @@ export default class MotionPage extends ControlMixin {
     return [...directions(model?.jog_turn, !!model || this.supports('UI_MOVE')), 'Z-', 'Z+']
   }
   position(index: number) {
+    if (!this.active) return '—'
     const value = this.machine.toolhead?.position?.[index]
     return Number.isFinite(value) ? value.toFixed(2) : '—'
   }

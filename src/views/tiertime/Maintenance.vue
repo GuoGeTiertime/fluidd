@@ -49,7 +49,7 @@
             type="button"
             :class="{ chosen: visibleSection === entry.key }"
             :aria-pressed="visibleSection === entry.key"
-            :disabled="!allowed(entry.key)"
+            :disabled="!tabs[entry.key]"
             :data-section="entry.key"
             @click="select(entry.key)"
           >
@@ -236,7 +236,7 @@
 import { Component, Prop, Watch } from 'vue-property-decorator'
 import CalibrationPage from './CalibrationPage.vue'
 import ControlMixin from './ControlMixin'
-import { record, timerState } from './controls'
+import { maintenanceTabs, record, timerState } from './controls'
 import type { Section } from './controls'
 import calibrateIcon from './icons/calibrate.svg'
 import filamentIcon from './icons/filament.svg'
@@ -323,6 +323,7 @@ export default class Maintenance extends ControlMixin {
   @Watch('active')
   prepareGraph() {
     clearTimeout(this.prepareOverview)
+    if (this.printing || this.paused) return
     if (this.cache && this.isMaterials && this.active && this.buffered && !this.sensorsVisited) {
       // Prepare the overview only after the operator settles on the feed page.
       // The optical subscription itself still requires a visit to diagnostics.
@@ -402,6 +403,8 @@ export default class Maintenance extends ControlMixin {
     if (
       !this.active ||
       this.start !== 'motion' ||
+      this.printing ||
+      this.paused ||
       !this.cache ||
       (this.visited.includes('calibration') && this.visited.includes('thermal'))
     ) {
@@ -500,14 +503,18 @@ export default class Maintenance extends ControlMixin {
       | 'calibrationTitle'
   }
 
-  allowed(section: Section) {
-    if (section === 'thermal') return this.safe
-    if (section === 'materials') return this.hasExtruder && this.feedAllowed
-    return this.idle
+  get tabs() {
+    return maintenanceTabs({
+      safe: this.safe,
+      idle: this.idle,
+      activeJob: this.printing || this.paused,
+      pending: this.pending,
+      hasExtruder: this.hasExtruder
+    })
   }
 
   select(section: Section) {
-    if (!this.allowed(section) || this.current === section) return
+    if (!this.tabs[section] || this.current === section) return
     if (section === 'materials') {
       this.fromMaintenance = true
       this.restSheets = true
@@ -526,14 +533,20 @@ export default class Maintenance extends ControlMixin {
 
   goBack() {
     if (this.isMaterials && this.sub === 'sensors') this.sub = 'materials'
-    else if (this.isMaterials && this.fromMaintenance && this.idle) this.select('motion')
+    else if (this.isMaterials && this.fromMaintenance && this.tabs.motion) this.select('motion')
     else this.$emit('exit')
   }
 
   @Watch('printing')
   @Watch('paused')
-  closeForPrint() {
-    if (this.current !== 'thermal' && (this.printing || (this.paused && !this.isMaterials))) {
+  closeUnsafeTask() {
+    if (!this.active || (!this.printing && !this.paused)) return
+    // Discard a calibration or an unfinished feed operation on a remote start/resume.
+    // Coordinates and the filament overview can stay visible with their actions locked.
+    if (
+      this.current === 'calibration' ||
+      (this.printing && this.isMaterials && (this.nested || this.deep || this.sensors))
+    ) {
       this.$emit('exit')
     }
   }
