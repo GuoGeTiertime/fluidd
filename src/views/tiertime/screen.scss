@@ -60,7 +60,7 @@
   min-height: 0;
   max-height: calc(100dvh - 130px);
 }
-// The panel keeps Fluidd's own connection, navigation and emergency controls reachable.
+// In a regular browser leave room for Fluidd's header and footer.
 .tt-device {
   container-type: size;
   display: grid;
@@ -82,7 +82,7 @@
 .tt-device.tt-deep {
   grid-template: 'page' minmax(0, 1fr) / minmax(0, 1fr);
 }
-// The dedicated touchscreen has a full-height viewport and its own stop key.
+// The dedicated touchscreen has a full-height viewport.
 .tt-device.tt-local-panel {
   position: fixed;
   inset: 0;
@@ -93,7 +93,6 @@
   overflow: hidden;
   z-index: 5;
   transform: translateZ(0);
-  --stop-space: clamp(64px, 8.6vh, 88px);
   > .tt-home,
   > .tt-print-settings,
   > .tt-files,
@@ -120,12 +119,6 @@
     z-index: 1;
     background: var(--bg);
   }
-  &.tt-deep {
-    padding-bottom: var(--stop-space);
-    > .calibration-operation {
-      margin-bottom: calc(-1 * var(--stop-space));
-    }
-  }
   ::v-deep .tt-nav,
   ::v-deep .tt-maint .work-header,
   ::v-deep .tt-maint .sub-header,
@@ -147,24 +140,18 @@
     text-align: right;
     contain: paint;
   }
-  ::v-deep .tt-nav .tt-tabs {
-    padding-right: 16.6667%;
-  }
   // WebKit otherwise repaints the entire rotated surface for each transition frame.
   ::v-deep button {
     transition: none !important;
   }
 }
-.tt-device.tt-local-panel.tt-landscape {
-  ::v-deep .tt-nav .tt-tabs {
-    padding: 8px 8px var(--stop-space);
-  }
-}
 // The embedded viewport is exactly as wide as the panel. WPE on the LCD can
 // drop padding and custom-property lengths expressed in container units.
 .tt-device.tt-local-panel.tt-portrait {
-  // The portrait navigation occupies exactly the reserved emergency strip.
-  // Keep the grid stable when entering a detail view and park only its buttons.
+  // Keep the grid stable while a detail view covers both the page and the parked tabs.
+  > .tt-nav-parked ~ .tt-stage {
+    grid-row: 1 / -1;
+  }
   ::v-deep .tt-nav {
     transform: translateZ(0);
     will-change: transform;

@@ -431,30 +431,8 @@
   }
 }
 
-// Leave space for the independent stop key on the embedded panel.
-@media (min-width: 520px) and (min-height: 840px) {
-  .tt-local-panel.tt-portrait .tt-maint.tt-calibration {
-    --cal-bottom: clamp(24px, calc(100vh - var(--stop-space) - 850px), 112px);
-  }
-}
-// The portrait panel already reserves the stop row. In landscape the XYZ
-// action is right aligned, so its left side can share space with the stop key.
 .tt-local-panel.tt-portrait .tt-maint.tt-calibration .xyz-page {
   --cal-bottom: 24px;
-}
-@media (min-width: 800px) and (min-height: 550px) {
-  .tt-device.tt-local-panel.tt-landscape.tt-deep:has(.xyz-page .xyz-action) {
-    padding-bottom: 0;
-  }
-}
-
-@media (min-width: 800px) and (min-height: 590px) {
-  .tt-device.tt-local-panel.tt-landscape.tt-deep:has(.xyz-jog) {
-    padding-bottom: 0;
-    .xyz-page .cal-viewport {
-      margin-bottom: 40px;
-    }
-  }
 }
 
 // Keep the Calibration / Diagnostics switch above the scrolling list.

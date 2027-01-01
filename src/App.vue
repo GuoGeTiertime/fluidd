@@ -17,6 +17,7 @@
       />
 
       <app-bar
+        :hide-emergency-stop="phoneScreen"
         @toolsdrawer="handleToolsDrawerChange"
         @navdrawer="handleNavDrawerChange"
       />
@@ -30,12 +31,8 @@
       :timeout="flashMessageState.timeout"
     />
 
-    <panel-stop
-      v-if="localPanel && socketReady"
-      @stop="emergencyStop()"
-    />
     <v-btn
-      v-else-if="isMobileViewport && socketReady"
+      v-if="isMobileViewport && socketReady && !localPanel && !phoneScreen"
       fab
       fixed
       bottom
@@ -156,7 +153,6 @@ import MmuEditTtgMapDialog from './components/widgets/mmu/MmuEditTtgMapDialog.vu
     }
   },
   components: {
-    PanelStop: () => import('@/views/tiertime/PanelStop.vue'),
     SpoolSelectionDialog,
     FileSystemDownloadDialog,
     FileSystemUploadDialog,
@@ -182,14 +178,12 @@ export default class App extends Mixins(StateMixin, FilesMixin, BrowserMixin) {
     return this.$route.name === 'screen' && isPanel(this.$route.query.panel)
   }
 
+  get phoneScreen() {
+    return this.$route.name === 'screen' && !this.localPanel && isPhone(this)
+  }
+
   get phoneSetup() {
-    return (
-      !this.socketReady &&
-      this.$route.name === 'screen' &&
-      !this.localPanel &&
-      isPhone(this) &&
-      needsPhoneSetup()
-    )
+    return !this.socketReady && this.phoneScreen && needsPhoneSetup()
   }
 
   @Watch('localPanel', { immediate: true })

@@ -444,7 +444,7 @@
   }
 }
 
-// Portrait screens keep the lowest touch row above Fluidd's emergency stop.
+// Compact controls for narrow screens.
 @container (max-width:600px) {
   .tt-maint {
     --gap: 8px;

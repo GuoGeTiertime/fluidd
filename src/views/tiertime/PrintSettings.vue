@@ -296,9 +296,6 @@ export default class PrintSettings extends ControlMixin {
     overflow-wrap: anywhere;
   }
 }
-.tt-local-panel .tt-print-settings {
-  padding-bottom: var(--stop-space);
-}
 @container (max-height:420px) {
   .tt-phone.tt-landscape .tt-print-settings.print-wide {
     padding: 6px 10px;

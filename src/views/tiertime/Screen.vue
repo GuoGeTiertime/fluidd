@@ -1406,7 +1406,7 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
 html.tt-panel-document {
   overflow-y: hidden;
 }
-/* A persistent PWA reload prompt must never share the navigation or stop strip. */
+/* Keep the persistent PWA reload prompt clear of the navigation. */
 html:not(.tt-offer-reload) .tt-panel-reload {
   display: none;
 }
@@ -1421,9 +1421,6 @@ html.tt-panel-document .v-snack--bottom.v-snack--right .v-snack__wrapper {
 html.tt-panel-document .v-snack--bottom.v-snack--right .v-snack__action button {
   min-height: 48px;
 }
-html.tt-panel-document .v-dialog__content {
-  padding-bottom: clamp(64px, 8.6vh, 88px);
-}
 html.tt-panel-document .v-dialog:not(.v-dialog--fullscreen) {
   max-height: calc(100% - 32px);
 }
@@ -1431,21 +1428,13 @@ html.tt-panel-document .v-dialog:not(.v-dialog--fullscreen) {
   border-radius: 20px;
   box-shadow: none;
 }
-/* Leave Fluidd's floating emergency stop clear of Tiertime dialogs on phones. */
 @media (max-width: 599.98px) {
   html:not(.tt-panel-document) .v-dialog:not(.v-dialog--fullscreen):has(> .tt-pad) {
-    margin-block: 12px 64px;
-    max-height: calc(100dvh - 76px);
+    margin-block: 12px;
+    max-height: calc(100dvh - 24px);
   }
   html:not(.tt-panel-document) .v-dialog > :is(.feed-sheet, .tt-light-sheet, .light-calibration) {
     max-height: inherit;
-  }
-}
-/* At smaller portrait heights keep the reserved space for emergency stop. */
-@media (min-height: 960px), (min-width: 760px) and (orientation: landscape) {
-  html.tt-panel-document .tt-confirm-panel.v-dialog {
-    position: relative;
-    top: clamp(32px, 4.3vh, 44px);
   }
 }
 </style>

@@ -8,7 +8,7 @@
   >
     <section
       class="tt-pad panel-choice"
-      :class="{ 'choice-wide': wide, 'choice-local': local, 'choice-large': large }"
+      :class="{ 'choice-wide': wide, 'choice-large': large }"
       role="dialog"
       aria-modal="true"
       :aria-label="title"
@@ -40,7 +40,6 @@
 </template>
 <script lang="ts">
 import { Component, Prop, Vue } from 'vue-property-decorator'
-import { isPanel } from './panelSession'
 
 @Component
 export default class PanelChoice extends Vue {
@@ -51,9 +50,6 @@ export default class PanelChoice extends Vue {
   @Prop({ type: Number, default: -1 }) readonly selected!: number
   @Prop(Boolean) readonly wide!: boolean
   @Prop(Boolean) readonly large!: boolean
-  get local() {
-    return isPanel(this.$route.query.panel)
-  }
 }
 </script>
 <style scoped lang="scss">
@@ -117,16 +113,6 @@ export default class PanelChoice extends Vue {
   }
   &.choice-wide .choice-cancel {
     max-width: 224px;
-    align-self: flex-end;
-  }
-  // Keep the stop key accessible above detached Vuetify overlays.
-  &.choice-local:not(.choice-wide) .choice-cancel {
-    width: calc(100% - 16.667vw);
-  }
-}
-@media (max-width: 599.98px) {
-  .tt-pad.panel-choice:not(.choice-local) .choice-cancel {
-    width: calc(100% - 50px);
     align-self: flex-end;
   }
 }

@@ -7,7 +7,7 @@ Fluidd 原首页保持不变。连接打印机后，点击侧栏的 Tiertime 图
 ## 竖屏入口
 
 将本机横向输出、面板竖装的浏览器地址设为 `/tiertime-portrait.html`。该入口用同源
-iframe 将完整的 Fluidd 页面逆时针旋转 90°，隐藏 Fluidd 顶栏，急停入口固定在底部右侧。页面本身已是竖向时不再旋转。
+iframe 将完整的 Fluidd 页面逆时针旋转 90°，隐藏 Fluidd 顶栏。页面本身已是竖向时不再旋转。
 普通浏览器继续使用 `/#/screen`，不需要配置设备地址、改动系统显示或校准触摸输入。
 独立入口需要服务器允许同源 iframe，适用于以当前站点为根目录的部署。
 
@@ -15,6 +15,8 @@ iframe 将完整的 Fluidd 页面逆时针旋转 90°，隐藏 Fluidd 顶栏，�
 `ResizeObserver` 监听自身尺寸。宽度不小于高度且达到 760 个 CSS 像素时使用横版。手机在高度小于 460、宽度至少 450 个 CSS 像素时也使用横版。手机横屏在 Fluidd 工具栏和底部状态栏之间保留可点击的导航和主页操作区。
 独立触屏必须在 iframe 内，且 `panel=portrait` 或入口的 `data-tiertime-panel="portrait"` 至少满足一项，详见 [panelSession.ts](./panelSession.ts)。
 横竖版取决于面板尺寸。手机向导和连接标签另用 [phoneSetup.ts](./phoneSetup.ts) 的移动浏览器、窄视口和小尺寸触控判定。独立面板优先使用设备界面。
+
+独立触屏和手机上的 Tiertime 控制页不显示急停按钮。设备旁使用实体急停按钮。手机横竖屏使用同一规则，离开 `/#/screen` 后恢复 Fluidd 原有的急停入口。桌面版保留顶栏急停。打印任务的停止按钮及确认框独立于急停。
 
 ## 合并上游时
 
@@ -24,6 +26,7 @@ iframe 将完整的 Fluidd 页面逆时针旋转 90°，隐藏 Fluidd 顶栏，�
 | --- | --- |
 | `src/router/index.ts` | 路由 `screen` 加载 `@/views/tiertime/Screen.vue` |
 | `src/components/layout/AppNavDrawer.vue` | 首页下方指向 `screen` 的菜单项 |
+| `src/components/layout/AppBar.vue` | 通过 `hideEmergencyStop` 控制手机横屏时的顶栏急停，默认保留 |
 | `src/locales/en.yaml` | `app.general.title.screen` 标题 |
 | `src/App.vue` | 独立面板隐藏外层导航、启用按页订阅并由面板处理断连。手机离线时仅在面板路由保留连接入口 |
 | `src/api/socketActions.ts` | 允许替换订阅时单独处理返回的快照，`printerObjectsQuery` 用于只读刷新和设置回读 |
@@ -160,7 +163,7 @@ Moonraker 的文件上传没有原子比较并替换保证，避免原生程序�
 ## 网络
 
 [网络页](./NetworkPage.vue) 对照 ScreenQML 的 `NetworkDashboard.qml`、`LandscapeNetworkView.qml` 和触屏键盘。
-从底部或侧边的「网络」进入。独立竖屏保持 600 × 936 的内容区域和 88 像素导航栏，右下角始终保留急停。
+从底部或侧边的「网络」进入。600 × 1024 独立竖屏保持 600 × 936 的内容区域和 88 像素导航栏，五个入口均分宽度。
 电脑和手机沿用 Fluidd 布局，按面板的实际尺寸在横版和竖版之间切换。
 
 | 页面 | 查看和操作 |
@@ -190,4 +193,5 @@ pnpm run build
 ```
 
 界面回归时，用模拟设备检查待机、打印、暂停、取消确认、温度异常和断连。分别检查单喷头六区热床、
-双喷头、没有供料器或灯光的配置，以及手机竖屏下的急停按钮位置。
+双喷头、没有供料器或灯光的配置。检查独立面板和手机横竖屏下的 Tiertime 页没有急停按钮，
+手机切回 Fluidd 仪表板后急停入口恢复，电脑端顶栏急停始终保留。检查按钮是否显示即可，勿在真机上触发急停。

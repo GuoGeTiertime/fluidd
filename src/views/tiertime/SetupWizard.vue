@@ -341,23 +341,19 @@ export default class SetupWizard extends SettingsAccess {
       border: none;
     }
   }
-  footer {
-    margin-right: calc(16.6667vw - 24px);
-    button {
-      height: 100%;
-      flex: 1;
-    }
+  footer button {
+    height: 100%;
+    flex: 1;
   }
   &.wide footer.shared {
-    width: min(760px, calc(100% - 100px));
+    width: min(760px, 100%);
     .setup-next {
       flex: 0 0 38%;
     }
   }
   &.wide footer {
-    width: min(440px, calc(100% - 100px));
+    width: min(440px, 100%);
     justify-self: end;
-    margin: 0;
   }
 }
 .setup-progress {
@@ -411,9 +407,6 @@ export default class SetupWizard extends SettingsAccess {
     padding: 8px 12px;
     grid-template-rows: 52px 4px minmax(0, 1fr) 64px;
     gap: 10px;
-    footer {
-      margin-right: 16.6667vw;
-    }
     h1,
     button {
       font-size: 17px;

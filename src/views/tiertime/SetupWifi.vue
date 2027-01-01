@@ -331,11 +331,8 @@ export default class SetupWifi extends NetworkAccess {
 .setup-keys.tt-network {
   grid-area: auto;
   position: absolute;
-  inset: 0 0 var(--stop-space);
+  inset: 0;
   z-index: 3;
-  &.net-wide {
-    inset: 0 0 0 clamp(92px, 10.94vw, 112px);
-  }
 }
 @media (max-width: 480px), (max-height: 540px) {
   .wifi-summary,

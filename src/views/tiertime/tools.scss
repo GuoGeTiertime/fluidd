@@ -1,5 +1,4 @@
-// ScreenQML MaintTools, MaintStaticFrame and SensorStatusView. The local panel
-// reserves its independent emergency button outside this frame.
+// ScreenQML MaintTools, MaintStaticFrame and SensorStatusView.
 .tt-maint.tt-calibration {
   .diagnostics-hub {
     grid-template-columns: repeat(2, minmax(0, 1fr));

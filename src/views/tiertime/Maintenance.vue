@@ -620,7 +620,7 @@ export default class Maintenance extends ControlMixin {
 }
 .tt-wait-feed {
   position: absolute;
-  inset: 0 0 var(--stop-space) 0;
+  inset: 0;
   z-index: 2;
   background: var(--bg);
   display: flex;

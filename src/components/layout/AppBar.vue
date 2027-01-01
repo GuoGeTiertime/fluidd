@@ -42,7 +42,7 @@
         />
       </div>
 
-      <div v-if="socketReady && !isMobileViewport">
+      <div v-if="socketReady && !isMobileViewport && !hideEmergencyStop">
         <v-tooltip bottom>
           <template #activator="{ on, attrs }">
             <app-btn
@@ -228,7 +228,7 @@
 </template>
 
 <script lang="ts">
-import { Component, Mixins } from 'vue-property-decorator'
+import { Component, Mixins, Prop } from 'vue-property-decorator'
 import { SocketActions } from '@/api/socketActions'
 import UserPasswordDialog from '@/components/settings/auth/UserPasswordDialog.vue'
 import PendingChangesDialog from '@/components/settings/PendingChangesDialog.vue'
@@ -253,6 +253,8 @@ import AppUploadAndPrintBtn from './AppUploadAndPrintBtn.vue'
   }
 })
 export default class AppBar extends Mixins(StateMixin, ServicesMixin, FilesMixin, BrowserMixin) {
+  @Prop(Boolean) readonly hideEmergencyStop!: boolean
+
   menu = false
   userPasswordDialogOpen = false
   pendingChangesDialogOpen = false

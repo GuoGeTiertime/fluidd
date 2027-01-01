@@ -8,7 +8,7 @@
   >
     <div
       class="tt-pad tt-network material-keyboard"
-      :class="{ 'material-wide': wide, 'material-device': local }"
+      :class="{ 'material-wide': wide }"
     >
       <network-keyboard
         :input="input"
@@ -28,7 +28,6 @@ import { Component, Prop, Vue } from 'vue-property-decorator'
 import type { Keyboard } from './network'
 import NetworkKeyboard from './NetworkKeyboard.vue'
 import { networkLabels } from './networkLabels'
-import { isPanel } from './panelSession'
 @Component({ components: { NetworkKeyboard } })
 export default class MaterialKeyboard extends Vue {
   @Prop(Boolean) readonly hideBack!: boolean
@@ -44,9 +43,6 @@ export default class MaterialKeyboard extends Vue {
   get words() {
     const labels = networkLabels(this.$i18n.locale)
     return this.accept ? { ...labels, confirm: this.accept } : labels
-  }
-  get local() {
-    return isPanel(this.$route.query.panel)
   }
   get input(): Keyboard {
     return {
@@ -154,17 +150,6 @@ export default class MaterialKeyboard extends Vue {
   &:not(.material-wide) .net-keyboard > .net-line {
     min-height: 64px;
   }
-  // Leave the bottom-left Fluidd stop control clear on small screens.
-  @media (max-width: 599.98px) {
-    &:not(.material-device) .net-key-actions {
-      width: 100%;
-      max-width: calc(100% - 56px);
-      justify-self: end;
-    }
-  }
-  &.material-device:not(.material-wide) .net-key-actions {
-    margin-right: 16.667vw;
-  }
   &.material-wide {
     .net-keyboard {
       padding: 12px;
@@ -232,12 +217,6 @@ export default class MaterialKeyboard extends Vue {
         width: min(160px, 40%);
       }
     }
-  }
-}
-@media (orientation: landscape) and (max-width: 759px) {
-  .tt-pad.tt-network.material-keyboard.material-device.material-wide .net-key-actions {
-    margin-right: 16.667vw;
-    width: min(400px, 80%);
   }
 }
 @media (orientation: portrait) and (max-height: 630px) {
