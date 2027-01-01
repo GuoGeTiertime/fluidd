@@ -218,3 +218,54 @@
     }
   }
 }
+
+@container (max-height:365px) {
+  .tt-phone .file-details.detail-wide {
+    padding: var(--pad-file);
+    gap: 2px;
+    header,
+    footer {
+      gap: var(--pad-file);
+    }
+    header {
+      h2 {
+        font-size: 15px;
+        margin-top: 2px;
+      }
+      span {
+        font-size: 12px;
+      }
+    }
+    .detail-scroll {
+      min-height: 34px;
+      gap: 8px;
+      scrollbar-width: thin;
+    }
+    .detail-name {
+      font-size: 15px;
+      line-height: 1.25;
+    }
+    .detail-grid {
+      gap: 8px;
+      > div {
+        font-size: 14px;
+        span {
+          font-size: 12px;
+          margin-bottom: 0;
+        }
+      }
+    }
+    .file-warning {
+      font-size: 13px;
+    }
+    footer button {
+      min-width: 0;
+      min-height: var(--key);
+      font-size: 14px;
+    }
+    .file-warning + footer button:disabled {
+      height: 34px;
+      min-height: 34px;
+    }
+  }
+}
