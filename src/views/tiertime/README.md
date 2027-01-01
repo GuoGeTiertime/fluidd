@@ -20,6 +20,8 @@ iframe 将完整的 Fluidd 页面逆时针旋转 90°，隐藏 Fluidd 顶栏。�
 
 ## 合并上游时
 
+升级正式版时，按 [Tiertime 官方版本合并流程](../../../tiertime/UPGRADE.md) 选择标签、创建测试分支并验证合并结果。
+
 保留本目录、`tiertime/network/` 可选服务、独立入口 `public/tiertime-portrait.html` 和以下接入点。组件通过路由按需加载，沿用 Fluidd 的 Vuex 数据和 Moonraker 连接。
 
 | 上游文件 | 保留内容 |
