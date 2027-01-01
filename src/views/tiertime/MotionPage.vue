@@ -76,7 +76,11 @@
           {{ key.replace('-', '−') }}
           <small v-if="i > 3">{{ i === 4 ? ui.upper : ui.lower }}</small>
         </button>
-        <span class="center">XY</span>
+        <span
+          class="center"
+          :data-step="distance + ' mm'"
+          >XY</span
+        >
         <span class="z-position">Z <span>{{ position(2) }}</span></span>
       </div>
     </div>
@@ -549,6 +553,58 @@ export default class MotionPage extends ControlMixin {
     .motion-notice,
     .large-move {
       font-size: 14px;
+    }
+  }
+}
+@container (min-height:440px) {
+  .tt-landscape .motion-page .pad {
+    align-content: center;
+  }
+}
+// Leave all six direction keys visible while settings scroll independently.
+@container (max-height:420px) {
+  .tt-phone.tt-landscape .motion-page {
+    padding: 4px 6px;
+    gap: 8px;
+    .motion-settings {
+      font-size: 14px;
+      gap: 5px;
+      button {
+        height: 40px;
+        font-size: 15px;
+      }
+    }
+    .coordinates,
+    .coordinates > span,
+    .steps {
+      gap: 4px;
+    }
+    .pad {
+      grid-template-rows: repeat(3, minmax(40px, 1fr));
+      gap: 4px;
+      .jog {
+        font-size: 14px;
+        line-height: 1.1;
+        gap: 1px;
+        padding: 0;
+      }
+      .work-icon {
+        height: clamp(18px, 9cqh, 30px);
+        width: clamp(18px, 9cqh, 30px);
+      }
+    }
+    .center {
+      font-size: 16px;
+      &::after {
+        content: attr(data-step);
+        font-size: 12px;
+        white-space: nowrap;
+        color: var(--blue);
+      }
+    }
+    .z-position {
+      font-size: 14px;
+      gap: 1px;
     }
   }
 }

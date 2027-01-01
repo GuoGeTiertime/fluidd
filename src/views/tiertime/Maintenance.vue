@@ -985,4 +985,31 @@ export default class Maintenance extends ControlMixin {
     gap: 6px;
   }
 }
+@container (max-height:420px) {
+  .tt-device.tt-phone.tt-landscape .tt-maint.tt-classic {
+    .work-header:not(.materials-header) {
+      height: 48px;
+      grid-template-columns: minmax(0, 1fr);
+      padding: 4px 6px;
+      .ttl {
+        display: none;
+      }
+    }
+    .main-tabs {
+      gap: 4px;
+      button {
+        min-height: 40px;
+        font-size: 13px;
+        gap: 0;
+      }
+      .work-icon {
+        width: 18px;
+        height: 18px;
+      }
+    }
+    .tt-motion .sub-header {
+      display: none;
+    }
+  }
+}
 </style>
