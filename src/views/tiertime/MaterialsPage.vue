@@ -1599,4 +1599,26 @@ export default class MaterialsPage extends ControlMixin {
     display: none;
   }
 }
+@container (max-height:360px) {
+  .tt-phone.tt-landscape .sensor-page {
+    --margin: 8px;
+    .detail-header {
+      min-height: 52px;
+      padding-block: 4px;
+      h1 {
+        font-size: 18px;
+        line-height: 1.2;
+      }
+      small {
+        display: none;
+      }
+      button {
+        min-height: 44px;
+      }
+    }
+    .sensor-area {
+      padding-bottom: 6px;
+    }
+  }
+}
 </style>

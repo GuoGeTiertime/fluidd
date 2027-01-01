@@ -365,4 +365,31 @@ export default class FeedSensors extends ControlMixin {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+@container (max-height:360px) {
+  .tt-phone.tt-landscape .feed-sensor-card {
+    --sensor-gap: 6px;
+    header,
+    header button {
+      min-height: 44px;
+    }
+    header h2 {
+      font-size: 18px;
+    }
+    header button {
+      width: 104px;
+      font-size: 16px;
+    }
+    .feed-block {
+      gap: 4px;
+      font-size: 15px;
+      line-height: 20px;
+    }
+    .sensor-grid .feed-signal {
+      padding: 4px;
+      min-height: 48px;
+      font-size: 15px;
+      line-height: 19px;
+    }
+  }
+}
 </style>
