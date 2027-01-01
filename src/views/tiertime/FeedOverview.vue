@@ -906,4 +906,32 @@ export default class FeedOverview extends ControlMixin {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+// On a short phone the graph viewport alone is smaller than one channel.
+// Scroll the heading and footer with it so a whole node can be inspected.
+@container (max-height:300px) {
+  .tt-phone.tt-landscape .feed-overview {
+    overflow: auto;
+    scrollbar-width: thin;
+    overscroll-behavior: contain;
+    header {
+      flex-direction: column;
+      height: auto;
+      align-items: stretch;
+      gap: 0;
+      padding-bottom: 4px;
+      small {
+        white-space: normal;
+      }
+    }
+    .graph {
+      flex: none;
+      overflow: visible;
+      align-items: start;
+    }
+    .feed-group.manual {
+      min-height: 220px;
+    }
+  }
+}
 </style>
