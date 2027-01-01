@@ -1,9 +1,5 @@
 <template>
-  <section
-    class="feed-overview"
-    :inert="visible ? null : ''"
-    :aria-hidden="!visible"
-  >
+  <section class="feed-overview">
     <header>
       <div>{{ w.spoolTitle.replace('%1', String(slots)) }}</div>
       <small :class="{ warn: !ready }">{{

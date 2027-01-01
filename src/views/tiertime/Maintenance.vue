@@ -841,6 +841,23 @@ export default class Maintenance extends ControlMixin {
     width: 112px;
   }
 }
+.tt-device.tt-local-panel .tt-maint.tt-filament .materials-header {
+  .material-tabs button {
+    contain: strict;
+    font-weight: 500;
+    filter: none;
+    box-shadow: none;
+    transform: translateZ(0);
+    &.chosen {
+      outline: 1px solid var(--blue);
+      outline-offset: -2px;
+    }
+  }
+  .ttl {
+    min-width: 0;
+    contain: layout paint;
+  }
+}
 .tt-device.tt-portrait .tt-maint:is(.tt-thermal, .tt-calibration) .sub-header {
   display: flex;
   flex-direction: column;

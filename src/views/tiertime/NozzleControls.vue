@@ -11,11 +11,11 @@
           :tile="item"
           :caption="heatCaption(item, landscape)"
           :wide="landscape"
-          :enabled="safe && !pending"
+          :enabled="present && safe && !pending"
           :live="live"
           :printer-key="printerKey"
           @editing="keypad = $event"
-          @apply="applyHeat"
+          @apply="setTemperature"
         />
       </div>
       <panel-pager
@@ -39,10 +39,7 @@
           class="feed-notice"
           role="status"
         >
-          {{
-            problem(tool) ||
-            (macro ? words.operationHint : ui.minExtrude + ' · ' + minExtrusion(tool) + ' °C')
-          }}
+          {{ availability.message }}
         </div>
       </div>
       <div
@@ -55,7 +52,7 @@
           type="button"
           :aria-pressed="step === length"
           :disabled="pending || step > limit(tool)"
-          @click="length = step"
+          @click="present && (length = step)"
           >{{ step }} mm</button
         >
       </div>
@@ -66,7 +63,7 @@
             :key="index"
             type="button"
             :class="{ 'main-key': i === 0 }"
-            :disabled="!canRequest(index)"
+            :disabled="!availability.extrude.includes(index)"
             @click="move(index, false)"
             >{{ i ? words.extrude2 : words.extrude1 }}</button
           >
@@ -75,14 +72,14 @@
           <button
             type="button"
             class="main-key"
-            :disabled="!canRequest(tool)"
+            :disabled="!availability.extrude.includes(tool)"
             @click="move(tool, false)"
             >{{ words.extrudeT }}{{ tool }}</button
           >
           <button
             v-if="!buffered"
             type="button"
-            :disabled="!command(tool, true)"
+            :disabled="!availability.withdraw"
             @click="move(tool, true)"
             >{{ words.retractT }}{{ tool }}</button
           >
@@ -95,7 +92,15 @@
 import { Component, Inject, Prop, Watch } from 'vue-property-decorator'
 import { SocketActions } from '@/api/socketActions'
 import ControlMixin from './ControlMixin'
-import { feedLengths, hardwareLimit, integer, numberValue, record, toolKey } from './controls'
+import {
+  feedLengths,
+  hardwareLimit,
+  integer,
+  numberValue,
+  record,
+  toolKey,
+  type HeatItem
+} from './controls'
 import { bufferRows, feedMacro } from './feeds'
 import HeatTile from './HeatTile.vue'
 import { finishCommand, type NozzleProgress } from './nozzleProgress'
@@ -108,6 +113,7 @@ import { visiblePage } from './thermalLayout'
 
 @Component({ components: { HeatTile, PanelPager } })
 export default class NozzleControls extends ControlMixin {
+  @Prop({ type: Boolean, required: true }) readonly active!: boolean
   @Prop({ type: Number, required: true }) readonly tool!: number
   @Prop({ type: Boolean, required: true }) readonly landscape!: boolean
   @Prop({ type: Object, required: true }) readonly localTemperatures!: Record<
@@ -139,9 +145,47 @@ export default class NozzleControls extends ControlMixin {
     return this.tools.slice(start, start + this.size)
   }
   keypad = false
-  get visibleRows() {
+  hidden = document.hidden
+  get present() {
+    return this.active && !this.hidden
+  }
+  visibleRows: HeatItem[] = []
+  @Watch('liveRows', { immediate: true })
+  displayRows(rows?: HeatItem[]) {
+    if (rows) this.visibleRows = rows
+  }
+  get liveRows() {
+    if (!this.present) return
     const rows = this.keypad ? this.heatOptions : this.heatRows
     return this.visibleTools.flatMap(index => rows.filter(item => item.key === toolKey(index)))
+  }
+  // Freeze display state, never the command checks in move() and applyHeat().
+  availability = { message: '', extrude: [] as number[], withdraw: false }
+  @Watch('actions', { immediate: true })
+  displayActions(actions?: typeof this.availability) {
+    if (actions) this.availability = actions
+  }
+  get actions() {
+    if (!this.present) return
+    const tools = this.multiple ? this.extrusionTools : [this.tool]
+    return {
+      message:
+        this.problem(this.tool) ||
+        (this.macro
+          ? this.words.operationHint
+          : this.ui.minExtrude + ' · ' + this.minExtrusion(this.tool) + ' °C'),
+      extrude: tools.filter(index => this.canRequest(index)),
+      withdraw: !this.buffered && !!this.command(this.tool, true)
+    }
+  }
+  setTemperature(key: string, value: number) {
+    if (
+      this.present &&
+      !document.hidden &&
+      this.visibleTools.some(index => toolKey(index) === key)
+    ) {
+      this.applyHeat(key, value)
+    }
   }
   mounted() {
     this.resize = new ResizeObserver(() => {
@@ -158,11 +202,21 @@ export default class NozzleControls extends ControlMixin {
     this.setupPrompt?.abort()
   }
   visibility() {
-    if (document.hidden) {
-      this.resetProgress()
-      this.setupPrompt?.abort()
-      this.cancelConfirmation()
+    this.hidden = document.hidden
+  }
+  @Watch('present')
+  activity() {
+    if (this.present) {
+      this.resize?.observe(this.$el)
+      this.followTool()
+      return
     }
+    this.resize?.disconnect()
+    this.resetProgress()
+    this.setupPrompt?.abort()
+    this.cancelConfirmation()
+    this.keypad = false
+    this.length = 50
   }
   @Watch('tool')
   @Watch('size')
@@ -171,7 +225,7 @@ export default class NozzleControls extends ControlMixin {
     this.page = Math.floor(Math.max(0, this.tools.indexOf(this.tool)) / this.size)
   }
   nextTool() {
-    if (!this.pending && !this.singleTool) {
+    if (this.present && !this.pending && !this.singleTool) {
       this.$emit('select', this.tools[(this.tools.indexOf(this.tool) + 1) % this.tools.length])
     }
   }
@@ -299,7 +353,7 @@ export default class NozzleControls extends ControlMixin {
   }
   private setupPrompt?: AbortController
   async explain(tool: number, message: string) {
-    if (this.setupPrompt || !this.canRequest(tool)) return
+    if (!this.present || this.setupPrompt || !this.canRequest(tool)) return
     const w = this.words
     const setup =
       this.idle &&
@@ -322,6 +376,7 @@ export default class NozzleControls extends ControlMixin {
         accepted &&
         setup &&
         !gate.signal.aborted &&
+        this.present &&
         !document.hidden &&
         this.idle &&
         this.context(tool) === snapshot &&
@@ -447,7 +502,7 @@ export default class NozzleControls extends ControlMixin {
     }
   }
   move(tool: number, retract: boolean, clean = false) {
-    if (this.progress.view || document.hidden) return
+    if (!this.present || this.progress.view || document.hidden) return
     const problem = this.problem(tool)
     if (problem) {
       if (!retract) this.explain(tool, problem)
@@ -470,7 +525,14 @@ export default class NozzleControls extends ControlMixin {
       (this.macro ? ' · ' + w.materialTemp + this.temperature(tool) + ' °C' : '')
     this.runChecked(
       () => {
-        if (document.hidden || this.progress.view || previous !== this.context(tool)) return
+        if (
+          !this.present ||
+          document.hidden ||
+          this.progress.view ||
+          previous !== this.context(tool)
+        ) {
+          return
+        }
         const script = this.command(tool, retract)
         return clean ? finishCommand(script, this.template) : script
       },

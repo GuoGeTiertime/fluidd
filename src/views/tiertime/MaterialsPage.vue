@@ -2,6 +2,9 @@
   <div
     class="materials-page"
     :class="{ 'sensor-page': mode === 'sensors', 'stacked-materials': stack }"
+    @click.capture="guardInactive"
+    @contextmenu.capture="guardInactive"
+    @focusin.capture="guardInactive"
   >
     <div
       v-if="mode === 'sensors' || detail === 'slots'"
@@ -50,7 +53,11 @@
     />
     <template v-else-if="tools.length">
       <nozzle-controls
-        v-if="mode === 'nozzles'"
+        v-if="onNozzles || (keepTabs && stack)"
+        :active="onNozzles && active"
+        :class="{ 'nozzles-out': !onNozzles }"
+        :inert="onNozzles && active ? null : ''"
+        :aria-hidden="!onNozzles || !active"
         :landscape="landscape"
         :tool="tool"
         :local-temperatures="localTemperatures"
@@ -78,7 +85,9 @@
       <feed-overview
         v-else-if="showOverview && allBuffers.length"
         :groups="allBuffers"
-        :active="active && !parked && !operation"
+        :active="active && !onNozzles && !operation"
+        :inert="active && !onNozzles && !operation ? null : ''"
+        :aria-hidden="!active || onNozzles || !!operation"
         :landscape="landscape"
         :tool="tool"
         :notes="bufferNotes"
@@ -89,8 +98,8 @@
       />
       <section
         v-else-if="showOverview && landscape"
-        :inert="parked ? '' : null"
-        :aria-hidden="parked"
+        :inert="onNozzles ? '' : null"
+        :aria-hidden="onNozzles"
         class="external-wide"
       >
         <header>
@@ -187,8 +196,8 @@
       </section>
       <section
         v-else-if="showOverview"
-        :inert="parked ? '' : null"
-        :aria-hidden="parked"
+        :inert="onNozzles ? '' : null"
+        :aria-hidden="onNozzles"
         class="ordinary-spool"
       >
         <div class="tool-row">
@@ -406,11 +415,21 @@ type Detail = 'pickTool' | 'pickSlot' | 'slots' | 'edit' | 'config' | 'temperatu
 export default class MaterialsPage extends ControlMixin {
   @Prop({ type: String, required: true }) readonly mode!: string
   @Prop({ type: Boolean, default: true }) readonly active!: boolean
-  // Keep the last diagram behind the nozzle pane only on quick returns.
-  // It is inert, receives no optical updates, and never owns a pending action.
-  private keepOverview = false
-  private releaseOverview?: ReturnType<typeof setTimeout>
-  get parked() {
+  // A short switch can reuse both layouts. Inactive panes are inert and
+  // drop their editors, pending confirmations and display subscriptions.
+  private keepTabs = false
+  private tabsTimer?: ReturnType<typeof setTimeout>
+  // Older panel WebKit lacks native inert. The active pane covers the
+  // other one. Block synthetic clicks and keyboard focus on the latter
+  // without invalidating the style of every lamp and channel on each tap.
+  guardInactive(event: Event) {
+    const target = event.target
+    if (!(target instanceof Element) || !target.closest('[inert]')) return
+    event.preventDefault()
+    event.stopPropagation()
+    if (event.type === 'focusin' && target instanceof HTMLElement) target.blur()
+  }
+  get onNozzles() {
     return this.mode === 'nozzles'
   }
   get stack() {
@@ -423,18 +442,18 @@ export default class MaterialsPage extends ControlMixin {
     )
   }
   get showOverview() {
-    return !this.detail && (!this.parked || this.keepOverview)
+    return !this.detail && (!this.onNozzles || this.keepTabs)
   }
-  @Watch('parked')
-  parkOverview(parked: boolean) {
-    this.dropOverview()
-    if (!parked || !this.active || !this.stack || document.hidden) return
-    this.keepOverview = true
-    this.releaseOverview = setTimeout(() => this.dropOverview(), 750)
+  @Watch('onNozzles')
+  keepPreviousTab() {
+    this.releaseTabs()
+    if (!this.active || !this.stack || document.hidden) return
+    this.keepTabs = true
+    this.tabsTimer = setTimeout(() => this.releaseTabs(), 750)
   }
-  dropOverview() {
-    clearTimeout(this.releaseOverview)
-    this.keepOverview = false
+  releaseTabs() {
+    clearTimeout(this.tabsTimer)
+    this.keepTabs = false
   }
   get sensorWords() {
     return feedLocales[languageId(this.$i18n.locale)]
@@ -450,7 +469,7 @@ export default class MaterialsPage extends ControlMixin {
   @Watch('active')
   hidden() {
     if (this.active) return
-    this.dropOverview()
+    this.releaseTabs()
     this.cancelConfirmation()
     this.closeDetail()
   }
@@ -523,13 +542,13 @@ export default class MaterialsPage extends ControlMixin {
     if (ticket) this.expireCut = setTimeout(() => this.rememberCut(''), 60000)
   }
   beforeDestroy() {
-    this.dropOverview()
+    this.releaseTabs()
     clearTimeout(this.expireCut)
     document.removeEventListener('visibilitychange', this.visibility)
   }
   visibility() {
     if (document.hidden) {
-      this.dropOverview()
+      this.releaseTabs()
       if (this.isEditor || this.picking || this.detail === 'config') this.closeDetail()
       this.rememberCut('')
       this.guide = null
@@ -977,13 +996,19 @@ export default class MaterialsPage extends ControlMixin {
   }
 }
 .materials-page.stacked-materials {
-  display: grid;
-  grid-template: 'pane' minmax(0, 1fr) / minmax(0, 1fr);
+  // On the LCD, the nested sensor grids must not contribute to the
+  // header's intrinsic size or reflow when the tab title changes.
+  display: block;
+  position: relative;
+  overflow: hidden;
   > .feed-overview,
   > .external-wide,
   > .ordinary-spool,
   > .nozzle-controls {
-    grid-area: pane;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     min-width: 0;
   }
   > .feed-overview,
@@ -995,9 +1020,12 @@ export default class MaterialsPage extends ControlMixin {
   > .nozzle-controls {
     z-index: 1;
     background: var(--bg);
-  }
-  > [inert] {
-    pointer-events: none;
+    contain: strict;
+    transform: translateZ(0);
+    will-change: transform;
+    &.nozzles-out {
+      transform: translate3d(105%, 0, 0);
+    }
   }
 }
 .materials-page .spool-picker {
