@@ -150,7 +150,6 @@
       v-if="!settingUp"
       v-show="dialog !== 'adjust' && (fixedNavigation || !panel || !deep)"
       :class="{ 'tt-nav-parked': fixedNavigation && !!panel && deep }"
-      :inert="(panel && deep) || calibrationProgress.view ? '' : null"
       :aria-hidden="!!panel && deep"
       :motion="!!panel"
       :settings="inSettings"
@@ -158,6 +157,7 @@
       :offline="!socketReady"
       :files="inFiles"
       :blocked="
+        (!!panel && deep) ||
         heaterWarning ||
         !!calibrationProgress.view ||
         preparing ||

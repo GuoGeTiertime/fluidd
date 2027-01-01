@@ -6,7 +6,7 @@
   >
     <header
       class="pref-header"
-      :inert="language ? '' : null"
+      :inert="overlay ? '' : null"
     >
       <template v-if="subpage">
         <div
@@ -24,7 +24,7 @@
     </header>
     <nav
       class="pref-tabs"
-      :inert="language ? '' : null"
+      :inert="overlay ? '' : null"
       :aria-label="words.title"
     >
       <button
@@ -41,7 +41,7 @@
 
     <div
       class="pref-page"
-      :inert="language ? '' : null"
+      :inert="overlay ? '' : null"
     >
       <div
         v-show="main"
@@ -126,6 +126,7 @@
       <settings-device
         v-if="active && tab === 'general' && mode === 'device'"
         :capturing="capture.state.active"
+        @detail="deviceDetail = $event"
       />
       <settings-camera
         v-if="active && tab === 'general' && mode === 'capture'"
@@ -177,6 +178,28 @@
       @close="rename = false"
       @apply="saveName"
     />
+    <div
+      v-if="deviceDetail"
+      class="pref-detail-shade"
+    >
+      <section
+        ref="detailBox"
+        class="pref-detail-box"
+        tabindex="-1"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="deviceDetail.title"
+        @keydown.esc.stop.prevent="deviceDetail = null"
+      >
+        <h2>{{ deviceDetail.title }}</h2>
+        <p tabindex="0">{{ deviceDetail.text }}</p>
+        <button
+          type="button"
+          @click="deviceDetail = null"
+          >{{ words.close }}</button
+        >
+      </section>
+    </div>
     <section
       v-if="language"
       ref="languageList"
@@ -314,6 +337,7 @@ export default class SettingsPage extends SettingsAccess {
   mode: 'main' | 'device' | 'capture' | 'appearance' = 'main'
   visited = { general: true, info: false, logs: false, update: false }
   language = false
+  deviceDetail: { title: string; text: string; index: number } | null = null
   rename = false
   profile: ScreenProfile | null = null
   saving = false
@@ -336,12 +360,25 @@ export default class SettingsPage extends SettingsAccess {
   get subpage() {
     return this.tab === 'general' && this.mode !== 'main'
   }
-  @Watch('language')
-  languageChanged(active: boolean) {
+  get overlay() {
+    return this.language || !!this.deviceDetail
+  }
+  @Watch('overlay')
+  blockSettings(active: boolean) {
     this.$emit('blocked', active)
+  }
+  @Watch('language')
+  @Watch('deviceDetail')
+  focusOverlay(_value: unknown, previous: boolean | { index: number } | null) {
     this.$nextTick(() => {
       if (!this.active) return
-      const target = active ? this.$refs.languageList : this.$el.querySelector('.pref-lang')
+      const target = this.language
+        ? this.$refs.languageList
+        : this.deviceDetail
+          ? this.$refs.detailBox
+          : previous && typeof previous === 'object'
+            ? this.$el.querySelectorAll('.device-details button')[previous.index]
+            : this.$el.querySelector('.pref-lang')
       if (target instanceof HTMLElement) target.focus({ preventScroll: true })
     })
   }
@@ -379,6 +416,7 @@ export default class SettingsPage extends SettingsAccess {
   @Watch('active')
   dismiss() {
     this.asking++
+    this.deviceDetail = null
     this.language = false
     this.rename = false
     this.question = null
@@ -398,7 +436,7 @@ export default class SettingsPage extends SettingsAccess {
     this.connectionChanged()
   }
   beforeDestroy() {
-    if (this.language) this.$emit('blocked', false)
+    if (this.overlay) this.$emit('blocked', false)
     this.disconnect()
   }
 

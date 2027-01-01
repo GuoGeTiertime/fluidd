@@ -6,11 +6,11 @@
           <h2>{{ words.deviceInfo }}</h2>
           <div class="pref-grid">
             <button
-              v-for="row in rows"
+              v-for="(row, index) in rows"
               :key="row.title"
               type="button"
               :aria-label="row.title + ' · ' + row.text"
-              @click="detail = row"
+              @click="$emit('detail', { ...row, index })"
             >
               <span>{{ row.title }}</span><span>{{ row.text }}</span>
             </button>
