@@ -704,7 +704,7 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
     this.addConsoleEntry('CANCEL_PRINT')
   }
   messages: string[] = []
-  private latestMessage = ''
+  private liveNotice = ''
   private history: string[] = []
   private logTimer?: ReturnType<typeof setTimeout>
   pageHidden = document.hidden
@@ -723,12 +723,12 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
     clearTimeout(this.logTimer)
     this.logTimer = undefined
     if (!this.printActive) {
-      this.latestMessage = ''
+      this.liveNotice = ''
       this.messages = []
     } else if (this.messageView === 'log') {
       this.messages = this.history
     } else if (this.messageView === 'notice') {
-      this.latestMessage = this.history[this.history.length - 1] || ''
+      this.liveNotice = this.sample?.notice || ''
     }
   }
   get feedFault() {
@@ -769,7 +769,7 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
     if (this.startRequest && !this.startPending) this.releaseStart()
   }
   get taskMessage() {
-    return this.temperatureAlert || this.startNotice || this.feedFault || this.latestMessage
+    return this.temperatureAlert || this.startNotice || this.feedFault || this.liveNotice
   }
   get jobWords() {
     return printLabels(this.$i18n.locale)
@@ -788,7 +788,7 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
     if (reset) this.homeDetail = null
     const first = !this.history.length
     const updated = appendMessages(this.history, next, previous)
-    if (updated === this.history && !reset) return
+    if (updated === this.history && !reset && next?.notice === previous?.notice) return
     this.history = updated
     // Keep all ten transitions, but paint only the visible surface. A prompt,
     // pause, cancellation or operation flag is never held behind a progress line.

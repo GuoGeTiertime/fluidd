@@ -15,15 +15,23 @@ export function jobSample(stats: unknown, display?: string | null) {
   const status = record(stats)
   const fields = channels.map(key => (typeof status[key] === 'string' ? status[key] : ''))
   if (!fields.some(Boolean) && display) fields[fields.length - 1] = display
-  return { file: status.filename, fields }
+  // The log retains past events. Only values from this snapshot belong in
+  // the banner, even when a cleared field produces no new log entry.
+  const [step, prompt, pause, cancel, operation, message] = fields
+  const activePause = status.state === 'printing' ? '' : pause
+  const notice = cancel || activePause || operation || prompt || message || step || display || ''
+  return { file: status.filename, fields, activePause, notice }
 }
 
 type Sample = ReturnType<typeof jobSample>
 
 export function changedPrompt(next: Sample | null, previous?: Sample | null) {
-  return channels.some(
-    (key, i) =>
-      key !== 'message' && key !== 'printstep_msg' && next?.fields[i] !== previous?.fields[i]
+  return (
+    next?.activePause !== previous?.activePause ||
+    channels.some(
+      (key, i) =>
+        key !== 'message' && key !== 'printstep_msg' && next?.fields[i] !== previous?.fields[i]
+    )
   )
 }
 
