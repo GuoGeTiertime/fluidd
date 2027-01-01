@@ -316,7 +316,7 @@
         />
         <temperature-panel
           :key="noteRevision"
-          :active="!away"
+          :active="!away && !homeDetail && !pageHidden"
           :available="available"
           :landscape="landscape"
           :print-active="jobVisible"
@@ -500,7 +500,7 @@ import resume from './icons/resume.svg'
 import adjust from './icons/settings.svg'
 import stop from './icons/stop.svg'
 import warning from './icons/warning.svg'
-import { jobSample, appendMessages } from './jobMessages'
+import { jobSample, appendMessages, changedPrompt } from './jobMessages'
 import { screenLabels } from './labels'
 import Maintenance from './Maintenance.vue'
 import type { NozzleProgress } from './nozzleProgress'
@@ -698,6 +698,30 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
     this.addConsoleEntry('CANCEL_PRINT')
   }
   messages: string[] = []
+  private latestMessage = ''
+  private history: string[] = []
+  private logTimer?: ReturnType<typeof setTimeout>
+  pageHidden = document.hidden
+  onVisibility() {
+    this.pageHidden = document.hidden
+  }
+  get messageView() {
+    if (this.pageHidden || this.away || !this.printActive) return null
+    return this.homeDetail === 'log' ? 'log' : this.homeDetail ? null : 'notice'
+  }
+  @Watch('messageView')
+  publishMessages() {
+    clearTimeout(this.logTimer)
+    this.logTimer = undefined
+    if (!this.printActive) {
+      this.latestMessage = ''
+      this.messages = []
+    } else if (this.messageView === 'log') {
+      this.messages = this.history
+    } else if (this.messageView === 'notice') {
+      this.latestMessage = this.history[this.history.length - 1] || ''
+    }
+  }
   get feedFault() {
     if (!this.available || this.away) return ''
     return feedFaultText(this.$typedState.printer.printer, this.jobWords)
@@ -734,13 +758,7 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
     if (this.startRequest && !this.startPending) this.releaseStart()
   }
   get taskMessage() {
-    return (
-      this.temperatureAlert ||
-      this.startNotice ||
-      this.feedFault ||
-      this.messages[this.messages.length - 1] ||
-      ''
-    )
+    return this.temperatureAlert || this.startNotice || this.feedFault || this.latestMessage
   }
   get jobWords() {
     return printLabels(this.$i18n.locale)
@@ -755,9 +773,19 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
     next: ReturnType<typeof jobSample> | null,
     previous?: ReturnType<typeof jobSample> | null
   ) {
-    if (!next || next.file !== previous?.file) this.homeDetail = null
-    const updated = appendMessages(this.messages, next, previous)
-    if (updated !== this.messages) this.messages = updated
+    const reset = !next || next.file !== previous?.file
+    if (reset) this.homeDetail = null
+    const first = !this.history.length
+    const updated = appendMessages(this.history, next, previous)
+    if (updated === this.history && !reset) return
+    this.history = updated
+    // Keep all ten transitions, but paint only the visible surface. A prompt,
+    // pause, cancellation or operation flag is never held behind a progress line.
+    if (reset || first || !this.localPanel || changedPrompt(next, previous)) {
+      this.publishMessages()
+    } else if (this.messageView && !this.logTimer) {
+      this.logTimer = setTimeout(() => this.publishMessages(), 950)
+    }
   }
 
   // Only the on-printer loopback panel resumes an unfinished setup. The same
@@ -954,6 +982,7 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
     // Vue creates the replacement route before destroying its predecessor.
     // Apply shared document styles after the previous screen has released them.
     this.applyDocumentMode()
+    document.addEventListener('visibilitychange', this.onVisibility)
     this.restoreScheme()
     // Match the available panel, including when Fluidd's drawer is resized.
     this.displayObserver = new ResizeObserver(([entry]) => {
@@ -967,6 +996,8 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
   beforeDestroy() {
     this.clearTransition()
     clearTimeout(this.prepareMenu)
+    document.removeEventListener('visibilitychange', this.onVisibility)
+    clearTimeout(this.logTimer)
     clearTimeout(this.homeTimer)
     delete document.documentElement.dataset.ttScheme
     document.documentElement.classList.remove('tt-panel-document')

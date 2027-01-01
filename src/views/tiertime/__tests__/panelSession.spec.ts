@@ -328,6 +328,59 @@ describe('Touchscreen live readings', () => {
       print_stats: { state: 'paused' }
     })
   })
+  it('records every job message without flushing the display for each layer', () => {
+    const { store, typedDispatch } = transport()
+    const stream = new PanelReadings()
+    store.state.printer.printer.print_stats.state = 'printing'
+    for (let i = 1; i <= 4; i++) {
+      const note = { message: 'step ' + i, printstep_msg: 'layer ' + i, prompt_msg: '' }
+      const display = { message: 'line ' + i }
+      stream.receive(
+        {
+          print_stats: {
+            ...note,
+            info: { current_layer: i, total_layer: 8 },
+            print_duration: 40 + i
+          },
+          display_status: { ...display, progress: i / 8 },
+          extruder: { temperature: 36 + i }
+        } as unknown as Partial<Klipper.PrinterState>,
+        store
+      )
+      expect(typedDispatch).toHaveBeenLastCalledWith('socket/notifyStatusUpdate', {
+        print_stats: note,
+        display_status: display
+      })
+      vi.advanceTimersByTime(220)
+    }
+    expect(typedDispatch).toHaveBeenCalledTimes(4)
+    vi.advanceTimersByTime(70)
+    expect(typedDispatch).toHaveBeenCalledTimes(5)
+    expect(typedDispatch).toHaveBeenLastCalledWith('socket/notifyStatusUpdate', {
+      print_stats: { info: { current_layer: 4, total_layer: 8 }, print_duration: 44 },
+      display_status: { progress: 0.5 },
+      extruder: { temperature: 40 }
+    })
+  })
+  it('keeps a new job or fault and its message in the same immediate update', () => {
+    const { store, typedDispatch } = transport()
+    const stream = new PanelReadings()
+    store.state.printer.printer.print_stats.state = 'printing'
+    for (const stats of [
+      { filename: 'other.gcode', message: 'start' },
+      { state: 'error', message: 'lost pressure' },
+      { pause_flag: 'pause', prompt_msg: 'change spool' },
+      { operate_flag: 'finished', printstep_msg: 'done' }
+    ]) {
+      typedDispatch.mockClear()
+      stream.receive({ extruder: { temperature: 50 } } as Partial<Klipper.PrinterState>, store)
+      stream.receive({ print_stats: stats } as unknown as Partial<Klipper.PrinterState>, store)
+      expect(typedDispatch).toHaveBeenCalledExactlyOnceWith('socket/notifyStatusUpdate', {
+        extruder: { temperature: 50 },
+        print_stats: stats
+      })
+    }
+  })
   it('delivers threshold changes independently of temperature and light samples', () => {
     const { store, typedDispatch } = transport()
     const stream = new PanelReadings()

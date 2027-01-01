@@ -20,6 +20,13 @@ export function jobSample(stats: unknown, display?: string | null) {
 
 type Sample = ReturnType<typeof jobSample>
 
+export function changedPrompt(next: Sample | null, previous?: Sample | null) {
+  return channels.some(
+    (key, i) =>
+      key !== 'message' && key !== 'printstep_msg' && next?.fields[i] !== previous?.fields[i]
+  )
+}
+
 export function appendMessages(history: string[], next: Sample | null, previous?: Sample | null) {
   if (!next) return history.length ? [] : history
   const same = previous?.file === next.file

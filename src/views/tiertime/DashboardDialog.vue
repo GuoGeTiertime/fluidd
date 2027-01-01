@@ -76,6 +76,8 @@ export default class DashboardDialog extends Vue {
   place-items: center;
   overflow: hidden;
   background: #030a11d9;
+  contain: layout paint;
+  transform: translateZ(0);
 }
 .dashboard-dialog {
   width: min(500px, 100% - 32px);
@@ -107,6 +109,7 @@ export default class DashboardDialog extends Vue {
     }
     &.dashboard-log {
       height: 300px;
+      contain: layout paint;
     }
     > div + div {
       margin-top: 12px;

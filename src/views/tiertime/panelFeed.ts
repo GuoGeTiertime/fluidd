@@ -206,6 +206,13 @@ export function panelObjects(
 const sensorFields =
   /^(?:temperature|power|lux|lux_min|lux_max|estimated_print_time|print_duration|total_duration|filament_used|progress|file_position|gcode_position)$/
 
+function logField(key: string, field: string): boolean {
+  return (
+    (key === 'print_stats' && /^(?:message|printstep_msg|prompt_msg)$/.test(field)) ||
+    (key === 'display_status' && field === 'message')
+  )
+}
+
 // Keep the latest display readings even if no further packet arrives. A fault or a
 // change in print state, target, limits, position or sensor state flushes immediately.
 export class PanelReadings {
@@ -220,6 +227,7 @@ export class PanelReadings {
 
   receive(data: Status, store: StreamStore) {
     if (!store.state.socket.acceptingNotifications) return
+    const printing = store.state.printer.printer.print_stats?.state === 'printing'
     let changed = false
     let now = false
     let heaters: Heater[] | undefined
@@ -230,9 +238,9 @@ export class PanelReadings {
       const optical = key.startsWith('filament_light_sensor ')
       const entry = this.pending[key] ?? {}
       for (const field in row) {
-        // Interlocks and externally edited thresholds must invalidate a pending
-        // save immediately, without forcing a repaint of every pending reading.
-        if (optical && !sensorFields.test(field)) {
+        // Deliver interlocks, threshold edits and print log transitions
+        // immediately, independently of the slower display readings.
+        if ((printing && logField(key, field)) || (optical && !sensorFields.test(field))) {
           signals ??= {}
           const signal = signals[key] ?? (signals[key] = {})
           signal[field] = row[field]
@@ -243,14 +251,14 @@ export class PanelReadings {
         entry[field] = row[field]
         // Jog controls need the current position immediately. During a print the
         // position is display-only. Pause, completion or a fault flushes it first.
-        const printPosition =
-          field === 'position' &&
-          key === 'toolhead' &&
-          store.state.printer.printer.print_stats?.state === 'printing'
+        const printDisplay =
+          printing &&
+          ((field === 'position' && key === 'toolhead') ||
+            (key === 'print_stats' && field === 'info'))
         const reportValue =
           (key === loadCell && /^(?:weight[1-4]?|comm_err[1-4])$/.test(field)) ||
           (key.startsWith('feeder ') && /^(?:runout_pos|cur_feed_len|total_feed_len)$/.test(field))
-        if (!printPosition && !reportValue && !sensorFields.test(field)) now = true
+        if (!printDisplay && !reportValue && !sensorFields.test(field)) now = true
       }
       if (
         !now &&
@@ -262,7 +270,14 @@ export class PanelReadings {
         if (!heater || thermalIssue({ ...heater, ...entry })) now = true
       }
     }
-    if (signals) store.typedDispatch('socket/notifyStatusUpdate', signals)
+    if (signals) {
+      // A state change (for example an error and its reason) is atomic.
+      if (now) {
+        for (const key in signals) Object.assign((this.pending[key] ??= {}), signals[key])
+      } else {
+        store.typedDispatch('socket/notifyStatusUpdate', signals)
+      }
+    }
     if (!changed) return
     const flush = () => {
       const batch = this.pending
