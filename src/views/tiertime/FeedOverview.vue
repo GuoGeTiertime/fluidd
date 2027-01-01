@@ -1,5 +1,9 @@
 <template>
-  <section class="feed-overview">
+  <section
+    class="feed-overview"
+    :inert="visible ? null : ''"
+    :aria-hidden="!visible"
+  >
     <header>
       <div>{{ w.spoolTitle.replace('%1', String(slots)) }}</div>
       <small :class="{ warn: !ready }">{{
@@ -130,7 +134,7 @@
           v-if="groups.length > 2"
           type="button"
           class="graph-next"
-          @click="groupPage = (groupPage + 1) % Math.ceil(groups.length / 2)"
+          @click="nextGroup"
         >
           {{ groupPage + 1 }} / {{ Math.ceil(groups.length / 2) }}
         </button>
@@ -148,7 +152,7 @@
         type="button"
         class="main-key"
         :disabled="locked"
-        @click="$emit('sensors')"
+        @click="visible && !locked && $emit('sensors')"
         >{{ w.sensors }}</button
       >
     </footer>
@@ -196,8 +200,10 @@ export default class FeedOverview extends ControlMixin {
     return this.active && !this.hidden
   }
   get locked() {
+    // The whole diagram is inert while covered. Avoid restyling every
+    // individual lamp and button just to hide and reveal the same path.
     return (
-      !this.visible ||
+      this.hidden ||
       !this.live ||
       this.pending ||
       (!this.landscape && this.groups.some(r => r.busy))
@@ -218,7 +224,11 @@ export default class FeedOverview extends ControlMixin {
   get canTurn() {
     return this.current.some(r => !r.manual && r.channels.length > 2)
   }
+  nextGroup() {
+    if (this.visible) this.groupPage = (this.groupPage + 1) % Math.ceil(this.groups.length / 2)
+  }
   turn() {
+    if (!this.visible) return
     this.pages = turnRoutes(this.current, this.pages)
   }
   get topology() {
@@ -348,18 +358,21 @@ export default class FeedOverview extends ControlMixin {
   // Feeding length and totals can arrive at motion frequency. Publish only
   // graph changes. Never use a one-second timer for the last-update label.
   shown: Readonly<FeedOverview['cards']> = []
+  private lastSnapshot = ''
   get snapshot() {
     return this.visible ? JSON.stringify(this.cards) : ''
   }
   @Watch('snapshot', { immediate: true })
   display() {
-    if (!this.visible) return
+    if (!this.visible || this.snapshot === this.lastSnapshot) return
+    this.lastSnapshot = this.snapshot
     this.shown = Object.freeze(this.cards)
     if (this.ready) this.updated = new Date().toTimeString().slice(0, 8)
   }
   select(card: FeedCard, name: string, detail: string) {
     const row = this.groups.find(r => r.key === card.key)
     if (
+      !this.visible ||
       this.locked ||
       !row ||
       row.tool !== card.tool ||

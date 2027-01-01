@@ -1,7 +1,7 @@
 <template>
   <div
     class="materials-page"
-    :class="{ 'sensor-page': mode === 'sensors' }"
+    :class="{ 'sensor-page': mode === 'sensors', 'stacked-materials': stack }"
   >
     <div
       v-if="mode === 'sensors' || detail === 'slots'"
@@ -58,7 +58,7 @@
         @setup="openTemperature"
       />
       <nozzle-configuration
-        v-else-if="detail === 'config'"
+        v-if="detail === 'config'"
         :context="context"
         :wide="landscape"
         :name="displayName"
@@ -76,9 +76,9 @@
         @close="closeDetail"
       />
       <feed-overview
-        v-else-if="!detail && allBuffers.length"
+        v-else-if="showOverview && allBuffers.length"
         :groups="allBuffers"
-        :active="active && !operation"
+        :active="active && !parked && !operation"
         :landscape="landscape"
         :tool="tool"
         :notes="bufferNotes"
@@ -88,7 +88,9 @@
         @sensors="$emit('view', 'sensors')"
       />
       <section
-        v-else-if="!detail && landscape"
+        v-else-if="showOverview && landscape"
+        :inert="parked ? '' : null"
+        :aria-hidden="parked"
         class="external-wide"
       >
         <header>
@@ -184,7 +186,9 @@
         </div>
       </section>
       <section
-        v-else-if="!detail"
+        v-else-if="showOverview"
+        :inert="parked ? '' : null"
+        :aria-hidden="parked"
         class="ordinary-spool"
       >
         <div class="tool-row">
@@ -402,6 +406,36 @@ type Detail = 'pickTool' | 'pickSlot' | 'slots' | 'edit' | 'config' | 'temperatu
 export default class MaterialsPage extends ControlMixin {
   @Prop({ type: String, required: true }) readonly mode!: string
   @Prop({ type: Boolean, default: true }) readonly active!: boolean
+  // Keep the last diagram behind the nozzle pane only on quick returns.
+  // It is inert, receives no optical updates, and never owns a pending action.
+  private keepOverview = false
+  private releaseOverview?: ReturnType<typeof setTimeout>
+  get parked() {
+    return this.mode === 'nozzles'
+  }
+  get stack() {
+    return (
+      panelSession.active &&
+      this.mode !== 'sensors' &&
+      !this.detail &&
+      !this.guide &&
+      !this.operation
+    )
+  }
+  get showOverview() {
+    return !this.detail && (!this.parked || this.keepOverview)
+  }
+  @Watch('parked')
+  parkOverview(parked: boolean) {
+    this.dropOverview()
+    if (!parked || !this.active || !this.stack || document.hidden) return
+    this.keepOverview = true
+    this.releaseOverview = setTimeout(() => this.dropOverview(), 750)
+  }
+  dropOverview() {
+    clearTimeout(this.releaseOverview)
+    this.keepOverview = false
+  }
   get sensorWords() {
     return feedLocales[languageId(this.$i18n.locale)]
   }
@@ -416,6 +450,7 @@ export default class MaterialsPage extends ControlMixin {
   @Watch('active')
   hidden() {
     if (this.active) return
+    this.dropOverview()
     this.cancelConfirmation()
     this.closeDetail()
   }
@@ -488,11 +523,13 @@ export default class MaterialsPage extends ControlMixin {
     if (ticket) this.expireCut = setTimeout(() => this.rememberCut(''), 60000)
   }
   beforeDestroy() {
+    this.dropOverview()
     clearTimeout(this.expireCut)
     document.removeEventListener('visibilitychange', this.visibility)
   }
   visibility() {
     if (document.hidden) {
+      this.dropOverview()
       if (this.isEditor || this.picking || this.detail === 'config') this.closeDetail()
       this.rememberCut('')
       this.guide = null
@@ -937,6 +974,30 @@ export default class MaterialsPage extends ControlMixin {
     border: 1px solid var(--border);
     margin-right: 10px;
     vertical-align: middle;
+  }
+}
+.materials-page.stacked-materials {
+  display: grid;
+  grid-template: 'pane' minmax(0, 1fr) / minmax(0, 1fr);
+  > .feed-overview,
+  > .external-wide,
+  > .ordinary-spool,
+  > .nozzle-controls {
+    grid-area: pane;
+    min-width: 0;
+  }
+  > .feed-overview,
+  > .external-wide,
+  > .ordinary-spool {
+    contain: strict;
+    transform: translateZ(0);
+  }
+  > .nozzle-controls {
+    z-index: 1;
+    background: var(--bg);
+  }
+  > [inert] {
+    pointer-events: none;
   }
 }
 .materials-page .spool-picker {

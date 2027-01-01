@@ -439,13 +439,29 @@ export class PanelSession extends PanelReadings {
       // The endstop tab may use only shared fields. Keep the same short
       // overlap as other tool tabs during a cycle through all three.
       const delay =
-        this.current === 'adjust' || this.current === 'filament' || isTool(this.current) ? 550 : 320
+        this.current === 'adjust' ||
+        this.current === 'filament' ||
+        isTool(this.current) ||
+        (typeof this.current === 'object' && this.current.presenceOnly)
+          ? 550
+          : 320
       this.release = setTimeout(() => this.subscribe(), delay)
     } else this.subscribe()
   }
 
   private covers(feed: PanelFeed) {
-    return this.current === feed || (isTool(feed) && this.tools.includes(feed))
+    if (this.current === feed || (isTool(feed) && this.tools.includes(feed))) return true
+    // Re-entering the diagram creates a new object. Only reuse an identical
+    // set of binary indicators. A lux view or a changed route needs a snapshot.
+    const current = this.current
+    return (
+      typeof feed === 'object' &&
+      !!feed.presenceOnly &&
+      typeof current === 'object' &&
+      !!current.presenceOnly &&
+      feed.lights.length === current.lights.length &&
+      feed.lights.every((light, i) => light === current.lights[i])
+    )
   }
 
   // A rapid sequence of taps can reuse live snapshots from the same connection.
