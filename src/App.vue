@@ -79,7 +79,7 @@
       />
       <socket-disconnected v-else />
 
-      <register-service-worker />
+      <register-service-worker :class="{ 'tt-panel-reload': localPanel }" />
 
       <socket-stalled-snackbar v-if="socketReady" />
 

@@ -985,8 +985,22 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
     this.resolvePrompt = undefined
   }
 
+  get offerPanelReload() {
+    return (
+      this.localPanel &&
+      this.liveHome &&
+      this.idle &&
+      !this.settingUp &&
+      !this.prompt &&
+      !this.result &&
+      !this.temperatureFault
+    )
+  }
+
+  @Watch('offerPanelReload')
   @Watch('localPanel')
   applyDocumentMode() {
+    document.documentElement.classList.toggle('tt-offer-reload', this.offerPanelReload)
     document.documentElement.classList.toggle('tt-panel-document', this.localPanel)
   }
 
@@ -1012,7 +1026,7 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
     clearTimeout(this.logTimer)
     clearTimeout(this.homeTimer)
     delete document.documentElement.dataset.ttScheme
-    document.documentElement.classList.remove('tt-panel-document')
+    document.documentElement.classList.remove('tt-panel-document', 'tt-offer-reload')
     this.finishPrompt(false)
     this.displayObserver?.disconnect()
   }
@@ -1391,6 +1405,21 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
 /* Vuetify reserves a page scrollbar. Only the embedded panel scrolls inside its pages. */
 html.tt-panel-document {
   overflow-y: hidden;
+}
+/* A persistent PWA reload prompt must never share the navigation or stop strip. */
+html:not(.tt-offer-reload) .tt-panel-reload {
+  display: none;
+}
+html.tt-panel-document .v-snack--bottom.v-snack--right {
+  align-items: center;
+  justify-content: center;
+}
+html.tt-panel-document .v-snack--bottom.v-snack--right .v-snack__wrapper {
+  min-width: 0;
+  max-width: min(500px, 100% - 32px);
+}
+html.tt-panel-document .v-snack--bottom.v-snack--right .v-snack__action button {
+  min-height: 48px;
 }
 html.tt-panel-document .v-dialog__content {
   padding-bottom: clamp(64px, 8.6vh, 88px);
