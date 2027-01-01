@@ -29,6 +29,18 @@ describe('Tiertime dashboard alerts', () => {
       disconnected: false
     }
     expect(sensorNotices([row], ['extruder'], words)).toEqual([])
+    const single = {
+      toolhead: { extruder: 'extruder' },
+      save_variables: { variables: { single_tool: 1 } }
+    }
+    const expected = ['extruder', 'extruder1', 'heater_bed']
+    const inactive = { ...row, key: 'extruder1', disconnected: true }
+    expect(sensorNotices([row, inactive], expected, words, single)).toEqual(
+      sensorNotices([row], ['heater_bed'], words)
+    )
+    expect(sensorNotices([row], expected, words, single)).toEqual(
+      sensorNotices([row], ['heater_bed'], words)
+    )
     const lines = sensorNotices(
       [
         { ...row, temperature: 351 },

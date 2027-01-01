@@ -117,7 +117,7 @@ import nozzle from './icons/home-nozzle.svg'
 import chamber from './icons/home-print-chamber.svg'
 import thermometer from './icons/home-thermometer.svg'
 import { screenLabels } from './labels'
-import { thermalIssue } from './printer'
+import { thermalIssue, unusedT1 } from './printer'
 import ScreenIcon from './ScreenIcon.vue'
 
 @Component({ components: { HomeCard, FilamentPanel, ScreenIcon } })
@@ -153,8 +153,9 @@ export default class TemperaturePanel extends ControlMixin {
     const row = this.heatOptions.find(item => item.key === key)
     const temperature = row ? this.displayTemperature(row) : NaN
     const original = this.heaters.find(item => item.key === key)
-    const known = this.available && row != null && !original?.disconnected
-    const alert = !!original && !!thermalIssue(original)
+    const unused = unusedT1(key, this.machine, original)
+    const known = this.available && row != null && !original?.disconnected && !unused
+    const alert = !unused && !!original && !!thermalIssue(original)
     return {
       key,
       current: known && Number.isFinite(temperature) ? String(Math.round(temperature)) : '—',

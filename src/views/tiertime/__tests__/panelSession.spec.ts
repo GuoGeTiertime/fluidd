@@ -323,6 +323,23 @@ describe('Dedicated touch panel subscriptions', () => {
     await vi.advanceTimersByTimeAsync(1000)
     expect(apply).not.toHaveBeenCalled()
   })
+  it('rechecks cached T1 immediately on a mode-only update', () => {
+    const { session } = main()
+    const heaters = [stub, { ...stub, key: 'extruder1', temperature: 500, maxTemp: 1100 }]
+    const expected = ['extruder', 'extruder1']
+    const machine = {
+      toolhead: { extruder: 'extruder' },
+      save_variables: { variables: { single_tool: 1 } }
+    }
+    session.checkHeaters(heaters, expected, machine)
+    expect(session.status.issue).toBeUndefined()
+    machine.save_variables.variables.single_tool = 0
+    session.checkHeaters(heaters, expected, machine)
+    expect(session.status.issue).toEqual({ key: 'extruder1', reason: 'checkHigh' })
+    machine.save_variables.variables.single_tool = 1
+    session.checkHeaters(heaters, expected, machine)
+    expect(session.status.issue).toBeUndefined()
+  })
   it('does not invalidate control limits on a normal temperature change', () => {
     const { session } = main()
     session.checkHeaters([stub], ['extruder'])
@@ -453,6 +470,24 @@ describe('Touchscreen live readings', () => {
     expect(typedDispatch).toHaveBeenLastCalledWith('socket/notifyStatusUpdate', {
       extruder: { temperature: 40 },
       [light]: { lux: 3 }
+    })
+  })
+  it('batches an unused T1 sample and delivers an active T1 fault immediately', () => {
+    const { store, typedDispatch } = transport()
+    const stream = new PanelReadings()
+    Object.assign(store.state.printer.printer, {
+      toolhead: { extruder: 'extruder' },
+      save_variables: { variables: { single_tool: 1 } }
+    })
+    store.typedGetters['printer/getHeaters'].push({ ...stub, key: 'extruder1' })
+    stream.receive({ extruder1: { temperature: 500 } } as Partial<Klipper.PrinterState>, store)
+    expect(typedDispatch).not.toHaveBeenCalled()
+    stream.receive(
+      { extruder1: { power: 0.05, temperature: 500 } } as Partial<Klipper.PrinterState>,
+      store
+    )
+    expect(typedDispatch).toHaveBeenCalledExactlyOnceWith('socket/notifyStatusUpdate', {
+      extruder1: { power: 0.05, temperature: 500 }
     })
   })
   it('never delays a thermal fault or a changed command precondition', () => {

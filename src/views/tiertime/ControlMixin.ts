@@ -60,7 +60,11 @@ export default class ControlMixin extends Mixins(StateMixin, ToolheadMixin) {
       this.live &&
       !(panelSession.active
         ? panelSession.status.issue
-        : firstThermalIssue(this.heaters, this.machine.heaters?.available_heaters ?? []))
+        : firstThermalIssue(
+            this.heaters,
+            this.machine.heaters?.available_heaters ?? [],
+            this.machine
+          ))
     )
   }
 

@@ -75,6 +75,58 @@ describe('Tiertime temperature display', () => {
     expect(thermalIssue({ ...nozzle, target: -1 })).toBe('unavailable')
   })
 
+  const single = {
+    toolhead: { extruder: 'extruder' },
+    save_variables: { variables: { single_tool: 1, current_print_tool: 0 } }
+  }
+  const t0 = { ...heater('extruder'), temperature: 119.98, target: 120, power: 0.1036 }
+  const t1 = {
+    ...heater('extruder1'),
+    temperature: 500,
+    minTemp: -100,
+    maxTemp: 1100,
+    config: { max_target: 500 }
+  }
+  const bed = { ...heater('heater_bed'), temperature: 60, target: 60 }
+  const names = ['extruder', 'extruder1', 'heater_bed']
+
+  it('ignores only idle T1 on a paused single-tool machine, even if its reading is absent', () => {
+    expect(firstThermalIssue([t0, t1, bed], names, single)).toBeUndefined()
+    expect(firstThermalIssue([t0, bed], names, single)).toBeUndefined()
+    expect(thermalIssue({ ...t1, disconnected: true }, single)).toBeUndefined()
+    expect(
+      thermalIssue(t1, { ...single, save_variables: { variables: { single_tool: '1' } } })
+    ).toBeUndefined()
+    expect(firstThermalIssue([t1, bed], names, single)?.key).toBe('extruder')
+    expect(firstThermalIssue([t0, t1], names, single)?.key).toBe('heater_bed')
+    for (const key of ['extruder', 'extruder2', 'heater_bed', 'heater_generic PRINTING_ROOM']) {
+      expect(thermalIssue({ ...t1, key }, single)).toBe('checkHigh')
+    }
+  })
+
+  it('keeps protection in dual, unknown or conflicting modes and while T1 is energized', () => {
+    for (const machine of [
+      {},
+      { save_variables: single.save_variables },
+      { ...single, toolhead: { extruder: 'extruder1' } },
+      { ...single, save_variables: { variables: { single_tool: 0 } } },
+      { ...single, save_variables: { variables: { single_tool: true } } },
+      { ...single, save_variables: { variables: { single_tool: 1, current_print_tool: 1 } } }
+    ]) {
+      expect(firstThermalIssue([t0, t1, bed], names, machine)).toEqual({
+        key: 'extruder1',
+        reason: 'checkHigh'
+      })
+      expect(firstThermalIssue([t0, bed], names, machine)).toEqual({
+        key: 'extruder1',
+        reason: 'unavailable'
+      })
+    }
+    for (const change of [{ target: 120 }, { power: 0.1 }, { power: NaN }, { target: -1 }]) {
+      expect(thermalIssue({ ...t1, ...change, disconnected: true }, single)).toBe('unavailable')
+    }
+  })
+
   it('does not treat an advertised heater without readings as ready', () => {
     const heaters = [heater('extruder')]
     expect(firstThermalIssue(heaters, ['extruder'])).toBeUndefined()

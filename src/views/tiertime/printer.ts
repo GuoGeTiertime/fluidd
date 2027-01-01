@@ -45,9 +45,30 @@ export function groupHeaters(heaters: Reading[]) {
 
 type ThermalIssue = 'unavailable' | 'outOfRange' | 'checkHigh'
 
+export type ThermalState = {
+  save_variables?: { variables?: Record<string, unknown> }
+  toolhead?: { extruder?: string }
+}
+
+// Single-tool machines may still advertise the unpopulated T1 input. Never
+// infer the mode from a faulty reading, or exempt a selected or powered tool.
+export function unusedT1(
+  key: string,
+  machine?: ThermalState,
+  row?: Pick<Reading, 'target' | 'power'>
+) {
+  if (key !== 'extruder1' || machine?.toolhead?.extruder !== 'extruder') return false
+  const vars = machine.save_variables?.variables
+  if (vars?.single_tool !== 1 && vars?.single_tool !== '1') return false
+  const tool = vars.current_print_tool
+  if (tool !== undefined && tool !== 0 && tool !== '0') return false
+  return !row || (row.target === 0 && row.power === 0)
+}
+
 // Match ScreenQML's DeviceStatus.thermalCondition. Tiertime's max_target can be far
 // below the thermocouple's max_temp and isn't part of upstream Klipper's typings.
-export function thermalIssue(heater: Reading): ThermalIssue | undefined {
+export function thermalIssue(heater: Reading, machine?: ThermalState): ThermalIssue | undefined {
+  if (unusedT1(heater.key, machine, heater)) return
   const { disconnected, temperature, target, minTemp, maxTemp, config, power } = heater
   if (disconnected || !Number.isFinite(temperature) || !Number.isFinite(target) || target < 0) {
     return 'unavailable'
@@ -67,14 +88,17 @@ export function thermalIssue(heater: Reading): ThermalIssue | undefined {
 
 export function firstThermalIssue(
   heaters: Reading[],
-  expected: string[]
+  expected: string[],
+  machine?: ThermalState
 ): { key: string; reason: ThermalIssue } | undefined {
   for (const heater of heaters) {
-    const reason = thermalIssue(heater)
+    const reason = thermalIssue(heater, machine)
     if (reason) return { key: heater.key, reason }
   }
   // getHeaters omits an advertised heater until its first reading arrives.
-  const missing = expected.find(key => !heaters.some(heater => heater.key === key))
+  const missing = expected.find(
+    key => !unusedT1(key, machine) && !heaters.some(heater => heater.key === key)
+  )
   if (missing) return { key: missing, reason: 'unavailable' }
 }
 

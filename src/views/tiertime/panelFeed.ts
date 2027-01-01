@@ -1,6 +1,6 @@
 import Vue from 'vue'
 import type { Heater } from '@/store/printer/types'
-import { firstThermalIssue, thermalIssue } from './printer'
+import { firstThermalIssue, thermalIssue, type ThermalState } from './printer'
 import { boardLabels, doorLabels, loadCell } from './toolSensors'
 
 type Status = Partial<Klipper.PrinterState>
@@ -16,7 +16,7 @@ type Transport = {
 type StreamStore = {
   state: {
     socket: { acceptingNotifications: boolean }
-    printer: { printer: { print_stats?: { state?: string } } }
+    printer: { printer: ThermalState & { print_stats?: { state?: string } } }
   }
   typedGetters: { 'printer/getHeaters': Heater[] }
   typedDispatch: (name: 'socket/notifyStatusUpdate', status: Status) => unknown
@@ -267,7 +267,9 @@ export class PanelReadings {
       ) {
         heaters ??= store.typedGetters['printer/getHeaters']
         const heater = heaters.find(item => item.key === key)
-        if (!heater || thermalIssue({ ...heater, ...entry })) now = true
+        if (!heater || thermalIssue({ ...heater, ...entry }, store.state.printer.printer)) {
+          now = true
+        }
       }
     }
     if (signals) {
@@ -310,8 +312,8 @@ export class PanelSession extends PanelReadings {
 
   // A fluctuating temperature must not invalidate every control and navigation button.
   // Keep live readings in Vuex. Publish control metadata only when limits, targets or faults change.
-  checkHeaters(heaters: Heater[], expected: string[]) {
-    const issue = firstThermalIssue(heaters, expected)
+  checkHeaters(heaters: Heater[], expected: string[], machine?: ThermalState) {
+    const issue = firstThermalIssue(heaters, expected, machine)
     const prev = this.status.issue
     const changed = issue?.key !== prev?.key || issue?.reason !== prev?.reason
     if (changed) this.status.issue = issue

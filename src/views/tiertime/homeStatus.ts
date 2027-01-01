@@ -1,4 +1,4 @@
-import { nozzleNumber, thermalIssue } from './printer'
+import { nozzleNumber, thermalIssue, unusedT1, type ThermalState } from './printer'
 import type { printLabels } from './printParameters'
 type Words = ReturnType<typeof printLabels>
 
@@ -20,11 +20,12 @@ export function controllerNotice(label: string, detail: string, words: Words) {
 export function sensorNotices(
   heaters: readonly Parameters<typeof thermalIssue>[0][],
   expected: readonly string[],
-  words: Words
+  words: Words,
+  machine?: ThermalState
 ) {
   const issues: string[] = []
   for (const row of heaters) {
-    const reason = thermalIssue(row)
+    const reason = thermalIssue(row, machine)
     if (!reason) continue
     const detail =
       Number.isFinite(row.temperature) && !row.disconnected
@@ -37,7 +38,7 @@ export function sensorNotices(
     )
   }
   for (const key of expected) {
-    if (!heaters.some(row => row.key === key)) {
+    if (!unusedT1(key, machine) && !heaters.some(row => row.key === key)) {
       issues.push(heaterTitle(key, words) + ' · ' + words.unavailable + '\n' + words.inspect)
     }
   }

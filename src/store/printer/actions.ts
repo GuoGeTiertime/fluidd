@@ -301,7 +301,8 @@ export const actions = {
         commit('setSocketNotify', shared)
         panelSession.checkHeaters(
           getters.getHeaters,
-          rootState.printer.printer.heaters?.available_heaters ?? []
+          rootState.printer.printer.heaters?.available_heaters ?? [],
+          rootState.printer.printer
         )
         return
       }

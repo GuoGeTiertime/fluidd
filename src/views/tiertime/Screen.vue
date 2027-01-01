@@ -1238,7 +1238,7 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
     const expected = this.$typedState.printer.printer.heaters?.available_heaters ?? []
     const issue = panelSession.active
       ? panelSession.status.issue
-      : firstThermalIssue(this.heaters, expected)
+      : firstThermalIssue(this.heaters, expected, this.$typedState.printer.printer)
     if (!issue) return ''
     return heaterTitle(issue.key, this.jobWords) + ' · ' + this.jobWords[issue.reason]
   }
@@ -1257,7 +1257,8 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
       ? sensorNotices(
           this.heaters,
           this.$typedState.printer.printer.heaters?.available_heaters ?? [],
-          words
+          words,
+          this.$typedState.printer.printer
         )
       : []
     if (this.startRequest) lines.push(this.startNotice + '\n' + this.startRequest.file)
