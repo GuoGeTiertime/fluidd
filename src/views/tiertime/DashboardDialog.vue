@@ -73,6 +73,7 @@ export default class DashboardDialog extends Vue {
   min-width: 0;
   z-index: 3;
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   overflow: hidden;
   background: #030a11d9;
@@ -152,6 +153,53 @@ export default class DashboardDialog extends Vue {
     }
     &:active {
       background: var(--blue-down, #4298e9);
+    }
+  }
+}
+@container (max-height:420px) {
+  .tt-phone.tt-landscape .dashboard-dialog {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    width: min(500px, 100% - 16px);
+    max-height: calc(100% - 12px);
+    padding: 10px 12px;
+    gap: 6px;
+    h2,
+    .dashboard-scroll,
+    button:only-of-type {
+      grid-column: 1/-1;
+    }
+    h2 {
+      font-size: 18px;
+      line-height: 24px;
+    }
+    .dashboard-scroll {
+      font-size: 15px;
+      line-height: 1.35;
+      word-break: normal;
+      &.dashboard-log {
+        height: auto;
+      }
+    }
+    button,
+    button.dashboard-action.compact {
+      min-height: 42px;
+      font-size: 15px;
+      line-height: 1.2;
+      padding: 4px;
+    }
+  }
+}
+@container (max-height:500px) and (max-width:370px) {
+  .tt-phone.tt-portrait .dashboard-dialog {
+    padding: 12px;
+    gap: 8px;
+    .dashboard-scroll {
+      word-break: normal;
+    }
+    button {
+      min-height: 48px;
     }
   }
 }
