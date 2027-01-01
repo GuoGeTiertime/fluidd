@@ -153,4 +153,46 @@ export default class MaterialChoice extends Vue {
     }
   }
 }
+@container (max-height:420px) {
+  .tt-phone.tt-landscape .material-choice {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(96px, 24%, 160px);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    padding: 4px 8px;
+    gap: 4px;
+    h2 {
+      align-self: center;
+      font-size: 19px;
+      line-height: 1.2;
+    }
+    > span,
+    .warn {
+      grid-column: 1/-1;
+      font-size: 14px;
+      line-height: 1.25;
+    }
+    .material-options {
+      grid-area: 4/1/5/-1;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      align-content: start;
+      button + button {
+        margin-top: 0;
+      }
+    }
+    button {
+      min-height: 42px;
+      font-size: 16px;
+    }
+    .tt-pager {
+      grid-area: 5/1/6/-1;
+      height: 40px;
+    }
+    .material-cancel {
+      grid-area: 1/2;
+      width: 100%;
+    }
+  }
+}
 </style>
