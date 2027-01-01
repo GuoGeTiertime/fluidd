@@ -167,6 +167,7 @@
         :saving="saving"
         :inert="tab === 'update' ? null : ''"
         :aria-hidden="tab !== 'update'"
+        @checking="$emit('checking', $event)"
         @reset="askFor('wizard')"
       />
     </div>
@@ -319,6 +320,7 @@ export default class SettingsPage extends SettingsAccess {
   @Prop({ type: String, required: true }) readonly scheme!: Scheme
   readonly schemes = schemes
   @Prop(Boolean) readonly mobile!: boolean
+  @Prop(Boolean) readonly setupNow!: boolean
   get tabs() {
     return this.mobile ? phoneTabs : tabs
   }
@@ -567,7 +569,7 @@ export default class SettingsPage extends SettingsAccess {
       session !== this.connection ||
       revision !== this.revision ||
       attempt !== this.asking ||
-      this.language ||
+      this.overlay ||
       this.rename ||
       this.question ||
       !this.canChange ||
@@ -590,7 +592,9 @@ export default class SettingsPage extends SettingsAccess {
             : this.words.bugOn
           : key === 'online'
             ? this.words.autoConfirm
-            : this.words.confirmReset
+            : this.setupNow
+              ? this.words.openSetup
+              : this.words.confirmReset
     this.question = {
       key,
       text,
@@ -648,8 +652,10 @@ export default class SettingsPage extends SettingsAccess {
       this.profile = saved
       if (current()) {
         const verified = matchesChange(saved, q.profile, q.key)
-        this.notice = verified ? this.words.savedHint : this.words.saveError
-        if (verified && q.key === 'wizard') this.$emit('setup')
+        if (!verified) this.notice = this.words.saveError
+        else if (q.key !== 'wizard') this.notice = this.words.savedHint
+        else if (this.setupNow) this.$emit('setup')
+        else this.notice = this.words.resetHint
       }
     } catch {
       if (current()) {

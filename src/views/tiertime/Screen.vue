@@ -14,6 +14,14 @@
     }"
   >
     <panel-waiting
+      v-if="inSettings && updateCheck"
+      class="pref-checking"
+      :title="updateCheck.title"
+      :message="updateCheck.message"
+      back=""
+      @close="updateCheck = null"
+    />
+    <panel-waiting
       v-if="calibrationProgress.view && panel && !temperatureFault"
       class="calibration-operation"
       :title="calibrationProgress.view.title"
@@ -165,7 +173,7 @@
         restartError ||
         !!homeDetail ||
         !!result ||
-        (inSettings && settingsBlocked) ||
+        (inSettings && (settingsBlocked || !!updateCheck)) ||
         (inNetwork && navigationBlocked)
       "
       :can-maintain="canOpen('maintenance')"
@@ -209,10 +217,12 @@
       :landscape="landscape"
       :name="deviceName"
       :scheme="scheme"
-      :inert="inSettings ? null : ''"
+      :inert="inSettings && !updateCheck ? null : ''"
       :aria-hidden="!inSettings"
+      :setup-now="!!setupSession"
       @blocked="settingsBlocked = $event"
       @scheme="selectScheme"
+      @checking="updateCheck = $event"
       @setup="resetSetup"
     />
     <network-page
@@ -553,6 +563,7 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
   settingsVisited = false
   networkVisited = false
   settingsBlocked = false
+  updateCheck: { title: string; message: string } | null = null
   navigationBlocked = false
   scheme: Scheme = 'classic'
 

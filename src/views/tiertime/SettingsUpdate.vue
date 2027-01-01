@@ -67,7 +67,7 @@
       :title="result.title"
       :message="result.text"
       :accept="words.close"
-      variant="reading"
+      variant="confirm"
       @close="result = null"
       @accept="result = null"
     />
@@ -89,9 +89,31 @@ export default class SettingsUpdate extends SettingsAccess {
   busy = false
   result: { title: string; text: string } | null = null
   private revision = 0
+  private waiting?: ReturnType<typeof setTimeout>
+
+  private stopWaiting() {
+    clearTimeout(this.waiting)
+    this.waiting = undefined
+    this.$emit('checking', null)
+  }
+
+  private waitForUpdate(rev: number) {
+    // Avoid flashing a spinner on fast responses. Ignore results after 120 s, as on the screen.
+    this.waiting = setTimeout(() => {
+      if (!this.active || rev !== this.revision) return
+      this.$emit('checking', { title: this.words.checking, message: this.words.updateConnecting })
+      this.waiting = setTimeout(() => {
+        if (!this.active || rev !== this.revision) return
+        this.reset()
+        this.result = { title: this.words.network, text: this.words.networkFailed }
+      }, 119750)
+    }, 250)
+  }
+
   @Watch('active')
   @Watch('connection')
   reset() {
+    this.stopWaiting()
     this.revision++
     this.busy = false
     this.packages = []
@@ -130,6 +152,7 @@ export default class SettingsUpdate extends SettingsAccess {
             .sort()
         )
       } else if (this.$typedGetters['server/componentSupport']('update_manager')) {
+        this.waitForUpdate(rev)
         const versions = await SocketActions.machineUpdateStatus(true, readOnly)
         if (rev !== this.revision) return
         const lines = Object.entries(versions.version_info || {}).map(([label, entry]) => {
@@ -154,7 +177,10 @@ export default class SettingsUpdate extends SettingsAccess {
         this.result = { title, text: usb ? this.words.noUsb : this.words.networkFailed }
       }
     } finally {
-      if (rev === this.revision) this.busy = false
+      if (rev === this.revision) {
+        this.stopWaiting()
+        this.busy = false
+      }
     }
   }
 }

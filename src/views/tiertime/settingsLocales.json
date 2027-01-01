@@ -97,7 +97,8 @@
     "stop": "Stop capture",
     "saved": "Saved %1 of %2 · Missed %3",
     "estimated": "Estimated %1 · Required free %2 · Free at last check %3",
-    "folder": "Save location\n%1"
+    "folder": "Save location\n%1",
+    "updateConnecting": "Connecting to update server..."
   },
   "zh-CN": {
     "title": "设置",
@@ -197,7 +198,8 @@
     "stop": "停止截图",
     "saved": "已保存 %1 / %2 张 · 跳过 %3 张",
     "estimated": "预估占用 %1 · 所需剩余 %2 · 上次检查剩余 %3",
-    "folder": "保存位置\n%1"
+    "folder": "保存位置\n%1",
+    "updateConnecting": "正在连接到更新服务器..."
   },
   "zh-HK": {
     "title": "設置",
@@ -297,7 +299,8 @@
     "stop": "停止截圖",
     "saved": "已保存 %1 / %2 張 · 跳過 %3 張",
     "estimated": "預估佔用 %1 · 所需剩餘 %2 · 上次檢查剩餘 %3",
-    "folder": "保存位置\n%1"
+    "folder": "保存位置\n%1",
+    "updateConnecting": "正在連接到更新伺服器..."
   },
   "de": {
     "title": "Einstellungen",
@@ -397,7 +400,8 @@
     "stop": "Aufnahme stoppen",
     "saved": "Gespeichert %1/%2 · Verpasst %3",
     "estimated": "Ca. %1 · Nötig %2 · Zuletzt frei %3",
-    "folder": "Speichern Sie die Lage\n%1"
+    "folder": "Speichern Sie die Lage\n%1",
+    "updateConnecting": "Verbindung zum Update-Server wird hergestellt..."
   },
   "es": {
     "title": "Ajustes",
@@ -497,7 +501,8 @@
     "stop": "Detener captura",
     "saved": "Guardados %1/%2 · Perdidos %3",
     "estimated": "Est. %1 · Necesario %2 · Libre al comprobar %3",
-    "folder": "Salva ubicación\n%1"
+    "folder": "Salva ubicación\n%1",
+    "updateConnecting": "Conectando al servidor de actualización..."
   },
   "fr": {
     "title": "Réglages",
@@ -597,7 +602,8 @@
     "stop": "Arrêter la capture",
     "saved": "Enregistrés %1/%2 · Manqués %3",
     "estimated": "Estimé %1 · Requis %2 · Libre vérifié %3",
-    "folder": "Économiser la position\n%1"
+    "folder": "Économiser la position\n%1",
+    "updateConnecting": "Connexion au serveur de mise à jour..."
   },
   "it": {
     "title": "Impostaz.",
@@ -697,7 +703,8 @@
     "stop": "Ferma acquisizione",
     "saved": "Salvati %1/%2 · Persi %3",
     "estimated": "Stima %1 · Richiesto %2 · Ultimo spazio libero %3",
-    "folder": "Salva posizione\n%1"
+    "folder": "Salva posizione\n%1",
+    "updateConnecting": "Connessione al server di aggiornamento..."
   },
   "ja": {
     "title": "設定",
@@ -797,7 +804,8 @@
     "stop": "撮影停止",
     "saved": "保存 %1/%2 · 欠落 %3",
     "estimated": "概算 %1 · 必要 %2 · 前回の空き %3",
-    "folder": "場所を保存する\n%1"
+    "folder": "場所を保存する\n%1",
+    "updateConnecting": "更新サーバーに接続しています..."
   },
   "ko": {
     "title": "설정",
@@ -897,7 +905,8 @@
     "stop": "촬영 중지",
     "saved": "저장 %1/%2 · 누락 %3",
     "estimated": "예상 %1 · 필요 %2 · 최근 여유 %3",
-    "folder": "위치를 저장하십시오\n%1"
+    "folder": "위치를 저장하십시오\n%1",
+    "updateConnecting": "업데이트 서버에 연결하는 중..."
   },
   "nl": {
     "title": "Instellingen",
@@ -997,7 +1006,8 @@
     "stop": "Opname stoppen",
     "saved": "Opgeslagen %1/%2 · Gemist %3",
     "estimated": "Schatt. %1 · Vereist %2 · Laatst vrij %3",
-    "folder": "Speel locatie\n%1"
+    "folder": "Speel locatie\n%1",
+    "updateConnecting": "Verbinden met updateserver..."
   },
   "pl": {
     "title": "Ustawienia",
@@ -1097,7 +1107,8 @@
     "stop": "Zakończ zapis",
     "saved": "Zapisano %1/%2 · Pominięto %3",
     "estimated": "Szac. %1 · Wymagane %2 · Ostatnio wolne %3",
-    "folder": "Oszczędź lokalizację\n%1"
+    "folder": "Oszczędź lokalizację\n%1",
+    "updateConnecting": "Łączenie z serwerem aktualizacji..."
   },
   "pt": {
     "title": "Definições",
@@ -1197,7 +1208,8 @@
     "stop": "Parar captura",
     "saved": "Guardados %1/%2 · Perdidos %3",
     "estimated": "Est. %1 · Necessário %2 · Livre na verificação %3",
-    "folder": "Salva localização\n%1"
+    "folder": "Salva localização\n%1",
+    "updateConnecting": "Conectando ao servidor de atualização..."
   },
   "ru": {
     "title": "Настройки",
@@ -1297,7 +1309,8 @@
     "stop": "Остановить съёмку",
     "saved": "Сохранено %1/%2 · Пропущено %3",
     "estimated": "Оценка %1 · Нужно %2 · Было свободно %3",
-    "folder": "Защита местоположения\n%1"
+    "folder": "Защита местоположения\n%1",
+    "updateConnecting": "Подключение к серверу обновлений..."
   },
   "tr": {
     "title": "Ayarlar",
@@ -1397,6 +1410,7 @@
     "stop": "Kaydı durdur",
     "saved": "Kayıt %1/%2 · Eksik %3",
     "estimated": "Tahmini %1 · Gerekli %2 · Son boş alan %3",
-    "folder": "Yer kaydetme\n%1"
+    "folder": "Yer kaydetme\n%1",
+    "updateConnecting": "Güncelleme sunucusuna bağlanılıyor..."
   }
 }

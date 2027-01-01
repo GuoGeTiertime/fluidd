@@ -127,12 +127,16 @@ const extra = {
     'Review and install the .tt file in Settings → Update on ScreenQML.'
   ],
   resetHint: [
-    '仅重置 ScreenQML 的初始向导，Fluidd 的语言保持不变。',
-    'Only the ScreenQML wizard will be reset. Fluidd keeps its current language.'
+    '已重置为英语。本机触屏网页或 ScreenQML 下次启动时显示向导。',
+    'Setup will open in English the next time the printer panel or ScreenQML starts.'
+  ],
+  openSetup: [
+    '将设备初始向导重置为英语并立即打开吗？',
+    'Reset the printer setup wizard to English and open it now?'
   ],
   confirmReset: [
-    '在 ScreenQML 下次启动时显示初始向导并切换为英语吗？',
-    'Show the setup wizard in English the next time ScreenQML starts?'
+    '将设备初始向导重置为英语吗？本机触屏网页或 ScreenQML 下次启动时显示向导。',
+    'Reset the setup wizard to English? It will open the next time the printer panel or ScreenQML starts.'
   ],
   stale: ['数据连接已中断。', 'Connection interrupted.'],
   noSpace: ['剩余空间不足，已停止截图。', 'Not enough free space. Capture stopped.'],
