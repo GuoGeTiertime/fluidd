@@ -1539,4 +1539,64 @@ export default class MaterialsPage extends ControlMixin {
     --margin: 24px;
   }
 }
+@container (max-height:420px) or (max-width:790px) {
+  .tt-phone.tt-landscape .external-wide {
+    padding: 0 6px 6px;
+    gap: 6px;
+    grid-template-rows: auto 40px max-content;
+    align-content: start;
+    > header {
+      padding: 0;
+      h2 {
+        font-size: 17px;
+        line-height: 1.2;
+      }
+    }
+    .tool-row {
+      gap: 4px;
+      button {
+        flex: 1;
+        font-size: 14px;
+        padding: 2px;
+        &:last-child {
+          flex: 1.4;
+        }
+      }
+    }
+    .external-panels {
+      gap: 6px;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      article {
+        gap: 6px;
+        padding: 6px;
+      }
+      h3,
+      .external-card strong,
+      .external-card .spool-name {
+        font-size: 16px;
+      }
+      .external-card {
+        padding: 6px;
+      }
+      small {
+        font-size: 13px;
+        min-height: 0;
+      }
+      .record-actions {
+        height: auto;
+        grid-template-rows: repeat(2, minmax(48px, auto));
+        gap: 6px;
+        button {
+          font-size: 14px;
+          line-height: 1.2;
+        }
+      }
+    }
+  }
+}
+@container (max-width:650px) {
+  .tt-phone.tt-landscape .external-wide .tool-row > span {
+    display: none;
+  }
+}
 </style>

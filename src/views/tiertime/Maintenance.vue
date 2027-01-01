@@ -1037,4 +1037,32 @@ export default class Maintenance extends ControlMixin {
     }
   }
 }
+@container (max-height:420px) or (max-width:790px) {
+  .tt-device.tt-phone.tt-landscape .tt-maint.tt-filament .materials-header {
+    height: 48px;
+    padding: 4px 6px;
+    gap: 4px;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 64px;
+    .ttl {
+      display: none;
+    }
+    .material-tabs {
+      grid-area: 1/1;
+      gap: 4px;
+    }
+    .sensors-link {
+      grid-area: 1/2;
+    }
+    .back-key {
+      grid-area: 1/3;
+    }
+    button {
+      min-height: 40px;
+      height: 40px;
+      padding: 2px;
+      width: 100%;
+      font-size: 14px;
+    }
+  }
+}
 </style>
