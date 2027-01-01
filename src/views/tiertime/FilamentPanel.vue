@@ -50,7 +50,13 @@
       @click="$emit(feedFault ? 'fault' : 'open')"
     >
       <span>{{ labels.feeding }} ›</span>
-      <span>{{ feedAlert || reels.map(row => row.source).join(' · ') }}</span>
+      <span>{{
+        feedAlert ||
+        reels
+          .map(row => row.source)
+          .filter(Boolean)
+          .join(' · ')
+      }}</span>
     </button>
   </section>
 </template>

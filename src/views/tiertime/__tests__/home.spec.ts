@@ -23,6 +23,43 @@ describe('ScreenQML home readouts', () => {
       'heater_generic AUX'
     ])
   })
+  it('omits only the missing route of an unused T1 on a single-tool printer', () => {
+    const buffers = bufferRows({
+      filabuffer: {
+        enabled: true,
+        buffers: {
+          buffer0: { extruder: 'extruder', active_feeder: 'feeder0', feeders: { feeder0: {} } }
+        }
+      }
+    })
+    const single = {
+      toolhead: { extruder: 'extruder' },
+      save_variables: { variables: { single_tool: 1, current_print_tool: 0 } },
+      extruder1: { target: 0, power: 0 }
+    }
+    const zh = screenLabels('zh-CN')
+    expect(feedDescription(0, buffers, true, zh, single)).toBe('缓冲器 1 / 通道 1-A → 喷头 1')
+    expect(feedDescription(1, buffers, true, zh, single)).toBe('')
+    expect(feedDescription(0, [], true, zh, single)).toBe(zh.waitingFeed)
+    expect(feedDescription(2, buffers, true, zh, single)).toBe(zh.waitingFeed)
+    for (const machine of [
+      { ...single, save_variables: { variables: { single_tool: 0 } } },
+      { ...single, save_variables: { variables: {} } },
+      { ...single, save_variables: { variables: { single_tool: 1, current_print_tool: 1 } } },
+      { ...single, toolhead: { extruder: 'extruder1' } },
+      { ...single, extruder1: { target: 220, power: 0 } },
+      { ...single, extruder1: { target: 0, power: 0.1 } }
+    ]) {
+      expect(feedDescription(1, buffers, true, zh, machine)).toBe(zh.waitingFeed)
+    }
+    const connected = bufferRows({
+      'filabuffer buffer1': { extruder: 'extruder1', feed_mode: 'manual' }
+    })
+    expect(feedDescription(1, connected, true, en, single)).toBe(
+      'Buffer 1 / Manual inlet → Nozzle 2'
+    )
+  })
+
   it('labels the active AFS channel of each tool using its own feeder list', () => {
     const buffers = bufferRows({
       filabuffer: {

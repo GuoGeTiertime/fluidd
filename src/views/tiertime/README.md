@@ -72,7 +72,7 @@ iframe 将完整的 Fluidd 页面逆时针旋转 90°，隐藏 Fluidd 顶栏，�
 - 温度检查参照 ScreenQML 的 `printer/DeviceStatus.js`。读数缺失、越界或关闭加热后达到
   `max_target` 时，本页面显示告警。异常时可确认关闭全部加热器。其他 Fluidd 页面和固件逻辑不变。
 - 仅在 `single_tool=1`、当前使用 T0 且 T1 未加热时，忽略闲置 `extruder1` 的异常或缺失读数。
-  该例外只用于界面告警和操作前检查。双喷头、正在使用 T1 或模式不明时保留原检查。
+  首页也不为缺少供料路径的闲置 T1 显示“等待供料状态”。已有的缓冲器路径和故障仍会显示。双喷头、正在使用 T1 或模式不明时保留原检查。
   固件报错、送料故障及其他加热器的检查始终生效。
 - 照明要求可控的 `output_pin LIGHT`，优先使用设备的 `LIGHT_ON`、`LIGHT_OFF` 宏。
 - 供料信息来自 `filabuffer`、断料传感器和已连接的 Spoolman。ScreenQML 仅保存在本机的料卷数据不会同步。

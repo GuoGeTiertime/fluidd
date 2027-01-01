@@ -1,7 +1,7 @@
 import { dryerKey, roomKey } from './controls'
 import type { BufferRow } from './feeds'
 import type { screenLabels } from './labels'
-import { nozzleNumber } from './printer'
+import { nozzleNumber, unusedT1, type ThermalState } from './printer'
 
 type Labels = ReturnType<typeof screenLabels>
 
@@ -28,11 +28,18 @@ export function feedDescription(
   tool: number,
   buffers: BufferRow[],
   buffered: boolean,
-  labels: Labels
+  labels: Labels,
+  machine?: ThermalState & { extruder1?: Pick<Klipper.ExtruderState, 'target' | 'power'> }
 ) {
   const routes = buffers.filter(row => row.tool === tool)
   const nozzle = labels.nozzle + ' ' + (tool + 1)
-  if (!routes.length) return buffered ? labels.waitingFeed : labels.external + ' → ' + nozzle
+  if (!routes.length) {
+    if (!buffered) return labels.external + ' → ' + nozzle
+    // Some single-tool controllers expose a spare T1 heater without a feed
+    // path. Keep real routes and warnings for every connected buffer.
+    if (tool === 1 && unusedT1('extruder1', machine, machine?.extruder1)) return ''
+    return labels.waitingFeed
+  }
   const row = routes.find(item => item.active || item.manual) ?? routes[0]
   const index = buffers.indexOf(row) + 1
   const channel = row.channels.findIndex(item => item.active)

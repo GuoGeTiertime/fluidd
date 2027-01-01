@@ -175,7 +175,7 @@ export default class TemperaturePanel extends ControlMixin {
       tool,
       icon: nozzle,
       label: this.labels.nozzle + ' ' + (tool + 1),
-      source: feedDescription(tool, this.buffers, this.buffered, this.labels)
+      source: feedDescription(tool, this.buffers, this.buffered, this.labels, this.machine)
     }))
   }
   get reelTools() {
