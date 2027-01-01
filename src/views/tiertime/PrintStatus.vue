@@ -35,29 +35,30 @@
         >{{ filename || '—' }}</span
       >
       <span class="task-progress">
-        <strong class="percent">{{ Math.round(progress) }}%</strong>
+        <strong class="percent">{{ Math.round(readout.progress) }}%</strong>
         <span
           v-if="!landscape"
           class="time-left"
           ><small>{{ printerPaused ? words.beforePause : words.remaining }}</small
-          >{{ remaining }}</span
+          >{{ readout.remaining }}</span
         >
       </span>
       <progress
-        :value="progress"
+        :value="readout.progress"
         max="100"
         :class="{ paused: printerPaused }"
       />
       <span
         v-if="landscape"
         class="metrics"
-        ><span>{{ words.remaining }} {{ remaining }} · {{ layerText }}</span
-        ><span>{{ elapsed }} · {{ used }}</span></span
+        ><span>{{ words.remaining }} {{ readout.remaining }} · {{ readout.layerText }}</span
+        ><span>{{ readout.elapsed }} · {{ readout.used }}</span></span
       >
       <span
         v-else
         class="metrics"
-        ><span>{{ elapsed }}</span><span>{{ layerText }} · {{ used }}</span></span
+        ><span>{{ readout.elapsed }}</span
+        ><span>{{ readout.layerText }} · {{ readout.used }}</span></span
       >
       <span
         v-if="taskAlert"
@@ -112,9 +113,8 @@
     </button>
   </section>
 </template>
-
 <script lang="ts">
-import { Component, Mixins, Prop } from 'vue-property-decorator'
+import { Component, Mixins, Prop, Watch } from 'vue-property-decorator'
 import FilesMixin from '@/mixins/files'
 import StateMixin from '@/mixins/state'
 import job from './icons/home-print.svg'
@@ -130,6 +130,7 @@ import upht1000 from './UPHT-1000.svg'
 export default class PrintStatus extends Mixins(StateMixin, FilesMixin) {
   @Prop({ type: Boolean, required: true })
   readonly available!: boolean
+  @Prop(Boolean) readonly active!: boolean
 
   @Prop({ type: String, required: true })
   readonly temperatureAlert!: string
@@ -223,6 +224,23 @@ export default class PrintStatus extends Mixins(StateMixin, FilesMixin) {
 
   get words() {
     return printLabels(this.$i18n.locale)
+  }
+  // Unsubscribe the covered card from progress and layer updates. Returning
+  // from the editor reads one fresh snapshot without remounting the card.
+  readout = { layerText: '', elapsed: '', used: '', remaining: '', progress: 0 }
+  get metrics() {
+    if (!this.printActive || !this.active) return
+    return {
+      progress: this.progress,
+      layerText: this.layerText,
+      elapsed: this.elapsed,
+      remaining: this.remaining,
+      used: this.used
+    }
+  }
+  @Watch('metrics', { immediate: true })
+  refresh(metrics?: typeof this.readout) {
+    if (metrics) Object.assign(this.readout, metrics)
   }
   get layerText() {
     if (this.pendingFile) return '— / —'

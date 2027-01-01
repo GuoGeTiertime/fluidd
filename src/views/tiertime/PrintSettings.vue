@@ -3,7 +3,7 @@
     class="tt-print-settings"
     :class="{ 'print-wide': wide }"
     :aria-label="words.settings"
-    @keydown.esc="!editor && $emit('close')"
+    @keydown.esc="active && !editor && $emit('close')"
   >
     <header
       ><h2>{{ words.settings }}</h2
@@ -78,6 +78,7 @@ interface Editor {
 
 @Component({ components: { PanelNumber } })
 export default class PrintSettings extends ControlMixin {
+  @Prop(Boolean) readonly active!: boolean
   @Prop(Boolean) readonly wide!: boolean
   message = ''
   sending = false
@@ -111,7 +112,21 @@ export default class PrintSettings extends ControlMixin {
       (!panelSession.active || (panelSession.status.ready && !this.failed))
     )
   }
-  get fields(): Field[] {
+  fields: Field[] = []
+  @Watch('liveFields', { immediate: true })
+  updateFields(fields?: Field[]) {
+    if (
+      fields &&
+      fields.some((field, i) => {
+        const old = this.fields[i]
+        return field.value !== old?.value || field.name !== old?.name || field.title !== old?.title
+      })
+    ) {
+      this.fields = fields
+    }
+  }
+  get liveFields(): Field[] | undefined {
+    if (!this.active || !this.visible) return
     const l = this.words
     const move = this.machine.gcode_move
     const tool = this.tool
@@ -135,29 +150,39 @@ export default class PrintSettings extends ControlMixin {
   }
   onVisibility() {
     this.visible = !document.hidden
+    if (!this.active) return
     if (!this.visible) this.changed()
     if (panelSession.active) panelSession.show(this.visible ? 'adjust' : 'main')
+  }
+  @Watch('active')
+  onExit() {
+    if (this.active) return
+    this.editor = null
+    this.message = ''
+    this.$el.scrollTop = 0
   }
   @Watch('context')
   changed() {
     this.generation++
-    this.message = this.words.changed
+    this.message = this.active ? this.words.changed : ''
     this.sending = false
     this.editor = null
   }
   open(field: Field) {
-    if (!this.ready || this.sending || field.value === null || this.editor) return
+    // Keep disabled styles stable while the parent parks the inert sheet.
+    // Both action paths still require an active, current subscription.
+    if (!this.active || !this.ready || this.sending || field.value === null || this.editor) return
     this.message = ''
     this.editor = { id: field.id, value: field.value, title: field.title, context: this.context }
   }
   async submit(value: number) {
     const edit = this.editor
     this.editor = null
-    if (!edit || this.sending) return
+    if (!this.active || !edit || this.sending) return
     if (
       !this.ready ||
       edit.context !== this.context ||
-      this.fields.find(f => f.id === edit.id)?.value == null
+      this.liveFields?.find(f => f.id === edit.id)?.value == null
     ) {
       this.message = this.words.changed
       return
@@ -172,11 +197,11 @@ export default class PrintSettings extends ControlMixin {
     this.message = this.words.pending
     try {
       const result = await SocketActions.printerGcodeScript(command, { suppressError: true })
-      if (generation === this.generation) {
+      if (generation === this.generation && this.active) {
         this.message = result === 'ok' ? this.words.sent : this.words.rejected
       }
     } catch {
-      if (generation === this.generation) this.message = this.words.rejected
+      if (generation === this.generation && this.active) this.message = this.words.rejected
     } finally {
       if (generation === this.generation) this.sending = false
     }

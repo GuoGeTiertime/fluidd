@@ -137,7 +137,11 @@
       }}</template></dashboard-dialog
     >
     <print-settings
-      v-if="dialog === 'adjust'"
+      v-if="adjusting || (keepAdjust && currentJob && !temperatureFault)"
+      :active="adjusting"
+      :class="{ 'tt-stowed': !adjusting }"
+      :inert="adjusting ? null : ''"
+      :aria-hidden="!adjusting"
       :wide="landscape"
       @close="dialog = null"
     />
@@ -156,15 +160,16 @@
     />
     <screen-navigation
       v-if="!settingUp"
-      v-show="dialog !== 'adjust' && (fixedNavigation || !panel || !deep)"
+      v-show="fixedNavigation || (!adjusting && (!panel || !deep))"
       :class="{ 'tt-nav-parked': fixedNavigation && !!panel && deep }"
-      :aria-hidden="!!panel && deep"
+      :aria-hidden="adjusting || (!!panel && deep)"
       :motion="!!panel"
       :settings="inSettings"
       :network="inNetwork"
       :offline="!socketReady"
       :files="inFiles"
       :blocked="
+        adjusting ||
         (!!panel && deep) ||
         heaterWarning ||
         !!calibrationProgress.view ||
@@ -257,7 +262,7 @@
       @restart="askRestart"
     />
     <div
-      v-else-if="!settingUp && available && (!away || (localPanel && !printActive))"
+      v-else-if="!settingUp && available && (!away || (localPanel && (!printActive || adjusting)))"
       v-show="!away || !sleepHome"
       class="tt-home"
       :class="{
@@ -300,6 +305,7 @@
 
       <div class="tt-content">
         <print-status
+          :active="liveHome"
           :available="available"
           :print-active="jobVisible"
           :landscape="landscape"
@@ -316,7 +322,7 @@
         />
         <temperature-panel
           :key="noteRevision"
-          :active="!away && !homeDetail && !pageHidden"
+          :active="liveHome"
           :available="available"
           :landscape="landscape"
           :print-active="jobVisible"
@@ -705,6 +711,9 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
   onVisibility() {
     this.pageHidden = document.hidden
   }
+  get liveHome() {
+    return !this.away && !this.homeDetail && !this.pageHidden
+  }
   get messageView() {
     if (this.pageHidden || this.away || !this.printActive) return null
     return this.homeDetail === 'log' ? 'log' : this.homeDetail ? null : 'notice'
@@ -723,7 +732,9 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
     }
   }
   get feedFault() {
-    if (!this.available || this.away) return ''
+    // The paused-job interlock remains valid behind the adjustment sheet.
+    // Clearing it on each tap also changes the height of the covered card.
+    if (!this.available || (this.away && !this.adjusting)) return ''
     return feedFaultText(this.$typedState.printer.printer, this.jobWords)
   }
   openFeedControls() {
@@ -876,6 +887,9 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
     return this.dialog === 'settings'
   }
 
+  get adjusting() {
+    return this.dialog === 'adjust'
+  }
   get inFiles() {
     return this.dialog === 'files'
   }
@@ -884,9 +898,7 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
     return this.dialog === 'network'
   }
   get away() {
-    return (
-      !!this.panel || this.inSettings || this.inNetwork || this.inFiles || this.dialog === 'adjust'
-    )
+    return !!this.panel || this.inSettings || this.inNetwork || this.inFiles || this.adjusting
   }
 
   get themeKey() {
@@ -1024,6 +1036,7 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
   sleepMenu = false
   sleepNetwork = false
   keepFiles = false
+  keepAdjust = false
   private homeTimer?: ReturnType<typeof setTimeout>
   @Watch('dialog', { immediate: true })
   homeFeed() {
@@ -1034,10 +1047,15 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
     if (this.inNetwork) this.sleepNetwork = false
     // Keep the first file screen briefly across Home, never across another tool.
     this.keepFiles = this.localPanel && (this.inFiles || (!this.dialog && this.keepFiles))
-    if (this.localPanel && (this.away || this.networkVisited || this.keepFiles)) {
+    this.keepAdjust = this.localPanel && (this.adjusting || (!this.dialog && this.keepAdjust))
+    if (
+      this.localPanel &&
+      (this.away || this.networkVisited || this.keepFiles || this.keepAdjust)
+    ) {
       this.homeTimer = setTimeout(() => {
         this.sleepHome = this.away
         if (!this.inFiles) this.keepFiles = false
+        if (!this.adjusting) this.keepAdjust = false
         if (this.inNetwork) {
           this.sleepMenu = true
           this.sleepSettings = true
@@ -1047,7 +1065,7 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
       }, 750)
     }
     if (!this.panel && this.localPanel) {
-      panelSession.show(this.dialog === 'adjust' ? 'adjust' : 'main')
+      panelSession.show(this.adjusting && !this.pageHidden ? 'adjust' : 'main')
     }
   }
 

@@ -438,7 +438,8 @@ export class PanelSession extends PanelReadings {
     else if (feed === 'main') {
       // The endstop tab may use only shared fields. Keep the same short
       // overlap as other tool tabs during a cycle through all three.
-      const delay = this.current === 'filament' || isTool(this.current) ? 550 : 320
+      const delay =
+        this.current === 'adjust' || this.current === 'filament' || isTool(this.current) ? 550 : 320
       this.release = setTimeout(() => this.subscribe(), delay)
     } else this.subscribe()
   }
