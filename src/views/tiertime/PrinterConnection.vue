@@ -56,31 +56,22 @@
       @click="$emit('done')"
       >{{ t.skip }}</button
     >
-    <panel-dialog
+    <material-keyboard
       v-if="editing"
+      :key="editing"
       :title="t[editing]"
-      :message="editing === 'host' ? t.hostHint : t.keyHint"
+      :context="editing === 'host' ? t.hostHint : t.keyHint"
+      :initial="editing === 'host' ? host : secret"
+      :password="editing === 'secret'"
       :accept="t.ok"
-      :cancel="t.cancel"
+      :limit="128"
+      :wide="$vuetify.breakpoint.width > $vuetify.breakpoint.height"
       @close="dismiss"
-      @accept="apply"
-    >
-      <input
-        ref="draft"
-        v-model="draft"
-        :aria-label="t[editing]"
-        class="connection-draft"
-        :type="editing === 'secret' ? 'password' : 'text'"
-        maxlength="128"
-        autocomplete="off"
-        autocapitalize="off"
-        autocorrect="off"
-        :spellcheck="false"
-        @keydown.enter.prevent="apply"
-      />
-    </panel-dialog>
+      @apply="apply"
+    />
     <panel-dialog
       v-if="confirming"
+      variant="confirm"
       :title="wizard ? t.apply : t.save"
       :message="confirmation"
       :accept="t.connect"
@@ -97,11 +88,12 @@ import { Component, Prop, Watch } from 'vue-property-decorator'
 import { appInit } from '@/init'
 import StateMixin from '@/mixins/state'
 import locales from './connectionLocales.json'
+import MaterialKeyboard from './MaterialKeyboard.vue'
 import { preparePrinterLogin, printerAddress, printerKeyText } from './mobileConnection'
 import PanelDialog from './PanelDialog.vue'
 import { languageId } from './settingsLabels'
 
-@Component({ components: { PanelDialog } })
+@Component({ components: { MaterialKeyboard, PanelDialog } })
 export default class PrinterConnection extends StateMixin {
   @Prop(Boolean) readonly blocked!: boolean
   @Prop(Boolean) readonly wizard!: boolean
@@ -110,7 +102,6 @@ export default class PrinterConnection extends StateMixin {
   reveal = false
   error = ''
   saving = false
-  draft = ''
   confirming = ''
   editing: 'host' | 'secret' | null = null
 
@@ -158,25 +149,17 @@ export default class PrinterConnection extends StateMixin {
     }
   }
   dismiss() {
-    this.draft = ''
     this.editing = null
     this.reveal = false
     this.confirming = ''
   }
   edit(field: 'host' | 'secret') {
-    if (this.saving) return
+    if (this.busy || document.hidden) return
     this.dismiss()
-    this.draft = this[field]
     this.editing = field
-    this.$nextTick(() => {
-      const input = this.$refs.draft as HTMLInputElement | undefined
-      input?.focus()
-      input?.select()
-    })
   }
-  apply() {
-    if (!this.editing || this.saving) return
-    const value = this.draft.trim()
+  apply(value: string) {
+    if (!this.editing || this.busy || document.hidden) return
     if (this.editing === 'host' && value !== this.host) this.secret = ''
     this[this.editing] = value
     this.dismiss()
@@ -326,18 +309,6 @@ export default class PrinterConnection extends StateMixin {
     font-weight: 600;
     border: none;
   }
-}
-.connection-draft {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  height: 60px;
-  font-size: 20px;
-  color: var(--text);
-  background: var(--panel);
-  border: 1px solid var(--blue);
-  border-radius: 12px;
-  padding: 8px 12px;
 }
 @container phone (min-aspect-ratio:1/1) and (min-width:540px) {
   .phone-connect .connection-fields {

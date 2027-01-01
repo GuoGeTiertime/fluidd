@@ -32,6 +32,7 @@ import { isPanel } from './panelSession'
 @Component({ components: { NetworkKeyboard } })
 export default class MaterialKeyboard extends Vue {
   @Prop(Boolean) readonly hideBack!: boolean
+  @Prop(Boolean) readonly password!: boolean
   @Prop(RegExp) readonly pattern?: RegExp
   @Prop(String) readonly warning?: string
   @Prop(String) readonly accept?: string
@@ -53,7 +54,7 @@ export default class MaterialKeyboard extends Vue {
       hint: this.context,
       value: this.initial,
       max: this.limit,
-      mode: 'text'
+      mode: this.password ? 'password' : 'text'
     }
   }
   submit(value: string) {
@@ -193,7 +194,7 @@ export default class MaterialKeyboard extends Vue {
     .net-utility {
       display: flex;
       gap: 4px;
-      min-width: 676px;
+      min-width: min(676px, 100%);
       button {
         flex: 1;
         height: 64px;
@@ -231,14 +232,40 @@ export default class MaterialKeyboard extends Vue {
     width: min(400px, 80%);
   }
 }
+@media (orientation: portrait) and (max-height: 630px) {
+  .tt-pad.tt-network.material-keyboard:not(.material-wide) .net-keyboard {
+    > .net-line,
+    button.net-back {
+      min-height: 48px;
+    }
+    .net-key-input {
+      gap: 6px;
+      small {
+        display: none;
+      }
+      input,
+      button {
+        height: 52px;
+        min-height: 52px;
+      }
+    }
+  }
+}
 @media (max-height: 479px) {
   .tt-pad.tt-network.material-keyboard.material-wide .net-keyboard {
     padding: 8px;
-    grid-template-rows: 70px minmax(112px, 1fr) 58px;
+    grid-template-rows: clamp(48px, 16dvh, 70px) minmax(112px, 1fr) clamp(48px, 15dvh, 58px);
     .net-key-input input,
+    .net-key-input button,
     .net-key-actions button {
-      height: 56px;
-      min-height: 56px;
+      height: clamp(48px, 15dvh, 56px);
+      min-height: 48px;
+    }
+    .keyboard-row button,
+    .net-utility button {
+      min-width: 0;
+      min-height: 44px;
+      height: clamp(44px, 17dvh - 11px, 64px);
     }
   }
 }
