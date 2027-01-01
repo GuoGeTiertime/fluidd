@@ -2,10 +2,10 @@
   <v-dialog
     :value="true"
     :max-width="variant ? 500 : width"
-    :content-class="variant === 'confirm' ? 'tt-confirm-panel' : ''"
-    :overlay-color="variant === 'confirm' ? '#000' : variant ? '#101923' : undefined"
+    :content-class="isConfirmation ? 'tt-confirm-panel' : ''"
+    :overlay-color="isConfirmation ? '#000' : variant ? '#101923' : undefined"
     :transition="false"
-    :overlay-opacity="variant && variant !== 'confirm' ? 0.9 : 0.5"
+    :overlay-opacity="variant === 'reading' ? 0.9 : 0.5"
     @input="!$event && $emit('close')"
   >
     <section
@@ -13,7 +13,7 @@
       :class="{
         'tt-operation': variant,
         'tt-sensor-state': sensorState,
-        'tt-confirm': variant === 'confirm'
+        'tt-confirm': isConfirmation
       }"
       role="alertdialog"
       aria-modal="true"
@@ -54,6 +54,11 @@ export default class PanelDialog extends Vue {
   @Prop(Boolean) readonly sensorState!: boolean
   @Prop(Boolean) readonly disabled!: boolean
   @Prop({ type: String, default: '' }) readonly variant!: '' | 'reading' | 'operation' | 'confirm'
+
+  // Settings, maintenance and printer actions use the same touch confirmation.
+  get isConfirmation() {
+    return this.variant === 'operation' || this.variant === 'confirm'
+  }
 }
 </script>
 <style scoped lang="scss">
