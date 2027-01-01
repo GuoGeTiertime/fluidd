@@ -8,7 +8,7 @@
       >
         <div class="net-line">
           <h2>{{ service.name }}</h2>
-          <span :class="{ 'net-status': service.enabled }">{{
+          <span :class="{ 'net-status': !landscape && service.enabled }">{{
             !service.known ? '—' : service.enabled ? words.enabled : words.disabled
           }}</span>
         </div>
@@ -26,7 +26,7 @@
         <div class="net-actions">
           <button
             type="button"
-            :class="{ 'net-primary': !service.enabled }"
+            :class="{ 'net-primary': !landscape && !service.enabled }"
             :disabled="!local || !service.known"
             :title="local ? words.nativeOnly : words.readonlyMode"
             @click="$emit('native', service.name)"
