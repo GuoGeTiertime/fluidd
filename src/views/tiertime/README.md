@@ -12,9 +12,9 @@ iframe 将完整的 Fluidd 页面逆时针旋转 90°，隐藏 Fluidd 顶栏，�
 独立入口需要服务器允许同源 iframe，适用于以当前站点为根目录的部署。
 
 普通网页按可用尺寸布局。Vuetify 的 `xs` 断点用于手机样式，Tiertime 面板通过
-`ResizeObserver` 监听自身尺寸，宽度至少 760 个 CSS 像素且不小于高度时使用横版。
+`ResizeObserver` 监听自身尺寸。宽度不小于高度且达到 760 个 CSS 像素时使用横版。手机在高度小于 460、宽度至少 540 个 CSS 像素时也使用横版。
 独立触屏必须在 iframe 内，且 `panel=portrait` 或入口的 `data-tiertime-panel="portrait"` 至少满足一项，详见 [panelSession.ts](./panelSession.ts)。
-这些选择不依赖操作系统、IP 或浏览器标识。
+横竖版取决于面板尺寸。手机向导和连接标签另用 [phoneSetup.ts](./phoneSetup.ts) 的移动浏览器、窄视口和小尺寸触控判定。独立面板优先使用设备界面。
 
 ## 合并上游时
 
@@ -25,20 +25,21 @@ iframe 将完整的 Fluidd 页面逆时针旋转 90°，隐藏 Fluidd 顶栏，�
 | `src/router/index.ts` | 路由 `screen` 加载 `@/views/tiertime/Screen.vue` |
 | `src/components/layout/AppNavDrawer.vue` | 首页下方指向 `screen` 的菜单项 |
 | `src/locales/en.yaml` | `app.general.title.screen` 标题 |
-| `src/App.vue` | 仅在竖屏入口的面板路由中隐藏外层导航并启用按页订阅 |
+| `src/App.vue` | 独立面板隐藏外层导航、启用按页订阅并由面板处理断连。手机离线时仅在面板路由保留连接入口 |
 | `src/api/socketActions.ts` | 允许替换订阅时单独处理返回的快照，`printerObjectsQuery` 用于只读刷新和设置回读 |
 | `src/typings/moonraker.klippy_apis.d.ts` | `printer.objects.query` 的请求和响应类型 |
-| `src/plugins/socketClient.ts` | 面板数据合并、断开清理及跳过系统图表采样 |
+| `src/plugins/socketClient.ts` | 面板数据合并、断开清理、跳过系统图表采样和手机连接的一次性密钥交接 |
 | `src/store/printer/actions.ts` | 首次订阅、接收快照及跳过面板不使用的历史图表 |
+| `vite.config.ts` 和 `vite.config.tiertime.ts` | 保留面板样式的容器单位回退和旧版 WebKit 可识别的媒体查询 |
 
-页面文案在 `labels.ts` 和 `panelLabels.ts`，中文界面使用中文，其他语言回退到英文。合并后检查
+共享文案见 `labels.ts` 和 `panelLabels.ts`，各功能另有翻译表。没有对应译文的提示回退到英文。合并后检查
 `StateMixin`、`ToolheadMixin`、`FilesMixin`、`printer` 模块的 getter 和原生控件的接口。
 
 ## 触屏数据和操作
 
 - `panelFeed.ts` 只从打印机实际提供的对象中选择字段。打印、联锁和温度异常检查始终保留。
   风扇、测温、门开关、光电传感器和热床网格按页订阅。退出子页后保留 320 毫秒的切换缓冲，
-  光电总览和工具附加字段保留 550 毫秒以避免反复重建订阅，
+  光电总览、料路指示、打印参数和工具附加字段保留 550 毫秒以避免反复重建订阅，
   进入尚未订阅的子页时立即申请新快照。在新快照到达前锁定相应操作。离开面板后恢复普通订阅。
   退出时如遇网络错误，按 1、2、4 秒间隔重试释放额外订阅，切页或断开连接会取消重试。
 - 本机竖屏只在空闲时分步准备常用控件，隐藏的视图不触发额外订阅。离开耗材页释放检测控件，
@@ -49,6 +50,17 @@ iframe 将完整的 Fluidd 页面逆时针旋转 90°，隐藏 Fluidd 顶栏，�
   不会带动无关的温度和照度读数一起刷新。
 - `PanelDialog.vue` 提供消息和确认窗口，`NumberPad.vue` 和 `TextPad.vue` 提供数值与
   文本输入。设备参数在确认前发生变化时，关闭编辑器重新读取。颜色键盘保留十六进制前缀。
+
+## 文件和打印
+
+- [文件列表](./FilesPage.vue) 区分打印文件、历史目录和 U 盘。可用来源及操作取决于 Moonraker 注册的根目录和权限。仅对当前页或选中的文件读取需要的元数据。USB 接收保留原生入口和提示，串口接收仍需原生程序，U 盘读写不依赖串口。
+- [文件详情](./FileDetails.vue) 在确认前后核对同一份文件和打印状态。启动等待期间只读检查状态，不重发打印请求。正在打印、暂停、停止确认、过渡等待、结果和异常分别使用独立视图。参数编辑期间仍检查实时联锁。日志保留最近 10 条打印消息。
+- [结果页](./PrintResult.vue) 把选择记录到当前 Fluidd 控制台，不向外部服务上报。仅成功完成且用户确认时才尝试把可写的本地打印文件移到 `gcodes/History`。同名冲突、文件或任务变化、权限不足时保留原件。取消和失败不归档。
+
+## 首次使用和连接
+
+- [设备向导](./SetupWizard.vue) 只在可用的本机回环触屏、空闲且 `screen.conf` 明确包含未完成步骤时继续。依次显示欢迎、语言、网络、校准和完成页。最后一步写入 `wizard.setupStep = 10000`。设备已经完成初始化时不会重复弹出。进入校准页不会启动设备。
+- [手机连接](./PrinterConnection.vue) 限输入私有 IPv4 地址或 4 至 16 位序列号。序列号使用对应的 `tiertime.vip` HTTPS 站点，局域网地址使用 HTTP，输入密钥前请确认网络和目标可信。首次进入的手机可以跳过向导，之后从设置重新打开。用户主动提交的密钥只交给匹配的 WebSocket 识别请求，使用一次或等待 30 秒后清除。不要把密钥放进 URL、日志或长久存储。
 
 ## 设备差异
 
@@ -67,7 +79,7 @@ iframe 将完整的 Fluidd 页面逆时针旋转 90°，隐藏 Fluidd 顶栏，�
 三个入口均在 `#/screen` 内打开 `Maintenance.vue`。布局和交互参照 ScreenQML 的
 `PageMaint.ui.qml`、`MaintAxis.qml`、`MaintFila.qml`、`MaintCalibrate.qml` 和 `MaintTools.qml`。
 导航、方向、风扇和料盘图标来自 ScreenQML 的 `images/icons/`。各功能从 Fluidd 的实时对象、
-配置和可用命令判断能力，机型名称和编号只用于展示，不能作为功能开关。
+配置和可用命令判断能力，通用页不依赖机型名称。更换喷头配置、选择校准模型时额外核对受支持的机型和文件。
 
 | 场景 | 适配方式 |
 | --- | --- |
@@ -89,9 +101,11 @@ iframe 将完整的 Fluidd 页面逆时针旋转 90°，隐藏 Fluidd 顶栏，�
 - 校准与检测采用 ScreenQML 的分组、机型判断和独立子页。切换页面不执行校准。
   尺寸和对角线分别校验 2% 和 4% 的容差。热床基准按温度匹配，仅对相同采样网格计算差值。
   显式读取基准使用 `APPLY=0`。设置写入、加热校准、重置偏斜和大步长移动需要确认。
-- 打印模型入口给出已知机型的文件名并打开 Fluidd 打印文件列表，操作者核对后再打印。
-  包内不附带 G-code。相机引导和双喷头 XYZ 自动标定仍由原生 ScreenQML 控制，
-  网页可查看设备已保存的 T1 偏移。
+- [供料总览](./FeedOverview.vue) 区分缓冲、手动、透料和外置料盘。进入指定料路后才读取该料路的光电数据。旧版透料试用需要 Moonraker 数据库保存恢复信息。切割、进退料和清理单独确认。
+- [料卷编辑](./SpoolEditor.vue) 的材料备注、颜色、压力提前参数和重量估算保存在当前浏览器。估算依赖打印进度和有效的料卷记录，不替代称重。设备可保存的挤出和舱室温度另按宏能力处理。
+- [喷头配置](./NozzleConfiguration.vue) 仅在匹配的 UP300、UP600 模板、配置和命令齐备时开放。更换会备份 `printer.cfg`、写入设备配置并重启。仅在设备旁按实物确认后使用。
+- [双喷头 XYZ](./XyzPage.vue) 包含相机、点动、参考位置、自动测量、扫描、偏移和报告。需要匹配的双喷头配置、运动范围和固件命令。读取报告与提交新偏移分开。
+- [校准模型](./CalibrationPrint.vue) 从打印文件根目录或 `History` 选择相应机型的原厂文件。确认打印前检查文件身份、字节数、内容摘要、喷嘴和耗材直径、运动范围及所需命令。没有匹配文件或机型不明确时给出提示。网页包不包含 G-code。
 
 ## 维护工具
 
@@ -119,7 +133,7 @@ iframe 将完整的 Fluidd 页面逆时针旋转 90°，隐藏 Fluidd 顶栏，�
 [设置页](./SettingsPage.vue) 从 Tiertime 底部或侧边的「设置」进入，首次点击才加载。
 沿用 ScreenQML 的 `PageSettings.ui.qml`、`components/SettingsDashboard.qml`、
 `SettingInfo.qml`、`SettingLog.qml` 和 `SettingUpdate.qml` 的结构。
-Fluidd 的原有 `#/settings` 保持独立。四个标签在触屏、手机和电脑上都可用。
+Fluidd 的原有 `#/settings` 保持独立。触屏与电脑提供通用、信息、日志和更新，手机以连接页替换更新。
 
 | 操作 | 数据来源与生效范围 |
 | --- | --- |
