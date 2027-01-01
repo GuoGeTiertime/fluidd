@@ -320,4 +320,12 @@ export default class PanelNumber extends Vue {
     }
   }
 }
+
+// Fluidd shows its fixed 36px stop button 16px from the left on xs screens.
+@media (max-width: 599px) {
+  .tt-pad.panel-number:not(.number-local) .number-actions {
+    justify-self: end;
+    width: min(464px, 100% - 64px + var(--edge));
+  }
+}
 </style>
