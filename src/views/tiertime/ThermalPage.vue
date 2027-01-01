@@ -15,6 +15,7 @@
     >
     <div
       v-if="count"
+      ref="readingsBody"
       class="thermal-body"
     >
       <div
@@ -64,9 +65,10 @@
       </div>
       <panel-pager
         v-if="paged"
-        v-model="page"
+        :value="page"
         :count="count"
         :size="pageSize"
+        @input="setPage"
       />
     </div>
     <div
@@ -219,16 +221,23 @@ export default class ThermalPage extends ControlMixin {
         ? Math.floor(index / this.pageSize)
         : visiblePage(this.count, this.pageSize, this.page)
   }
+  setPage(page: number) {
+    this.page = page
+    // On short phones the pager scrolls with the readings. Show the new
+    // heater names immediately, without following live value changes.
+    const body = this.$refs.readingsBody as HTMLElement | undefined
+    if (body && !panelSession.active) body.scrollTop = 0
+  }
   @Watch('fans')
   @Watch('printerKey')
   resetList() {
-    this.page = 0
+    this.setPage(0)
     this.zones = false
     this.$emit('edited')
   }
   toggleZones() {
     this.zones = !this.zones
-    this.page = 0
+    this.setPage(0)
   }
   readonly fanIcon = fanIcon
   showTimer = false
@@ -445,6 +454,52 @@ export default class ThermalPage extends ControlMixin {
     .thermal-actions .main-key:nth-child(2):last-child {
       grid-column: auto;
       font-size: 16px;
+    }
+  }
+}
+@container (max-height:420px) {
+  .tt-phone.tt-landscape .thermal-page {
+    --inset: 6px;
+    --tile-gap: 6px;
+    --action-size: 40px;
+    .thermal-grid {
+      flex: 1 0 auto;
+      height: auto;
+      min-height: 0;
+      grid-auto-rows: minmax(84px, 1fr);
+    }
+    ::v-deep button.temperature-key {
+      padding: 5px 8px;
+    }
+    .thermal-actions button {
+      font-size: 14px;
+    }
+  }
+}
+// On very short phones the actions would leave no room for the current reading.
+@container (max-height:270px) {
+  .tt-phone.tt-landscape .thermal-page {
+    display: grid;
+    grid-template: 'notice notice' auto 'readings actions' minmax(0, 1fr) / minmax(0, 1fr) auto;
+    padding-top: 0;
+    .thermal-notice {
+      grid-area: notice;
+    }
+    .thermal-body,
+    .empty-readings {
+      grid-area: readings;
+    }
+    .thermal-actions {
+      grid-area: actions;
+      flex-direction: column;
+      overflow: auto;
+      width: clamp(106px, 20cqw, 146px);
+      scrollbar-width: thin;
+      button {
+        width: 100%;
+        flex: none;
+        padding: 2px 4px;
+      }
     }
   }
 }

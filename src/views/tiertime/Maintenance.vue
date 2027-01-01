@@ -1012,4 +1012,29 @@ export default class Maintenance extends ControlMixin {
     }
   }
 }
+@container (max-height:420px) {
+  .tt-device.tt-phone.tt-landscape .tt-maint:is(.tt-thermal, .tt-calibration) .sub-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    height: 44px;
+    padding: 0 6px 4px;
+    gap: 6px;
+    h2 {
+      padding: 0;
+      font-size: 16px;
+      line-height: 1.15;
+    }
+    .split-tabs {
+      gap: 4px;
+      button {
+        height: 40px;
+        min-height: 40px;
+        width: clamp(90px, 16cqw, 124px);
+        font-size: 14px;
+      }
+    }
+  }
+}
 </style>
