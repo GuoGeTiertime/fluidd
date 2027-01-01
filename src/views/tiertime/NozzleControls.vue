@@ -756,4 +756,66 @@ export default class NozzleControls extends ControlMixin {
     grid-template-columns: 1fr;
   }
 }
+@container (max-height:420px) {
+  .tt-phone.tt-landscape .nozzle-controls {
+    --inset: 4px;
+    --tile-gap: 4px;
+    --pager-size: 40px;
+    .nozzle-tiles {
+      min-height: 0;
+      grid-auto-rows: minmax(84px, 128px);
+      &.dense {
+        flex: 1 0 84px;
+      }
+    }
+    ::v-deep button.temperature-key {
+      padding: 5px 8px;
+    }
+    .tt-pager {
+      min-height: 0;
+      gap: 2px;
+      font-size: 12px;
+      ::v-deep button {
+        font-size: 12px;
+        min-width: 0;
+        padding: 2px;
+        flex: 1;
+      }
+      &:lang(en) ::v-deep button:first-child {
+        flex: 1.35;
+      }
+      ::v-deep span {
+        max-width: 30%;
+      }
+    }
+    .feed-controls {
+      padding: 3px;
+      gap: 3px;
+      button {
+        font-size: 14px;
+        padding: 2px;
+      }
+    }
+    .feed-line {
+      height: auto;
+      min-height: 40px;
+      gap: 6px;
+      flex: none;
+    }
+    .feed-notice {
+      max-height: none;
+      overflow: visible;
+      align-self: center;
+      font-size: 13px;
+      line-height: 1.2;
+      word-break: normal;
+    }
+    .feed-steps,
+    .feed-actions,
+    .tool-select {
+      height: clamp(38px, 16cqh, 60px);
+      gap: 4px;
+    }
+  }
+}
 </style>
