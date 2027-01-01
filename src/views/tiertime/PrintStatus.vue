@@ -600,4 +600,50 @@ export default class PrintStatus extends Mixins(StateMixin, FilesMixin) {
     font-size: 14px;
   }
 }
+@media (max-height: 598px) and (orientation: landscape) {
+  .tt-phone.tt-landscape .tt-status {
+    padding: 6px;
+    h2,
+    .job-heading {
+      font-size: 17px;
+      overflow-wrap: anywhere;
+    }
+    .message,
+    .metrics {
+      font-size: 13px;
+    }
+    .task-body,
+    .task-title,
+    .summary {
+      gap: 4px;
+    }
+    .task-title {
+      height: auto;
+      min-height: 22px;
+    }
+    .tt-symbol {
+      width: 22px;
+      height: 22px;
+    }
+    .thumbnail {
+      width: 36px;
+      height: 36px;
+    }
+    .filename {
+      font-size: 14px;
+      line-height: 18px;
+    }
+    .task-progress {
+      height: 26px;
+    }
+    .percent {
+      font-size: 24px;
+    }
+  }
+}
+@container (max-width:640px) {
+  .tt-phone.tt-landscape .tt-status .thumbnail {
+    display: none;
+  }
+}
 </style>

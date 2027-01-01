@@ -12,7 +12,7 @@ iframe 将完整的 Fluidd 页面逆时针旋转 90°，隐藏 Fluidd 顶栏，�
 独立入口需要服务器允许同源 iframe，适用于以当前站点为根目录的部署。
 
 普通网页按可用尺寸布局。Vuetify 的 `xs` 断点用于手机样式，Tiertime 面板通过
-`ResizeObserver` 监听自身尺寸。宽度不小于高度且达到 760 个 CSS 像素时使用横版。手机在高度小于 460、宽度至少 540 个 CSS 像素时也使用横版。
+`ResizeObserver` 监听自身尺寸。宽度不小于高度且达到 760 个 CSS 像素时使用横版。手机在高度小于 460、宽度至少 450 个 CSS 像素时也使用横版。手机横屏在 Fluidd 工具栏和底部状态栏之间保留可点击的导航和主页操作区。
 独立触屏必须在 iframe 内，且 `panel=portrait` 或入口的 `data-tiertime-panel="portrait"` 至少满足一项，详见 [panelSession.ts](./panelSession.ts)。
 横竖版取决于面板尺寸。手机向导和连接标签另用 [phoneSetup.ts](./phoneSetup.ts) 的移动浏览器、窄视口和小尺寸触控判定。独立面板优先使用设备界面。
 

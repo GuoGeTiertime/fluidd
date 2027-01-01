@@ -189,4 +189,32 @@ export default class ScreenNavigation extends Vue {
 .tt-portrait .tt-nav:lang(en) .tt-tabs button {
   font-size: clamp(10px, 2.42cqw, 14px);
 }
+@media (max-height: 598px) and (orientation: landscape) {
+  .tt-phone.tt-landscape .tt-nav {
+    .tt-logo {
+      display: none;
+    }
+    .tt-tabs {
+      gap: 2px;
+      padding: 2px 4px;
+      button {
+        font-size: 12px;
+        gap: 0;
+      }
+      .tt-symbol {
+        width: 20px;
+        height: 20px;
+      }
+    }
+  }
+}
+@media (max-height: 340px) {
+  .tt-phone.tt-landscape .tt-nav .tt-tabs button {
+    font-size: 11px;
+    .tt-symbol {
+      width: 16px;
+      height: 16px;
+    }
+  }
+}
 </style>

@@ -512,6 +512,71 @@
   }
 }
 
+// Fluidd's toolbar and footer stay outside the device on a phone.
+// Keep both the device navigation and the home actions in the visible area.
+@media (max-height: 598px) and (orientation: landscape) {
+  .tt-device.tt-phone {
+    min-height: 0;
+    height: calc(100dvh - 128px);
+  }
+  .tt-phone.tt-landscape {
+    .tt-home {
+      --home-inset: 6px;
+      --home-gap: 6px;
+      gap: var(--home-gap);
+    }
+    .tt-header {
+      grid-template-columns: minmax(0, 1fr) auto 44px;
+      h1 {
+        font-size: 19px;
+      }
+    }
+    .tt-light {
+      height: 40px;
+    }
+    .tt-actions {
+      height: 46px;
+      gap: 6px;
+      .tt-symbol {
+        width: 28px;
+        height: 28px;
+      }
+    }
+    .tt-printing .tt-content {
+      grid-template-rows: minmax(142px, 1fr) minmax(116px, 40%);
+    }
+    .tt-printing ::v-deep .print-grid {
+      header {
+        margin-bottom: 4px;
+        font-size: 14px;
+      }
+      .temperature-grid {
+        grid-auto-rows: clamp(54px, 26cqh, 88px);
+      }
+    }
+    .tt-printing .tt-actions .tt-key {
+      font-size: 12px;
+      line-height: 1.1;
+      gap: 2px;
+      .tt-symbol {
+        width: 20px;
+        height: 20px;
+      }
+    }
+  }
+}
+
+@container (max-width:700px) {
+  .tt-phone.tt-landscape .tt-printing ::v-deep .print-grid .home-card {
+    .tt-symbol {
+      display: none;
+    }
+    .readout {
+      font-size: 14px;
+    }
+  }
+}
+
 .tt-device.tt-phone-setup {
   container: tt-pref / size;
   grid-template: 'wizard' minmax(0, 1fr) / minmax(0, 1fr);

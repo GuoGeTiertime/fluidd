@@ -743,25 +743,6 @@
 
 // Keep both navigation levels accessible when the phone is rotated under Fluidd's toolbar.
 @media (max-height: 580px) and (orientation: landscape) {
-  .tt-device.tt-phone-prefs {
-    min-height: 0;
-    height: calc(100dvh - 128px);
-    .tt-nav .tt-logo {
-      display: none;
-    }
-    .tt-nav .tt-tabs {
-      gap: 2px;
-      padding: 4px;
-    }
-    .tt-nav .tt-tabs button {
-      font-size: 12px;
-      gap: 0;
-    }
-    .tt-nav .tt-tabs .tt-symbol {
-      width: 20px;
-      height: 20px;
-    }
-  }
   .tt-settings.connecting-phone {
     grid-template-rows: auto minmax(0, 1fr);
     padding: 4px 12px 8px;

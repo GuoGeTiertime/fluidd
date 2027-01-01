@@ -4,7 +4,7 @@
     :lang="$i18n.locale"
     :class="{
       'tt-mobile': isMobileViewport,
-      'tt-phone-prefs': inSettings && phone,
+      'tt-phone': phone,
       'tt-phone-setup': phoneSetup,
       'tt-working': !!panel && !localPanel,
       'tt-local-panel': localPanel,
@@ -1000,7 +1000,7 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
     this.displayObserver = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect
       this.landscape =
-        width >= height && (width >= 760 || (this.phone && width >= 540 && height < 460))
+        width >= height && (width >= 760 || (this.phone && width >= 450 && height < 460))
     })
     this.displayObserver.observe(this.$el)
   }
