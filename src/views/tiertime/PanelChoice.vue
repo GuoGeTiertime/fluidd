@@ -124,4 +124,10 @@ export default class PanelChoice extends Vue {
     width: calc(100% - 16.667vw);
   }
 }
+@media (max-width: 599px) {
+  .tt-pad.panel-choice:not(.choice-local) .choice-cancel {
+    width: calc(100% - 50px);
+    align-self: flex-end;
+  }
+}
 </style>
