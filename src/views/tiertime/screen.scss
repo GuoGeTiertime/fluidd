@@ -1,4 +1,10 @@
 .tt-screen {
+  // Keep container-relative dimensions on modern browsers. The Tiertime
+  // build plugin supplies viewport fallbacks for older panel WebKit.
+  @supports (width: 1cqw) {
+    --tt-cqw: 1cqw;
+    --tt-cqh: 1cqh;
+  }
   --bg: #101923;
   --panel: #172635;
   --surface: #1a2734;

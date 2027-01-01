@@ -7,10 +7,12 @@ import checker from 'vite-plugin-checker'
 import { VitePWA } from 'vite-plugin-pwa'
 import version from './vite.config.inject-version.ts'
 import jmuxerStream from './vite.config.jmuxer-stream.ts'
+import tiertime from './vite.config.tiertime.ts'
 import yaml from './vite.config.yaml.ts'
 
 export default defineConfig({
   plugins: [
+    tiertime(),
     VitePWA({
       srcDir: 'src',
       filename: 'sw.ts',
