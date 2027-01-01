@@ -299,3 +299,92 @@
     pointer-events: none;
   }
 }
+
+// In a short Fluidd viewport reserve one row for sources and actions.
+// Only the entries scroll, keeping paging and the selected file in view.
+@container (max-height:365px) {
+  .tt-phone .tt-files.files-wide {
+    --outer: 4px;
+    --pad-file: 4px;
+    --key: 40px;
+    --label: 15px;
+    display: grid;
+    grid-template:
+      'sources tools' var(--key)
+      'files files' minmax(0, 1fr) / minmax(0, 1.12fr) minmax(0, 1fr);
+    header {
+      grid-area: tools;
+      h2 {
+        font-size: 18px;
+        text-align: center;
+      }
+    }
+    .receive {
+      width: 39%;
+    }
+    .refresh {
+      width: 32%;
+    }
+    .file-body {
+      display: contents;
+    }
+    .sources {
+      grid-area: sources;
+      gap: var(--pad-file);
+      span {
+        font-size: 13px;
+        text-align: center;
+      }
+    }
+    .file-columns {
+      grid-area: files;
+      min-height: 0;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    }
+    .file-rows {
+      --row: 62px;
+      gap: var(--pad-file);
+    }
+    .file-row {
+      padding: 0 8px;
+    }
+    .file-description {
+      gap: 5px;
+    }
+    .file-preview {
+      padding: 10px;
+      h3 {
+        margin: 0 0 12px;
+      }
+    }
+    footer {
+      gap: var(--pad-file);
+      span {
+        font-size: 13px;
+        flex: none;
+      }
+      button {
+        flex: 1;
+      }
+    }
+  }
+}
+@container (max-height:365px) and (max-width:699px) {
+  .tt-phone .tt-files.files-wide {
+    header > div,
+    .sources span {
+      position: absolute;
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+    .sources button,
+    .refresh {
+      flex: 1;
+    }
+    .receive {
+      width: 54%;
+    }
+  }
+}
