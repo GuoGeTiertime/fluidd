@@ -877,3 +877,115 @@
     }
   }
 }
+
+// Short phones need one row for the tabs and the existing header refresh.
+// Leave the 88px network rows alone: the virtual list uses a 98px stride.
+@container tt-net (max-height:420px) {
+  .tt-phone .tt-network.net-wide {
+    .net-workspace,
+    .net-shade {
+      --net-inset: 6px;
+      --net-gap: 4px;
+      --net-height: 40px;
+      --net-tall: 40px;
+      --net-button: 14px;
+      --net-title: 18px;
+      --net-heading: 16px;
+      --net-body: 14px;
+      --net-small: 13px;
+      --net-caption: 12px;
+      font-size: var(--net-body);
+    }
+    .net-header {
+      height: auto;
+      > div:not(.net-path) {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      .net-refresh {
+        position: absolute;
+        top: var(--net-inset);
+        right: var(--net-inset);
+        width: 82px;
+      }
+      .net-back {
+        margin-top: var(--net-inset);
+      }
+    }
+    .net-tabs {
+      margin-right: 92px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    // The LAN footer repeats the same refresh action.
+    .net-sheet > .net-footer {
+      display: none;
+    }
+    .net-overview {
+      min-height: 134px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      .net-hint {
+        grid-column: 1/-1;
+      }
+    }
+    .net-summary {
+      min-height: 0;
+      gap: 4px;
+      padding: 6px;
+      .net-summary-scroll {
+        gap: 2px;
+        overflow-wrap: anywhere;
+        .net-ip {
+          display: flex;
+          margin-top: 0;
+        }
+      }
+      .net-details {
+        padding-inline: 2px;
+        min-height: var(--net-height);
+      }
+    }
+    .net-available > .net-line {
+      gap: 4px;
+      button {
+        width: 64px;
+      }
+    }
+    .net-addresses {
+      .net-address {
+        min-height: 26px;
+        gap: 4px;
+        grid-template-columns: min(88px, 40%) minmax(0, 1fr);
+        span:last-child {
+          font-size: var(--net-small);
+        }
+      }
+      .net-address + .net-address {
+        margin-top: 0;
+      }
+    }
+    .net-services,
+    .net-manage {
+      gap: 6px;
+    }
+    .net-provider {
+      padding: 6px;
+      grid-template-rows: auto auto;
+      min-height: 0;
+      .net-line {
+        flex-direction: row;
+        align-items: center;
+        gap: 4px;
+      }
+    }
+    .net-manage button {
+      min-height: var(--net-height);
+    }
+    .net-footer {
+      padding: 0 var(--net-inset) var(--net-inset);
+    }
+  }
+}
