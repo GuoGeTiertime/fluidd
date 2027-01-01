@@ -299,4 +299,40 @@ export default class PrintSettings extends ControlMixin {
 .tt-local-panel .tt-print-settings {
   padding-bottom: var(--stop-space);
 }
+@container (max-height:420px) {
+  .tt-phone.tt-landscape .tt-print-settings.print-wide {
+    padding: 6px 10px;
+    gap: 6px;
+    h2 {
+      font-size: 20px;
+    }
+    .print-back {
+      font-size: 16px;
+      height: 40px;
+      width: 86px;
+    }
+    .print-filename {
+      line-height: 20px;
+      font-size: 14px;
+    }
+    .print-fields {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.8fr);
+      gap: 6px;
+      button {
+        padding: 6px 8px;
+        height: clamp(68px, 32cqh, 80px);
+        font-size: 18px;
+        span:first-child {
+          font-size: 14px;
+          white-space: normal;
+          overflow-wrap: anywhere;
+          line-height: 16px;
+        }
+      }
+    }
+    [role='status'] {
+      font-size: 14px;
+    }
+  }
+}
 </style>
