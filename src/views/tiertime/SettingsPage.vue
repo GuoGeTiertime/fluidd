@@ -1,7 +1,6 @@
 <template>
   <section
     class="tt-settings"
-    :class="{ 'connecting-phone': mobile && tab === 'connect' }"
     :aria-label="words.title"
   >
     <header

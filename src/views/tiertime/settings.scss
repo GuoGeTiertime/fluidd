@@ -741,19 +741,74 @@
   }
 }
 
-// Keep both navigation levels accessible when the phone is rotated under Fluidd's toolbar.
+// Put the subpage back action beside the tabs on short phones. The outer
+// navigation already identifies Settings, so no second title row is needed.
 @media (max-height: 580px) and (orientation: landscape) {
-  .tt-settings.connecting-phone {
+  .tt-phone .tt-settings {
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: auto minmax(0, 1fr);
-    padding: 4px 12px 8px;
+    padding: 4px 6px 6px;
     .pref-header {
-      display: none;
+      grid-area: 1/2;
+      height: auto;
+      padding: 0;
+      > div {
+        display: none;
+      }
+      .pref-back {
+        margin: 0 0 0 4px;
+        padding: 4px;
+        width: 68px;
+        min-height: 40px;
+        font-size: 14px;
+      }
+    }
+    .pref-tabs,
+    .pref-page {
+      --minimum: 40px;
+      --card: 44px;
+      --compact-gap: 4px;
     }
     .pref-tabs {
-      --minimum: 44px;
+      grid-area: 1/1;
+      button {
+        padding-inline: 2px;
+        font-size: 15px;
+      }
     }
     .pref-page {
-      margin-top: 8px;
+      grid-column: 1/-1;
+      margin-top: 4px;
+      .pref-cards {
+        min-height: 212px;
+      }
+      .pref-row .pref-name {
+        font-size: 15px;
+      }
+      .scheme-choice {
+        min-height: 48px;
+        font-size: 16px;
+        padding-block: 4px;
+      }
+      .pref-muted {
+        font-size: 14px;
+      }
+      h2 {
+        font-size: 18px;
+      }
+      .tall {
+        font-size: 16px;
+        padding-block: 3px;
+      }
+    }
+    .system-columns {
+      gap: 6px;
+    }
+    .device-details {
+      padding: 6px;
+      button {
+        padding: 5px;
+      }
     }
   }
 }
