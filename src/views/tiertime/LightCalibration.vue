@@ -590,5 +590,20 @@ html.tt-panel-document .v-dialog.light-calibration-host.samples {
       font-size: 18px;
     }
   }
+  @media (max-width: 599.98px) and (max-height: 350px) {
+    // Keep the threshold warning legible above both rows of sensitivity keys.
+    html:not(.tt-panel-document) & {
+      --lc-inset: 10px;
+      --lc-gap: 4px;
+      --lc-button: 44px;
+      line-height: 22px;
+      h2 {
+        line-height: 26px;
+      }
+      .light-levels button {
+        min-height: 44px;
+      }
+    }
+  }
 }
 </style>

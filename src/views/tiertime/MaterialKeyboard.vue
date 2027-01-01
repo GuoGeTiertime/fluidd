@@ -155,7 +155,7 @@ export default class MaterialKeyboard extends Vue {
     min-height: 64px;
   }
   // Leave the bottom-left Fluidd stop control clear on small screens.
-  @media (max-width: 599px) {
+  @media (max-width: 599.98px) {
     &:not(.material-device) .net-key-actions {
       width: 100%;
       max-width: calc(100% - 56px);

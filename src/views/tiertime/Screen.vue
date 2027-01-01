@@ -1402,6 +1402,16 @@ html.tt-panel-document .v-dialog:not(.v-dialog--fullscreen) {
   border-radius: 20px;
   box-shadow: none;
 }
+/* Leave Fluidd's floating emergency stop clear of Tiertime dialogs on phones. */
+@media (max-width: 599.98px) {
+  html:not(.tt-panel-document) .v-dialog:not(.v-dialog--fullscreen):has(> .tt-pad) {
+    margin-block: 12px 64px;
+    max-height: calc(100dvh - 76px);
+  }
+  html:not(.tt-panel-document) .v-dialog > :is(.feed-sheet, .tt-light-sheet, .light-calibration) {
+    max-height: inherit;
+  }
+}
 /* At smaller portrait heights keep the reserved space for emergency stop. */
 @media (min-height: 960px), (min-width: 760px) and (orientation: landscape) {
   html.tt-panel-document .tt-confirm-panel.v-dialog {
