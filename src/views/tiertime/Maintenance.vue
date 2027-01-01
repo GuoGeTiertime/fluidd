@@ -1031,7 +1031,7 @@ export default class Maintenance extends ControlMixin {
       button {
         height: 40px;
         min-height: 40px;
-        width: clamp(90px, 16cqw, 124px);
+        width: clamp(100px, 16cqw, 124px);
         font-size: 14px;
       }
     }

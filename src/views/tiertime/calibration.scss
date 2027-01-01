@@ -456,3 +456,34 @@
     }
   }
 }
+
+// Keep the Calibration / Diagnostics switch above the scrolling list.
+@container (max-height:420px) {
+  .tt-phone.tt-landscape .tt-maint.tt-calibration .cal-hub {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    scrollbar-width: thin;
+    align-content: start;
+    padding: 0 6px 6px;
+    gap: 6px;
+    button {
+      height: auto;
+      min-height: 64px;
+      padding: 6px 8px;
+      gap: 2px;
+      font-size: 15px;
+      line-height: 1.2;
+      small {
+        font-size: 13px;
+        line-height: 16px;
+      }
+    }
+    &.diagnostics-hub button {
+      padding-right: 32px;
+      small {
+        white-space: normal;
+      }
+    }
+  }
+}
