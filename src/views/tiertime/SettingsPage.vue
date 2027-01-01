@@ -124,6 +124,7 @@
       </section>
       <settings-device
         v-if="active && tab === 'general' && mode === 'device'"
+        :mobile="mobile"
         :capturing="capture.state.active"
         @detail="deviceDetail = $event"
       />

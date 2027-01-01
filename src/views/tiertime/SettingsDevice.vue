@@ -18,12 +18,14 @@
         </div>
         <div class="system-links">
           <settings-row
+            v-if="!mobile"
             :heading="words.cleanLocal"
             :detail="diskLabel(space)"
             :disabled="locked"
             @click="plan(false)"
           />
           <settings-row
+            v-if="!mobile"
             :heading="words.cleanHistory"
             :detail="diskLabel(history)"
             :disabled="locked"
@@ -39,9 +41,10 @@
         type="button"
         :disabled="busy"
         @click="reboot(false)"
-        >{{ words.restartScreen }}</button
+        >{{ mobile ? words.restartApp : words.restartScreen }}</button
       >
       <button
+        v-if="!mobile"
         class="tall danger"
         type="button"
         :disabled="locked"
@@ -96,6 +99,7 @@ type Question = Message &
 @Component({ components: { PanelDialog, SettingsRow } })
 export default class SettingsDevice extends SettingsAccess {
   @Prop(Boolean) readonly capturing!: boolean
+  @Prop(Boolean) readonly mobile!: boolean
   detail: Message | null = null
   question: Question | null = null
   space: Disk | null = null
@@ -121,7 +125,7 @@ export default class SettingsDevice extends SettingsAccess {
     ]
   }
   get locked() {
-    return this.busy || !this.canChange
+    return this.mobile || this.busy || !this.canChange
   }
   diskLabel(disk: Disk | null) {
     return diskText(disk, this.words.free, this.words.total)
@@ -143,9 +147,10 @@ export default class SettingsDevice extends SettingsAccess {
   }
 
   @Watch('connection')
+  @Watch('mobile')
   schedule() {
     this.cancel()
-    if (this.connection) this.loadTimer = setTimeout(() => this.refresh(), 200)
+    if (!this.mobile && this.connection) this.loadTimer = setTimeout(() => this.refresh(), 200)
   }
 
   async refresh() {
@@ -216,7 +221,11 @@ export default class SettingsDevice extends SettingsAccess {
     }
     this.question = system
       ? { type: 'reboot', title: this.words.systemReboot, text: this.words.systemRebootConfirm }
-      : { type: 'screen', title: this.words.screenReboot, text: this.words.rebootScreenHint }
+      : {
+          type: 'screen',
+          title: this.mobile ? this.words.restartApp : this.words.screenReboot,
+          text: this.words.rebootScreenHint
+        }
   }
 
   async confirm() {
@@ -227,7 +236,7 @@ export default class SettingsDevice extends SettingsAccess {
       if (!this.capturing) window.location.reload()
       return
     }
-    if (!this.canChange) return
+    if (this.locked) return
     const rev = this.generation
     const title = question.title
     let removed = 0
