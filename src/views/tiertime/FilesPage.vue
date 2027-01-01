@@ -98,19 +98,12 @@
                 :aria-pressed="wide && selected === row.path"
                 @click="inspect(row.path)"
               >
-                <span
-                  v-if="!wide"
-                  class="file-icon"
-                >
-                  <img
-                    v-if="row.thumb"
-                    :src="row.thumb"
-                    alt=""
-                    @error="row.thumb = ''"
-                  />
-                  <screen-icon
-                    v-else
-                    :src="fileIcon"
+                <span class="file-icon">
+                  <file-thumbnail
+                    :key="row.thumbnail + ':' + row.file.modified"
+                    :path="row.thumbnail"
+                    :modified="row.file.modified"
+                    :active="!!session && !covered"
                   />
                 </span>
                 <span class="file-description"
@@ -194,20 +187,18 @@ import {
   bySource,
   describeFile,
   fileLabels,
-  fileThumb,
   pageSize,
   type FileMeta,
   type PrintFile
 } from './fileBrowser'
 import FileDetails from './FileDetails.vue'
-import fileIcon from './icons/file_black.svg'
+import FileThumbnail from './FileThumbnail.vue'
 import PanelActionDialog from './PanelActionDialog.vue'
 import PanelChoice from './PanelChoice.vue'
 import { isPanel } from './panelSession'
-import ScreenIcon from './ScreenIcon.vue'
 import SettingsAccess, { readOnly } from './settingsAccess'
 
-@Component({ components: { FileDetails, PanelActionDialog, PanelChoice, ScreenIcon } })
+@Component({ components: { FileDetails, FileThumbnail, PanelActionDialog, PanelChoice } })
 export default class FilesPage extends SettingsAccess {
   @Prop(Boolean) readonly active!: boolean
   @Prop(Boolean) readonly wide!: boolean
@@ -217,7 +208,6 @@ export default class FilesPage extends SettingsAccess {
     // WebKit to rasterize the hidden file list again.
     return this.visible && !this.launchPending && this.canChange
   }
-  readonly fileIcon = fileIcon
   folders = bySource([])
   source = 0
   page = 0
@@ -243,7 +233,7 @@ export default class FilesPage extends SettingsAccess {
     this.portAction = null
     if (this.dirty) this.reload()
   }
-  rows: (ReturnType<typeof describeFile> & { thumb: string; file: PrintFile })[] = []
+  rows: (ReturnType<typeof describeFile> & { file: PrintFile })[] = []
   private revision = 0
   private loadRevision = 0
   private listSession = ''
@@ -426,7 +416,7 @@ export default class FilesPage extends SettingsAccess {
       ) {
         return row
       }
-      return { ...describeFile(file, {}, this.labels), file, thumb: '' }
+      return { ...describeFile(file, {}, this.labels), file }
     })
     const list = this.$refs.rows as HTMLElement | undefined
     if (list) list.scrollTop = 0
@@ -447,11 +437,6 @@ export default class FilesPage extends SettingsAccess {
       if (!current()) return
       const row = this.rows[index]
       Object.assign(row, describeFile(file, meta, this.labels))
-      const thumb = fileThumb(meta)
-      if (!thumb || this.wide) return
-      const folder = ('gcodes/' + file.path).split('/').slice(0, -1).join('/')
-      const url = await this.createFileUrlWithToken(thumb, folder, file.modified)
-      if (current()) row.thumb = url
     } catch {
       // Fresh uploads can still be waiting for the slicer metadata scan.
     }

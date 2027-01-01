@@ -40,11 +40,36 @@ export function bySource(list: readonly PrintFile[]) {
   return folders.map(files => Object.freeze(files))
 }
 
-export function fileThumb(meta: FileMeta) {
-  const thumbs = meta.thumbnails?.filter(
-    t => safePath(t.relative_path) && /\.(?:png|jpe?g|webp)$/i.test(t.relative_path)
-  )
-  return thumbs?.sort((a, b) => Math.abs(a.width - 64) - Math.abs(b.width - 64))[0]?.relative_path
+// Moonraker thumbnail paths are relative to the G-code's directory, including
+// History and USB mounts. Keep these as paths until the image is visible.
+function fileThumbnails(file: PrintFile, meta: FileMeta) {
+  const images = { thumbnail: '', preview: '' }
+  if (!Array.isArray(meta.thumbnails) || fileSource(file.path) < 0) return images
+  const folder = 'gcodes/' + file.path.slice(0, file.path.lastIndexOf('/') + 1)
+  let nearest = Infinity
+  let largest = 0
+  for (const image of meta.thumbnails) {
+    if (
+      !image ||
+      !safePath(image.relative_path) ||
+      !/\.(?:png|jpe?g|webp)$/i.test(image.relative_path) ||
+      !Number.isFinite(image.width) ||
+      image.width <= 0
+    ) {
+      continue
+    }
+
+    const distance = Math.abs(image.width - 64)
+    if (distance < nearest) {
+      nearest = distance
+      images.thumbnail = folder + image.relative_path
+    }
+    if (image.width > largest) {
+      largest = image.width
+      images.preview = folder + image.relative_path
+    }
+  }
+  return images
 }
 
 const dash = '—'
@@ -83,6 +108,7 @@ export function describeFile(file: PrintFile, meta: FileMeta, labels: Labels) {
   const weight = unit(meta.filament_weight_total, ' g')
   const bytes = meta.size ?? file.size
   return {
+    ...fileThumbnails(file, meta),
     name: file.path.slice(file.path.lastIndexOf('/') + 1),
     path: file.path,
     summary: [layer, layers, duration, material, weight].join(' · '),

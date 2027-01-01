@@ -17,28 +17,24 @@
       ref="scroll"
       class="detail-scroll"
     >
-      <div
-        v-if="wide"
-        class="detail-name"
-        >{{ entry.name }}</div
-      >
-      <div
-        v-else
-        class="detail-hero"
-      >
+      <div class="detail-hero">
         <div class="detail-image">
-          <img
-            v-if="entry.thumb && !broken"
-            :src="entry.thumb"
-            alt=""
-            @error="broken = true"
-          />
-          <screen-icon
-            v-else
-            :src="icon"
+          <file-thumbnail
+            :path="entry.preview"
+            :fallback="entry.thumbnail"
+            :modified="entry.file.modified"
+            :active="!!session"
           />
         </div>
-        <div class="detail-identity">
+        <div
+          v-if="wide"
+          class="detail-name"
+          >{{ entry.name }}</div
+        >
+        <div
+          v-else
+          class="detail-identity"
+        >
           <span>{{ labels.origin.replace('%1', folder) }}</span>
           <strong>{{ entry.name }}</strong>
           <div>{{ entry.path }}</div>
@@ -100,9 +96,8 @@ import { Component, Prop, Vue, Watch } from 'vue-property-decorator'
 import { SocketActions } from '@/api/socketActions'
 import { fileLabels, type describeFile, type PrintFile } from './fileBrowser'
 import { copiedFile, copyName, printable, sameFile } from './fileOperations'
-import icon from './icons/file_black.svg'
+import FileThumbnail from './FileThumbnail.vue'
 import PanelActionDialog from './PanelActionDialog.vue'
-import ScreenIcon from './ScreenIcon.vue'
 import { readOnly as fileOptions } from './settingsAccess'
 
 type Operation = 'print' | 'remove'
@@ -115,18 +110,15 @@ interface Prompt {
   file?: PrintFile
 }
 
-@Component({ components: { PanelActionDialog, ScreenIcon } })
+@Component({ components: { FileThumbnail, PanelActionDialog } })
 export default class FileDetails extends Vue {
   @Prop({ type: Object, required: true }) readonly entry!: ReturnType<typeof describeFile> & {
-    thumb: string
     file: PrintFile
   }
   @Prop({ type: Number, required: true }) readonly source!: number
   @Prop({ type: String, required: true }) readonly session!: string
   @Prop(Boolean) readonly wide!: boolean
   @Prop(Boolean) readonly permitted!: boolean
-  readonly icon = icon
-  broken = false
   busy = false
   copied = false
   prompt: Prompt | null = null
