@@ -4,7 +4,10 @@
     :class="{ 'files-wide': wide }"
     :aria-label="labels.title"
   >
-    <header v-show="wide || !detail">
+    <header
+      :inert="covered ? '' : null"
+      :aria-hidden="covered"
+    >
       <div><h2>{{ labels.title }}</h2><span v-if="!wide">{{ labels.subtitle }}</span></div>
       <button
         v-if="wide"
@@ -22,12 +25,10 @@
         >{{ labels.refresh }}</button
       >
     </header>
-    <div
-      class="file-body"
-      :class="{ 'only-detail': !wide && detail }"
-    >
+    <div class="file-body">
       <div
-        v-show="wide || !detail"
+        :inert="covered ? '' : null"
+        :aria-hidden="covered"
         class="sources"
       >
         <button
@@ -41,7 +42,9 @@
         <span v-if="wide">{{ labels.wideCount.replace('%1', String(files.length)) }}</span>
       </div>
       <div
-        v-if="!wide && !detail"
+        v-if="!wide"
+        :inert="covered ? '' : null"
+        :aria-hidden="covered"
         class="file-tools"
       >
         <span
@@ -58,7 +61,8 @@
       </div>
       <div class="file-columns">
         <div
-          v-show="wide || !detail"
+          :inert="covered ? '' : null"
+          :aria-hidden="covered"
           class="file-left"
         >
           <div
@@ -91,8 +95,8 @@
                 :key="row.path"
                 type="button"
                 class="file-row"
-                :aria-pressed="selected === row.path"
-                @click="selected = row.path"
+                :aria-pressed="wide && selected === row.path"
+                @click="inspect(row.path)"
               >
                 <span
                   v-if="!wide"
@@ -143,11 +147,14 @@
         <file-details
           v-if="detail"
           :key="detail.path"
+          :class="{ 'detail-stowed': !selected }"
+          :inert="selected ? null : ''"
+          :aria-hidden="!selected"
           :entry="detail"
           :wide="wide"
           :source="source"
           :permitted="writable"
-          :session="session"
+          :session="selected ? session : ''"
           @close="leaveDetails"
           @submit-print="$emit('submit-print', $event)"
         />
@@ -196,6 +203,7 @@ import FileDetails from './FileDetails.vue'
 import fileIcon from './icons/file_black.svg'
 import PanelActionDialog from './PanelActionDialog.vue'
 import PanelChoice from './PanelChoice.vue'
+import { isPanel } from './panelSession'
 import ScreenIcon from './ScreenIcon.vue'
 import SettingsAccess, { readOnly } from './settingsAccess'
 
@@ -255,7 +263,27 @@ export default class FilesPage extends SettingsAccess {
   get pages() {
     return Math.ceil(this.files.length / pageSize)
   }
+  // Keep the last portrait preview for at most one quick return. The list
+  // retains its scroll position under the opaque preview. A closed preview
+  // has no session, pending action or input focus.
+  private preview = ''
+  private previewTimer = 0
+  get covered() {
+    return !this.wide && !!this.selected
+  }
+  inspect(path = '') {
+    window.clearTimeout(this.previewTimer)
+    this.preview = ''
+    this.selected = path
+  }
   leaveDetails(refresh: boolean) {
+    const reuse = !this.wide && !refresh && !this.dirty && isPanel(this.$route.query.panel)
+    if (reuse) {
+      this.preview = this.selected
+      this.previewTimer = window.setTimeout(() => {
+        this.preview = ''
+      }, 650)
+    }
     this.selected = ''
     if (refresh || this.dirty) this.reload()
   }
@@ -264,7 +292,8 @@ export default class FilesPage extends SettingsAccess {
     return !!this.selected || this.port || this.portAction !== null
   }
   get detail() {
-    return this.rows.find(row => row.path === this.selected)
+    const path = this.selected || (!this.wide && this.preview)
+    return path && this.rows.find(row => row.path === path)
   }
 
   mounted() {
@@ -281,6 +310,7 @@ export default class FilesPage extends SettingsAccess {
   cancel() {
     this.revision++
     this.loadRevision++
+    this.inspect()
     this.unsubscribe?.()
     this.unsubscribe = undefined
     window.clearTimeout(this.metadataTimer)
@@ -290,7 +320,6 @@ export default class FilesPage extends SettingsAccess {
   @Watch('session')
   reconnect() {
     this.cancel()
-    this.selected = ''
     this.port = false
     this.portAction = null
     // Reuse only the first page on the same connection. Leaving invalidates
@@ -342,7 +371,7 @@ export default class FilesPage extends SettingsAccess {
     this.dirty = false
     this.loading = !revalidate
     this.failed = false
-    this.selected = ''
+    this.inspect()
     const accept = () => {
       if (request !== this.loadRevision || session !== this.session) return false
       if (this.inspecting) {
@@ -376,7 +405,7 @@ export default class FilesPage extends SettingsAccess {
   select(source: number, page: number, reuse = false) {
     this.source = source
     this.page = page
-    this.selected = ''
+    this.inspect()
     if (!this.session || this.loading || this.failed) return
     if (this.dirty) {
       this.reload()

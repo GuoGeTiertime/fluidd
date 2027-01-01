@@ -288,7 +288,14 @@
   }
 }
 
-.tt-files .only-detail,
-.tt-files .only-detail .file-columns {
-  display: contents;
+.tt-files:not(.files-wide) .file-details {
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  z-index: 1;
+  transform: translateZ(0);
+  &.detail-stowed {
+    transform: translate3d(105%, 0, 0);
+    pointer-events: none;
+  }
 }

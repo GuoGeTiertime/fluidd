@@ -13,7 +13,10 @@
         >{{ labels.back }}</button
       >
     </header>
-    <div class="detail-scroll">
+    <div
+      ref="scroll"
+      class="detail-scroll"
+    >
       <div
         v-if="wide"
         class="detail-name"
@@ -172,7 +175,10 @@ export default class FileDetails extends Vue {
   invalidate() {
     this.revision++
     this.busy = false
+    this.copied = false
     this.prompt = null
+    const scroll = this.$refs.scroll as HTMLElement | undefined
+    if (scroll) scroll.scrollTop = 0
   }
   close() {
     if (this.busy) return
@@ -180,7 +186,7 @@ export default class FileDetails extends Vue {
     if (this.copied) this.$emit('close', true)
   }
   ask(action: Operation, file = this.entry.file) {
-    if (this.busy || !(action === 'print' ? this.canPrint : this.canRemove)) return
+    if (!this.session || this.busy || !(action === 'print' ? this.canPrint : this.canRemove)) return
     const l = this.labels
     this.prompt =
       action === 'print'
@@ -206,7 +212,7 @@ export default class FileDetails extends Vue {
     this.prompt = { title, message, accept: this.labels.ok }
   }
   async copy() {
-    if (this.busy || !this.canPrint || this.source !== 1) return
+    if (!this.session || this.busy || !this.canPrint || this.source !== 1) return
     const revision = ++this.revision
     const file = this.entry.file
     const l = this.labels
@@ -256,7 +262,7 @@ export default class FileDetails extends Vue {
     }
   }
   async confirm() {
-    if (this.busy) return
+    if (!this.session || this.busy) return
     const { action, file } = this.prompt ?? {}
     if (!action || !file) {
       this.close()
