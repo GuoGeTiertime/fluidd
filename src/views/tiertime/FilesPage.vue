@@ -17,7 +17,7 @@
       <button
         type="button"
         class="refresh"
-        :disabled="loading || !session"
+        :disabled="loading || !connection"
         @click="reload()"
         >{{ labels.refresh }}</button
       >
@@ -80,7 +80,7 @@
               <button
                 v-if="!wide && !loading"
                 type="button"
-                :disabled="!session"
+                :disabled="!connection"
                 @click="reload()"
                 >{{ labels.retry }}</button
               >
@@ -201,10 +201,13 @@ import SettingsAccess, { readOnly } from './settingsAccess'
 
 @Component({ components: { FileDetails, PanelActionDialog, PanelChoice, ScreenIcon } })
 export default class FilesPage extends SettingsAccess {
+  @Prop(Boolean) readonly active!: boolean
   @Prop(Boolean) readonly wide!: boolean
   @Prop(Boolean) readonly launchPending!: boolean
   get writable() {
-    return !this.launchPending && this.canChange
+    // The cached pane is inert. Changing its controls on every exit forces
+    // WebKit to rasterize the hidden file list again.
+    return this.visible && !this.launchPending && this.canChange
   }
   readonly fileIcon = fileIcon
   folders = bySource([])
@@ -235,6 +238,7 @@ export default class FilesPage extends SettingsAccess {
   rows: (ReturnType<typeof describeFile> & { thumb: string; file: PrintFile })[] = []
   private revision = 0
   private loadRevision = 0
+  private listSession = ''
   private metadataTimer = 0
   private refresh = 0
   private unsubscribe?: () => void
@@ -243,7 +247,7 @@ export default class FilesPage extends SettingsAccess {
     return fileLabels(this.$i18n.locale)
   }
   get session() {
-    return this.visible ? this.connection : ''
+    return this.active && this.visible ? this.connection : ''
   }
   get files() {
     return this.folders[this.source]
@@ -256,6 +260,9 @@ export default class FilesPage extends SettingsAccess {
     if (refresh || this.dirty) this.reload()
   }
   private dirty = false
+  get inspecting() {
+    return !!this.selected || this.port || this.portAction !== null
+  }
   get detail() {
     return this.rows.find(row => row.path === this.selected)
   }
@@ -286,43 +293,74 @@ export default class FilesPage extends SettingsAccess {
     this.selected = ''
     this.port = false
     this.portAction = null
-    this.folders = bySource([])
-    this.rows = []
+    // Reuse only the first page on the same connection. Leaving invalidates
+    // pending reads. Every file action still verifies the live directory.
+    const reuse =
+      this.visible &&
+      !!this.listSession &&
+      this.listSession === this.connection &&
+      !this.dirty &&
+      !this.failed &&
+      !this.loading &&
+      !this.source &&
+      !this.page &&
+      !!this.rows.length
+    if (!reuse) {
+      this.listSession = ''
+      this.folders = bySource([])
+      this.rows = []
+      this.loading = true
+      this.source = this.page = 0
+    }
     if (!this.session) return
     this.unsubscribe = this.$store.subscribeAction(({ type, payload }) => {
       if (type !== 'socket/notifyFilelistChanged' || payload?.item?.root !== 'gcodes') return
-      if (this.selected || this.port || this.portAction !== null) {
+      if (this.inspecting) {
         this.dirty = true
         return
       }
       window.clearTimeout(this.refresh)
       this.refresh = window.setTimeout(() => {
-        if (this.selected || this.port || this.portAction !== null) this.dirty = true
+        if (this.inspecting) this.dirty = true
         else this.reload()
       }, 220)
     })
-    this.refresh = window.setTimeout(() => this.reload(), 90)
+    this.refresh = window.setTimeout(() => this.reload(reuse), reuse ? 550 : 90)
   }
 
-  async reload() {
+  async reload(revalidate = false) {
     if (!this.session) return
+    if (revalidate && this.inspecting) {
+      this.dirty = true
+      return
+    }
     window.clearTimeout(this.refresh)
     const request = ++this.loadRevision
     const session = this.session
     this.revision++
     window.clearTimeout(this.metadataTimer)
     this.dirty = false
-    this.loading = true
+    this.loading = !revalidate
     this.failed = false
     this.selected = ''
+    const accept = () => {
+      if (request !== this.loadRevision || session !== this.session) return false
+      if (this.inspecting) {
+        this.dirty = true
+        return false
+      }
+      return true
+    }
     try {
       const list = await SocketActions.serverFilesList('gcodes', readOnly)
-      if (request !== this.loadRevision || session !== this.session) return
+      if (!accept()) return
+      this.listSession = session
       this.folders = bySource(list)
       this.loading = false
-      this.select(this.source, Math.min(this.page, Math.max(0, this.pages - 1)))
+      this.select(this.source, Math.min(this.page, Math.max(0, this.pages - 1)), revalidate)
     } catch {
-      if (request !== this.loadRevision || session !== this.session) return
+      if (!accept()) return
+      this.listSession = ''
       this.loading = false
       this.failed = true
       this.rows = []
@@ -335,7 +373,7 @@ export default class FilesPage extends SettingsAccess {
     this.select(this.source, this.page)
   }
 
-  select(source: number, page: number) {
+  select(source: number, page: number, reuse = false) {
     this.source = source
     this.page = page
     this.selected = ''
@@ -348,7 +386,19 @@ export default class FilesPage extends SettingsAccess {
     window.clearTimeout(this.metadataTimer)
     const offset = page * pageSize
     const files = this.files.slice(offset, offset + pageSize)
-    this.rows = files.map(file => ({ ...describeFile(file, {}, this.labels), file, thumb: '' }))
+    this.rows = files.map((file, i) => {
+      const row = reuse && this.rows[i]
+      if (
+        row &&
+        row.path === file.path &&
+        row.file.size === file.size &&
+        row.file.modified === file.modified &&
+        row.file.permissions === file.permissions
+      ) {
+        return row
+      }
+      return { ...describeFile(file, {}, this.labels), file, thumb: '' }
+    })
     const list = this.$refs.rows as HTMLElement | undefined
     if (list) list.scrollTop = 0
     // Coalesce fast page changes. Never ask Moonraker for the following pages.

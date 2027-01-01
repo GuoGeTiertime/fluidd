@@ -184,7 +184,13 @@
       @network="!inNetwork && openDialog('network')"
     />
     <files-page
-      v-if="inFiles"
+      v-if="
+        inFiles || (keepFiles && !settingUp && !printActive && !startPending && !temperatureFault)
+      "
+      :class="{ 'tt-stowed': !inFiles }"
+      :active="inFiles"
+      :inert="inFiles ? null : ''"
+      :aria-hidden="!inFiles"
       :wide="landscape"
       :launch-pending="startPending"
       @submit-print="launchPrint"
@@ -986,6 +992,7 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
   sleepSettings = false
   sleepMenu = false
   sleepNetwork = false
+  keepFiles = false
   private homeTimer?: ReturnType<typeof setTimeout>
   @Watch('dialog', { immediate: true })
   homeFeed() {
@@ -994,9 +1001,12 @@ export default class TiertimeScreen extends Mixins(PrintStartMixin, ToolheadMixi
     if (this.panel) this.sleepMenu = false
     if (this.inSettings) this.sleepSettings = false
     if (this.inNetwork) this.sleepNetwork = false
-    if (this.localPanel && (this.away || this.networkVisited)) {
+    // Keep the first file screen briefly across Home, never across another tool.
+    this.keepFiles = this.localPanel && (this.inFiles || (!this.dialog && this.keepFiles))
+    if (this.localPanel && (this.away || this.networkVisited || this.keepFiles)) {
       this.homeTimer = setTimeout(() => {
         this.sleepHome = this.away
+        if (!this.inFiles) this.keepFiles = false
         if (this.inNetwork) {
           this.sleepMenu = true
           this.sleepSettings = true

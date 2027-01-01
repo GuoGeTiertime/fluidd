@@ -89,6 +89,7 @@
   transform: translateZ(0);
   --stop-space: clamp(64px, 8.6vh, 88px);
   > .tt-home,
+  > .tt-files,
   > .tt-settings,
   > .tt-network,
   > .tt-stage {
@@ -105,6 +106,7 @@
   > .tt-home.tt-stowed {
     transform: translateZ(0);
   }
+  > .tt-files,
   > .tt-settings,
   > .tt-network,
   > .tt-stage {
